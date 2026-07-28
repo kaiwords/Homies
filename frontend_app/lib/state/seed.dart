@@ -312,6 +312,7 @@ class SeedData {
           location: 'Marrickville',
           status: 'sold',
           postedAt: '2026-05-20T07:30:00.000',
+          soldAt: '2026-05-20T18:30:00.000',
           viewedBy: ['u1', 'u3', 'u4'],
         ),
       ];

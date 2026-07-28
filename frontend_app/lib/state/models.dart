@@ -2680,6 +2680,10 @@ class GoodsListing {
   List<Attachment> photos; // max 3, enforced in the post-item UI
   String status; // 'available' | 'sold'
   String postedAt;
+  // When `status` last flipped to 'sold' — null while available. Lets chat
+  // analytics stop counting conversation activity that happened after the
+  // sale (see inquiriesForListing/ListingAnalyticsScreen).
+  String? soldAt;
   // Distinct viewer user IDs, deduped so repeat views by the same person
   // don't inflate the count. Drives the business owner's "views" analytics.
   List<String> viewedBy;
@@ -2696,6 +2700,7 @@ class GoodsListing {
     List<Attachment>? photos,
     this.status = 'available',
     required this.postedAt,
+    this.soldAt,
     List<String>? viewedBy,
   })  : photos = photos ?? [],
         viewedBy = viewedBy ?? [];
@@ -2712,6 +2717,7 @@ class GoodsListing {
         'photos': photos.map((p) => p.toJson()).toList(),
         'status': status,
         'postedAt': postedAt,
+        'soldAt': soldAt,
         'viewedBy': viewedBy,
       };
 
@@ -2730,6 +2736,7 @@ class GoodsListing {
             .toList(),
         status: (j['status'] ?? 'available') as String,
         postedAt: (j['postedAt'] ?? '') as String,
+        soldAt: j['soldAt'] as String?,
         viewedBy: List<String>.from((j['viewedBy'] as List?) ?? []),
       );
 }

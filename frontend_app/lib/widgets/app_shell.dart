@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../screens/essentials.dart' show showEssentialPostSheet;
+import '../screens/marketplace.dart' show showGoodsPostSheet;
 import '../services/notification_service.dart';
 import '../state/app_state.dart';
 import '../state/models.dart';
@@ -451,7 +453,7 @@ class _SettingsSheet extends StatelessWidget {
 
           Container(height: 1, color: HomiesColors.border),
 
-          _SettingsTile(
+          SettingsTile(
             icon: Icons.notifications_outlined,
             label: 'Notifications',
             badge: unreadNotifs,
@@ -534,7 +536,7 @@ class _SettingsSheet extends StatelessWidget {
 
           Container(height: 1, color: HomiesColors.border),
 
-          _SettingsTile(
+          SettingsTile(
             icon: Icons.badge_outlined,
             label: 'Your profile',
             onTap: () {
@@ -542,7 +544,7 @@ class _SettingsSheet extends StatelessWidget {
               context.go('/app/profile');
             },
           ),
-          _SettingsTile(
+          SettingsTile(
             icon: Icons.insights_outlined,
             label: 'Tenant performance',
             onTap: () {
@@ -550,7 +552,7 @@ class _SettingsSheet extends StatelessWidget {
               context.go('/app/performance');
             },
           ),
-          _SettingsTile(
+          SettingsTile(
             icon: Icons.gavel_outlined,
             label: 'Terms & conditions',
             onTap: () {
@@ -558,7 +560,7 @@ class _SettingsSheet extends StatelessWidget {
               context.go('/app/terms');
             },
           ),
-          _SettingsTile(
+          SettingsTile(
             icon: Icons.privacy_tip_outlined,
             label: 'Privacy policy & terms',
             onTap: () {
@@ -571,7 +573,7 @@ class _SettingsSheet extends StatelessWidget {
 
           // Demo account switching is a debug-only convenience — compiled out of release builds.
           if (kDebugMode)
-            _SettingsTile(
+            SettingsTile(
               icon: Icons.swap_horiz_rounded,
               label: 'Switch demo account',
               onTap: () {
@@ -579,7 +581,7 @@ class _SettingsSheet extends StatelessWidget {
                 context.push('/demo');
               },
             ),
-          _SettingsTile(
+          SettingsTile(
             icon: Icons.logout_rounded,
             label: 'Sign out',
             color: HomiesColors.danger,
@@ -589,7 +591,7 @@ class _SettingsSheet extends StatelessWidget {
               if (context.mounted) context.go('/login');
             },
           ),
-          _SettingsTile(
+          SettingsTile(
             icon: Icons.delete_forever_outlined,
             label: 'Delete account',
             color: HomiesColors.danger,
@@ -723,14 +725,15 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   }
 }
 
-class _SettingsTile extends StatelessWidget {
+class SettingsTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final int badge;
   final Color? color;
   final VoidCallback onTap;
 
-  const _SettingsTile({
+  const SettingsTile({
+    super.key,
     required this.icon,
     required this.label,
     this.badge = 0,
@@ -796,15 +799,67 @@ class _RemindToggle extends StatelessWidget {
 
 const _businessNavPaths = ['/app/essentials', '/app/marketplace', '/app/business'];
 
+/// Opens the business account's profile sheet — pulled out to a top-level
+/// function so it can be triggered both from this shell's app bar (pending-
+/// tenant browsing case) and from [BusinessAvatarButton], which the business
+/// screens (Essentials/Marketplace/Analytics) embed inline next to their own
+/// title instead of a separate top app bar.
+void showBusinessProfileSheet(BuildContext context, User user) {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    // Match the linen page background (HomiesColors.bg) instead of the
+    // default sheet white (HomiesColors.surface) — this sheet is a profile
+    // page, not a floating card, so it should read as one continuous surface
+    // with the listing/post pages it links to.
+    backgroundColor: HomiesColors.bg,
+    builder: (_) => MarketplaceProfileSheet(user: user, isBusiness: user.role == 'business'),
+  );
+}
+
+/// Avatar button that opens the profile sheet — embedded directly in each
+/// business screen's title row (see marketplace.dart/essentials.dart/
+/// business_dashboard.dart) since business accounts have no separate app bar.
+class BusinessAvatarButton extends StatelessWidget {
+  final User user;
+  const BusinessAvatarButton({super.key, required this.user});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: () => showBusinessProfileSheet(context, user),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Avatar.sm(user),
+      ),
+    );
+  }
+}
+
 class _MarketplaceOnlyShell extends StatelessWidget {
   final String currentLocation;
   final User user;
   final Widget child;
   const _MarketplaceOnlyShell({required this.currentLocation, required this.user, required this.child});
 
-  int get _businessBottomIndex {
-    final i = _businessNavPaths.indexOf(currentLocation);
-    return i < 0 ? 0 : i;
+  void _showPostChooser(BuildContext context) {
+    final state = HomiesScope.of(context);
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: HomiesColors.bg,
+      builder: (sheetContext) => _PostChooserSheet(
+        onMarketplace: () {
+          Navigator.pop(sheetContext);
+          showGoodsPostSheet(context, state, user);
+        },
+        onEssentials: () {
+          Navigator.pop(sheetContext);
+          showEssentialPostSheet(context, state, user);
+        },
+      ),
+    );
   }
 
   @override
@@ -812,29 +867,22 @@ class _MarketplaceOnlyShell extends StatelessWidget {
     final isBusiness = user.role == 'business';
 
     return Scaffold(
-      appBar: AppBar(
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: HomiesColors.border),
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: () => showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                builder: (_) => _MarketplaceProfileSheet(user: user, isBusiness: isBusiness),
+      // Business accounts get their profile avatar inline in each screen's own
+      // title row instead (BusinessAvatarButton) — a separate app bar here was
+      // just a near-empty strip above it. Non-business, non-member users (e.g.
+      // a pending tenant browsing /app/listings) have no such inline avatar, so
+      // they keep this bar.
+      appBar: isBusiness
+          ? null
+          : AppBar(
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(1),
+                child: Container(height: 1, color: HomiesColors.border),
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: Avatar.sm(user),
-              ),
+              actions: [
+                Padding(padding: const EdgeInsets.only(right: 12), child: BusinessAvatarButton(user: user)),
+              ],
             ),
-          ),
-        ],
-      ),
       body: child,
       bottomNavigationBar: isBusiness
           ? Container(
@@ -842,27 +890,168 @@ class _MarketplaceOnlyShell extends StatelessWidget {
                 border: Border(top: BorderSide(color: HomiesColors.border)),
                 color: HomiesColors.surface,
               ),
-              child: BottomNavigationBar(
-                currentIndex: _businessBottomIndex,
-                onTap: (i) => context.go(_businessNavPaths[i]),
-                backgroundColor: Colors.transparent,
-                items: const [
-                  BottomNavigationBarItem(
-                      icon: Icon(Icons.local_mall_outlined),
-                      activeIcon: Icon(Icons.local_mall_rounded),
-                      label: 'Essentials'),
-                  BottomNavigationBarItem(
-                      icon: Icon(Icons.storefront_outlined),
-                      activeIcon: Icon(Icons.storefront_rounded),
-                      label: 'Marketplace'),
-                  BottomNavigationBarItem(
-                      icon: Icon(Icons.insights_outlined),
-                      activeIcon: Icon(Icons.insights_rounded),
-                      label: 'Analytics'),
-                ],
-              ),
+              child: Row(children: [
+                Expanded(
+                  child: _NavTab(
+                    icon: Icons.local_mall_outlined,
+                    activeIcon: Icons.local_mall_rounded,
+                    label: 'Essentials',
+                    selected: currentLocation == _businessNavPaths[0],
+                    onTap: () => context.go(_businessNavPaths[0]),
+                  ),
+                ),
+                Expanded(
+                  child: _NavTab(
+                    icon: Icons.storefront_outlined,
+                    activeIcon: Icons.storefront_rounded,
+                    label: 'Marketplace',
+                    selected: currentLocation == _businessNavPaths[1],
+                    onTap: () => context.go(_businessNavPaths[1]),
+                  ),
+                ),
+                // "+" sits inline as a regular 4th tab (not floating/docked) —
+                // same row, same height, just styled distinctly since it opens
+                // the post chooser instead of navigating.
+                Expanded(
+                  child: _NavTab(
+                    icon: Icons.add_circle_rounded,
+                    activeIcon: Icons.add_circle_rounded,
+                    label: 'Post',
+                    iconColor: HomiesColors.accent,
+                    selected: false,
+                    onTap: () => _showPostChooser(context),
+                  ),
+                ),
+                Expanded(
+                  child: _NavTab(
+                    icon: Icons.insights_outlined,
+                    activeIcon: Icons.insights_rounded,
+                    label: 'Analytics',
+                    selected: currentLocation == _businessNavPaths[2],
+                    onTap: () => context.go(_businessNavPaths[2]),
+                  ),
+                ),
+              ]),
             )
           : null,
+    );
+  }
+}
+
+// A single tab in the business BottomAppBar — hand-rolled (rather than
+// BottomNavigationBar) so the docked "+" FAB's notch sits between real nav
+// items instead of behind an oversized invisible spacer item.
+class _NavTab extends StatelessWidget {
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  // Fixed color override for tabs that aren't a route destination (the "+"
+  // post action) — they're never "selected" but shouldn't read as an inactive
+  // greyed-out tab either.
+  final Color? iconColor;
+  const _NavTab({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.iconColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = iconColor ?? (selected ? HomiesColors.accent : HomiesColors.textFaint);
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(selected ? activeIcon : icon, size: 24, color: color),
+          const SizedBox(height: 3),
+          Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: color)),
+        ]),
+      ),
+    );
+  }
+}
+
+// ─── Post chooser (business "+" button) ───────────────────────────────────────
+// Business accounts can post to either Essentials or Marketplace, so the "+"
+// button can't go straight to one post sheet — it asks which one first.
+
+class _PostChooserSheet extends StatelessWidget {
+  final VoidCallback onMarketplace;
+  final VoidCallback onEssentials;
+  const _PostChooserSheet({required this.onMarketplace, required this.onEssentials});
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Center(
+          child: Container(
+            width: 36,
+            height: 4,
+            margin: const EdgeInsets.only(top: 12, bottom: 4),
+            decoration: BoxDecoration(color: HomiesColors.border, borderRadius: BorderRadius.circular(2)),
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
+          child: Text('New post', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: HomiesColors.text)),
+        ),
+        _PostChoiceTile(
+          icon: Icons.storefront_rounded,
+          title: 'Sell an item',
+          subtitle: 'Post to Marketplace',
+          onTap: onMarketplace,
+        ),
+        _PostChoiceTile(
+          icon: Icons.local_mall_rounded,
+          title: 'Post a service',
+          subtitle: 'Post to Essentials',
+          onTap: onEssentials,
+        ),
+        const SizedBox(height: 12),
+      ]),
+    );
+  }
+}
+
+class _PostChoiceTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  const _PostChoiceTile({required this.icon, required this.title, required this.subtitle, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        child: Row(children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: HomiesColors.accentSoft, borderRadius: BorderRadius.circular(12)),
+            alignment: Alignment.center,
+            child: Icon(icon, size: 20, color: HomiesColors.accent),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: HomiesColors.text)),
+              Text(subtitle, style: const TextStyle(fontSize: 12, color: HomiesColors.textDim)),
+            ]),
+          ),
+          const Icon(Icons.chevron_right, size: 18, color: HomiesColors.textFaint),
+        ]),
+      ),
     );
   }
 }
@@ -872,10 +1061,10 @@ class _MarketplaceOnlyShell extends StatelessWidget {
 // "Settings" gear) — a profile header up top, with settings actions grouped
 // underneath, mirroring the pattern the full member shell uses in _SettingsSheet.
 
-class _MarketplaceProfileSheet extends StatelessWidget {
+class MarketplaceProfileSheet extends StatelessWidget {
   final User user;
   final bool isBusiness;
-  const _MarketplaceProfileSheet({required this.user, required this.isBusiness});
+  const MarketplaceProfileSheet({super.key, required this.user, required this.isBusiness});
 
   @override
   Widget build(BuildContext context) {
@@ -933,7 +1122,7 @@ class _MarketplaceProfileSheet extends StatelessWidget {
             ),
           ),
           if (isBusiness)
-            _SettingsTile(
+            SettingsTile(
               icon: Icons.insights_outlined,
               label: 'Listings & analytics',
               onTap: () {
@@ -943,7 +1132,7 @@ class _MarketplaceProfileSheet extends StatelessWidget {
             ),
           // Demo account switching is a debug-only convenience — compiled out of release builds.
           if (kDebugMode)
-            _SettingsTile(
+            SettingsTile(
               icon: Icons.swap_horiz_rounded,
               label: 'Switch demo account',
               onTap: () {
@@ -951,7 +1140,7 @@ class _MarketplaceProfileSheet extends StatelessWidget {
                 context.push('/demo');
               },
             ),
-          _SettingsTile(
+          SettingsTile(
             icon: Icons.logout_rounded,
             label: 'Sign out',
             color: HomiesColors.danger,

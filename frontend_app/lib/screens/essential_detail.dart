@@ -15,9 +15,36 @@ import 'essentials.dart' show catIcon, catLabel;
 /// in essentials.dart already shows the description inline, but this gives
 /// the listing its own page to host reviews: clients rate the business, and
 /// the business rates back whoever's messaged/booked with them.
-class EssentialListingDetailScreen extends StatelessWidget {
+class EssentialListingDetailScreen extends StatefulWidget {
   final EssentialListing listing;
   const EssentialListingDetailScreen({super.key, required this.listing});
+
+  @override
+  State<EssentialListingDetailScreen> createState() => _EssentialListingDetailScreenState();
+}
+
+class _EssentialListingDetailScreenState extends State<EssentialListingDetailScreen> {
+  bool _viewTracked = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // HomiesScope.of() depends on an InheritedWidget, which isn't available
+    // yet in initState() — didChangeDependencies() is the earliest safe spot.
+    // "Views" count actual opens of the post, not cards merely scrolled past
+    // in the list — recorded once per viewer, here rather than in the list.
+    if (_viewTracked) return;
+    _viewTracked = true;
+    final listing = widget.listing;
+    final state = HomiesScope.of(context);
+    final uid = state.currentUser?.id;
+    if (uid != null && listing.postedBy != uid && !listing.viewedBy.contains(uid)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        state.mutate(() => listing.viewedBy.add(uid));
+      });
+    }
+  }
 
   Future<void> _launch(String url) async {
     final uri = Uri.tryParse(url);
@@ -27,6 +54,7 @@ class EssentialListingDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final listing = widget.listing;
     final state = HomiesScope.of(context);
     final cu = state.currentUser!;
     final mine = listing.postedBy == cu.id;

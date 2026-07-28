@@ -3,19 +3,28 @@ import 'package:flutter/material.dart';
 import '../state/app_state.dart';
 import '../state/models.dart';
 import '../theme.dart';
+import '../widgets/app_shell.dart' show BusinessAvatarButton;
 import '../widgets/ui_kit.dart';
+import 'essential_thread.dart';
 import 'essentials.dart' show catIcon, catLabel;
+import 'listing_analytics.dart';
 import 'marketplace.dart' show goodsCatIcon, goodsCatLabel;
+import 'marketplace_thread.dart';
 
 /// Distinct non-owner participant IDs across [state.postMessages] for a given
 /// listing — i.e. how many different people have messaged the business about
 /// it. This is the mirror image of _essentialConversations/_goodsConversations
 /// (which are scoped to the current user as a *participant*): here we're the
 /// listing owner, filtering by listingId across every participant.
-int inquiriesForListing(HomiesState state, String listingId, String ownerId) {
+///
+/// [until] caps counting at a timestamp (used for sold Marketplace listings —
+/// pass the listing's `soldAt` so chats about a deal that's already closed
+/// don't keep inflating "interest" after the fact).
+int inquiriesForListing(HomiesState state, String listingId, String ownerId, {String? until}) {
   final others = <String>{};
   for (final m in state.postMessages) {
     if (m.listingId != listingId) continue;
+    if (until != null && m.at.compareTo(until) > 0) continue;
     if (m.from == ownerId) {
       if (m.to.isNotEmpty) others.add(m.to);
     } else if (m.to == ownerId) {
@@ -23,6 +32,15 @@ int inquiriesForListing(HomiesState state, String listingId, String ownerId) {
     }
   }
   return others.length;
+}
+
+/// Distinct clients who've booked a given Essentials listing.
+int bookedClientsForListing(HomiesState state, String listingId) {
+  final clients = <String>{};
+  for (final b in state.essentialBookings) {
+    if (b.listingId == listingId && b.requestedBy.isNotEmpty) clients.add(b.requestedBy);
+  }
+  return clients.length;
 }
 
 class BusinessDashboardScreen extends StatelessWidget {
@@ -37,9 +55,18 @@ class BusinessDashboardScreen extends StatelessWidget {
 
     final totalViews = myEssentials.fold<int>(0, (sum, e) => sum + e.viewedBy.length) +
         myGoods.fold<int>(0, (sum, g) => sum + g.viewedBy.length);
-    final totalInquiries =
-        myEssentials.fold<int>(0, (sum, e) => sum + inquiriesForListing(state, e.id, user.id)) +
-            myGoods.fold<int>(0, (sum, g) => sum + inquiriesForListing(state, g.id, user.id));
+    final totalInquiries = myEssentials.fold<int>(0, (sum, e) => sum + inquiriesForListing(state, e.id, user.id)) +
+        myGoods.fold<int>(0, (sum, g) => sum + inquiriesForListing(state, g.id, user.id, until: g.soldAt));
+
+    // Items sold: this user's own Marketplace listings marked sold. Items
+    // bought: other people's listings this user left a seller review on —
+    // the only signal in the data that implies a purchase actually happened
+    // (there's no buyer field on GoodsListing itself).
+    final itemsSold = myGoods.where((g) => g.status == 'sold').length;
+    final reviewedSellerListingIds =
+        state.listingReviews.where((r) => r.fromUserId == user.id).map((r) => r.listingId).toSet();
+    final itemsBought =
+        state.goodsListings.where((g) => g.postedBy != user.id && reviewedSellerListingIds.contains(g.id)).length;
 
     final hasListings = myEssentials.isNotEmpty || myGoods.isNotEmpty;
     final isBusiness = user.isBusiness;
@@ -76,6 +103,13 @@ class BusinessDashboardScreen extends StatelessWidget {
                   tooltip: 'Edit business name',
                   onPressed: () => _showEditNameSheet(context, state, user),
                 ),
+              // Business accounts have no separate app bar (see app_shell.dart
+              // _MarketplaceOnlyShell) — their profile avatar lives here,
+              // next to the title, instead.
+              if (!user.member) ...[
+                const SizedBox(width: 4),
+                BusinessAvatarButton(user: user),
+              ],
             ]),
           ),
 
@@ -88,6 +122,8 @@ class BusinessDashboardScreen extends StatelessWidget {
             child: StatRow(tiles: [
               StatTile(label: 'Total views', value: '$totalViews'),
               StatTile(label: 'Total chats', value: '$totalInquiries'),
+              StatTile(label: 'Items sold', value: '$itemsSold'),
+              StatTile(label: 'Items bought', value: '$itemsBought'),
             ]),
           ),
 
@@ -110,6 +146,26 @@ class BusinessDashboardScreen extends StatelessWidget {
                   subtitle: catLabel(e.category),
                   views: e.viewedBy.length,
                   inquiries: inquiriesForListing(state, e.id, user.id),
+                  bookings: bookedClientsForListing(state, e.id),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ListingAnalyticsScreen(
+                        listingId: e.id,
+                        title: e.businessName,
+                        subtitle: catLabel(e.category),
+                        icon: catIcon(e.category),
+                        postedAt: e.postedAt,
+                        viewedBy: e.viewedBy,
+                        ownerId: user.id,
+                        bookings: bookedClientsForListing(state, e.id),
+                        onOpenThread: (ctx, otherUserId) => Navigator.push(
+                          ctx,
+                          MaterialPageRoute(builder: (_) => EssentialThreadScreen(listing: e, otherUserId: otherUserId)),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
 
             const SizedBox(height: 20),
@@ -126,7 +182,26 @@ class BusinessDashboardScreen extends StatelessWidget {
                   title: g.title,
                   subtitle: goodsCatLabel(g.category),
                   views: g.viewedBy.length,
-                  inquiries: inquiriesForListing(state, g.id, user.id),
+                  inquiries: inquiriesForListing(state, g.id, user.id, until: g.soldAt),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ListingAnalyticsScreen(
+                        listingId: g.id,
+                        title: g.title,
+                        subtitle: goodsCatLabel(g.category),
+                        icon: goodsCatIcon(g.category),
+                        postedAt: g.postedAt,
+                        viewedBy: g.viewedBy,
+                        ownerId: user.id,
+                        soldAt: g.soldAt,
+                        onOpenThread: (ctx, otherUserId) => Navigator.push(
+                          ctx,
+                          MaterialPageRoute(builder: (_) => MarketplaceThreadScreen(listing: g, otherUserId: otherUserId)),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
           ],
         ],
@@ -193,17 +268,23 @@ class _ListingStatCard extends StatelessWidget {
   final String subtitle;
   final int views;
   final int inquiries;
+  // Essentials-only — distinct clients who've booked this listing.
+  final int? bookings;
+  final VoidCallback onTap;
   const _ListingStatCard({
     required this.icon,
     required this.title,
     required this.subtitle,
     required this.views,
     required this.inquiries,
+    this.bookings,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return HomiesCard(
+      onTap: onTap,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Container(
@@ -222,6 +303,7 @@ class _ListingStatCard extends StatelessWidget {
               Text(subtitle, style: const TextStyle(fontSize: 11, color: HomiesColors.textDim)),
             ]),
           ),
+          const Icon(Icons.chevron_right, size: 18, color: HomiesColors.textFaint),
         ]),
         const SizedBox(height: 12),
         Row(children: [
@@ -235,6 +317,17 @@ class _ListingStatCard extends StatelessWidget {
               highlight: inquiries > 0,
             ),
           ),
+          if (bookings != null) ...[
+            const SizedBox(width: 8),
+            Expanded(
+              child: _StatPill(
+                icon: Icons.event_available_outlined,
+                label: 'Booked',
+                value: bookings!,
+                highlight: bookings! > 0,
+              ),
+            ),
+          ],
         ]),
       ]),
     );

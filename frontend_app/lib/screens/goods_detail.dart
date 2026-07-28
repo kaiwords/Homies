@@ -17,12 +17,40 @@ String _fmtPrice(double price) => '\$${price % 1 == 0 ? price.toStringAsFixed(0)
 /// description, so tapping a card opens this to read the rest and (for
 /// non-owners) rate the seller, or (for the owner) rate whoever's messaged
 /// them about it.
-class GoodsListingDetailScreen extends StatelessWidget {
+class GoodsListingDetailScreen extends StatefulWidget {
   final GoodsListing listing;
   const GoodsListingDetailScreen({super.key, required this.listing});
 
   @override
+  State<GoodsListingDetailScreen> createState() => _GoodsListingDetailScreenState();
+}
+
+class _GoodsListingDetailScreenState extends State<GoodsListingDetailScreen> {
+  bool _viewTracked = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // HomiesScope.of() depends on an InheritedWidget, which isn't available
+    // yet in initState() — didChangeDependencies() is the earliest safe spot.
+    // "Views" count actual opens of the post, not cards merely scrolled past
+    // in the grid — recorded once per viewer, here rather than in the list.
+    if (_viewTracked) return;
+    _viewTracked = true;
+    final listing = widget.listing;
+    final state = HomiesScope.of(context);
+    final uid = state.currentUser?.id;
+    if (uid != null && listing.postedBy != uid && !listing.viewedBy.contains(uid)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        state.mutate(() => listing.viewedBy.add(uid));
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final listing = widget.listing;
     final state = HomiesScope.of(context);
     final cu = state.currentUser!;
     final mine = listing.postedBy == cu.id;
@@ -129,7 +157,15 @@ class GoodsListingDetailScreen extends StatelessWidget {
             if (mine) ...[
               const SizedBox(height: 12),
               OutlinedButton.icon(
-                onPressed: () => state.mutate(() => listing.status = sold ? 'available' : 'sold'),
+                onPressed: () => state.mutate(() {
+                  if (sold) {
+                    listing.status = 'available';
+                    listing.soldAt = null;
+                  } else {
+                    listing.status = 'sold';
+                    listing.soldAt = DateTime.now().toIso8601String();
+                  }
+                }),
                 icon: Icon(sold ? Icons.undo_rounded : Icons.check_circle_outline_rounded, size: 16),
                 label: Text(sold ? 'Mark as available' : 'Mark as sold'),
               ),

@@ -8,6 +8,7 @@ import '../state/app_state.dart';
 import '../state/models.dart';
 import '../theme.dart';
 import '../util/format.dart';
+import '../widgets/app_shell.dart' show BusinessAvatarButton;
 import '../widgets/category_prefs_sheet.dart';
 import '../widgets/ui_kit.dart';
 import 'essential_booking.dart';
@@ -35,6 +36,17 @@ IconData catIcon(String key) =>
 
 const _catPrefsMin = 3;
 const _catPrefsMax = 10;
+
+/// Opens the "post a service" sheet — public so callers outside this screen
+/// (the business account's "+" nav button in app_shell.dart) can trigger it
+/// directly, without going through the Essentials screen's own post button.
+void showEssentialPostSheet(BuildContext context, HomiesState state, User user) {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => _PostSheet(state: state, user: user),
+  );
+}
 
 /// A small uppercase section header with a trailing divider, used to break
 /// long forms (like the post-a-service sheet) into scannable groups.
@@ -159,6 +171,10 @@ class _EssentialsScreenState extends State<EssentialsScreen> {
   Widget build(BuildContext context) {
     final state = HomiesScope.of(context);
     final user = state.currentUser!;
+    // Business accounts post via the "+" button on their bottom nav instead
+    // (see app_shell.dart _showPostChooser), so these in-page entry points
+    // would just be a second, redundant way to do the same thing for them.
+    final isBusiness = user.role == 'business';
     final all = state.essentials;
     final query = _searchCtrl.text.trim().toLowerCase();
     final shown = all.where((e) {
@@ -228,19 +244,28 @@ class _EssentialsScreenState extends State<EssentialsScreen> {
                           MaterialPageRoute(builder: (_) => const EssentialBookingsScreen()),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      FilledButton.icon(
-                        onPressed: () => _showPostSheet(context, state, user),
-                        icon: const Icon(Icons.add, size: 16),
-                        label: const Text('Post', style: TextStyle(fontSize: 13)),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: HomiesColors.accent,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      if (!isBusiness) ...[
+                        const SizedBox(width: 8),
+                        FilledButton.icon(
+                          onPressed: () => _showPostSheet(context, state, user),
+                          icon: const Icon(Icons.add, size: 16),
+                          label: const Text('Post', style: TextStyle(fontSize: 13)),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: HomiesColors.accent,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
                         ),
-                      ),
+                      ],
+                      // Business accounts have no separate app bar (see
+                      // app_shell.dart _MarketplaceOnlyShell) — their profile
+                      // avatar lives here, next to the title, instead.
+                      if (!user.member) ...[
+                        const SizedBox(width: 4),
+                        BusinessAvatarButton(user: user),
+                      ],
                     ],
                   ),
                 ),
@@ -327,7 +352,7 @@ class _EssentialsScreenState extends State<EssentialsScreen> {
                 ? _EmptyState(
                     filter: _filter,
                     query: query,
-                    onPost: () => _showPostSheet(context, state, user),
+                    onPost: isBusiness ? null : () => _showPostSheet(context, state, user),
                   )
                 : ListView.separated(
                     controller: _scrollCtrl,
@@ -336,31 +361,29 @@ class _EssentialsScreenState extends State<EssentialsScreen> {
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, i) {
                       final listing = shown[shown.length - 1 - i]; // newest first
-                      return _ViewTracked(
+                      // View tracking happens in EssentialListingDetailScreen
+                      // now (an actual open of the post), not here on every
+                      // card the list happens to build.
+                      return InkWell(
                         key: ValueKey(listing.id),
-                        listing: listing,
-                        currentUserId: user.id,
-                        state: state,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => EssentialListingDetailScreen(listing: listing)),
-                          ),
-                          child: _ListingCard(
-                            listing: listing,
-                            currentUserId: user.id,
-                            onLike: () => _toggleLike(state, listing, user.id),
-                            onDelete: listing.postedBy == user.id
-                                ? () => _delete(state, listing.id)
-                                : null,
-                            onChat: listing.postedBy == user.id
-                                ? null
-                                : () => _openEssentialThread(context, listing, listing.postedBy),
-                            onBook: listing.postedBy == user.id
-                                ? null
-                                : () => _showBookingSheet(context, listing),
-                          ),
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => EssentialListingDetailScreen(listing: listing)),
+                        ),
+                        child: _ListingCard(
+                          listing: listing,
+                          currentUserId: user.id,
+                          onLike: () => _toggleLike(state, listing, user.id),
+                          onDelete: listing.postedBy == user.id
+                              ? () => _delete(state, listing.id)
+                              : null,
+                          onChat: listing.postedBy == user.id
+                              ? null
+                              : () => _openEssentialThread(context, listing, listing.postedBy),
+                          onBook: listing.postedBy == user.id
+                              ? null
+                              : () => _showBookingSheet(context, listing),
                         ),
                       );
                     },
@@ -385,13 +408,8 @@ class _EssentialsScreenState extends State<EssentialsScreen> {
     state.mutate(() => state.essentials.removeWhere((e) => e.id == id));
   }
 
-  void _showPostSheet(BuildContext context, HomiesState state, User user) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _PostSheet(state: state, user: user),
-    );
-  }
+  void _showPostSheet(BuildContext context, HomiesState state, User user) =>
+      showEssentialPostSheet(context, state, user);
 
   void _showCategoryPrefsSheet(BuildContext context, HomiesState state) {
     showModalBottomSheet(
@@ -685,48 +703,6 @@ class _PostSheetState extends State<_PostSheet> {
   }
 }
 
-// ─── View tracking ────────────────────────────────────────────────────────────
-
-/// Records a view for a non-owner exactly once per card mount, deferred to
-/// after the current frame (via addPostFrameCallback) so the mutate() /
-/// notifyListeners() it triggers never fires mid-build. Keyed by listing.id
-/// in the itemBuilder so filtering/re-sorting doesn't let Flutter reuse this
-/// State object for a different listing and skip the check.
-class _ViewTracked extends StatefulWidget {
-  final EssentialListing listing;
-  final String currentUserId;
-  final HomiesState state;
-  final Widget child;
-  const _ViewTracked({
-    super.key,
-    required this.listing,
-    required this.currentUserId,
-    required this.state,
-    required this.child,
-  });
-
-  @override
-  State<_ViewTracked> createState() => _ViewTrackedState();
-}
-
-class _ViewTrackedState extends State<_ViewTracked> {
-  @override
-  void initState() {
-    super.initState();
-    final listing = widget.listing;
-    final uid = widget.currentUserId;
-    if (listing.postedBy != uid && !listing.viewedBy.contains(uid)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        widget.state.mutate(() => listing.viewedBy.add(uid));
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
-}
-
 // ─── Listing card ─────────────────────────────────────────────────────────────
 
 class _ListingCard extends StatelessWidget {
@@ -909,7 +885,7 @@ class _ListingCard extends StatelessWidget {
 class _EmptyState extends StatelessWidget {
   final String filter;
   final String query;
-  final VoidCallback onPost;
+  final VoidCallback? onPost;
   const _EmptyState({required this.filter, this.query = '', required this.onPost});
 
   @override
@@ -939,7 +915,7 @@ class _EmptyState extends StatelessWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 13, color: HomiesColors.textDim),
           ),
-          if (isAll && !hasQuery) ...[
+          if (isAll && !hasQuery && onPost != null) ...[
             const SizedBox(height: 20),
             OutlinedButton.icon(
               onPressed: onPost,

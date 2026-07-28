@@ -7,6 +7,7 @@ import '../state/app_state.dart';
 import '../state/models.dart';
 import '../theme.dart';
 import '../util/media.dart';
+import '../widgets/app_shell.dart' show BusinessAvatarButton;
 import '../widgets/category_prefs_sheet.dart';
 import '../widgets/ui_kit.dart';
 import 'goods_detail.dart';
@@ -34,6 +35,17 @@ IconData goodsCatIcon(String key) =>
 
 const _catPrefsMin = 3;
 const _catPrefsMax = 10;
+
+/// Opens the "sell an item" sheet — public so callers outside this screen
+/// (the business account's "+" nav button in app_shell.dart) can trigger it
+/// directly, without going through the Marketplace screen's own post button.
+void showGoodsPostSheet(BuildContext context, HomiesState state, User user) {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => _PostGoodsSheet(state: state, user: user),
+  );
+}
 
 /// The category chips actually shown to this user: everything, until they've
 /// picked a preference — then just "All" plus their chosen categories.
@@ -154,6 +166,10 @@ class _GoodsMarketplaceScreenState extends State<GoodsMarketplaceScreen> {
   Widget build(BuildContext context) {
     final state = HomiesScope.of(context);
     final user = state.currentUser!;
+    // Business accounts post via the "+" button on their bottom nav instead
+    // (see app_shell.dart _showPostChooser), so these in-page entry points
+    // would just be a second, redundant way to do the same thing for them.
+    final isBusiness = user.role == 'business';
     final all = state.goodsListings;
     final query = _searchCtrl.text.trim().toLowerCase();
     final shown = all.where((g) {
@@ -214,19 +230,28 @@ class _GoodsMarketplaceScreenState extends State<GoodsMarketplaceScreen> {
                         count: convs.length,
                         onPressed: () => _openGoodsConversations(context, convs, state, user),
                       ),
-                      const SizedBox(width: 8),
-                      FilledButton.icon(
-                        onPressed: () => _showPostSheet(context, state, user),
-                        icon: const Icon(Icons.add, size: 16),
-                        label: const Text('Sell', style: TextStyle(fontSize: 13)),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: HomiesColors.accent,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      if (!isBusiness) ...[
+                        const SizedBox(width: 8),
+                        FilledButton.icon(
+                          onPressed: () => _showPostSheet(context, state, user),
+                          icon: const Icon(Icons.add, size: 16),
+                          label: const Text('Sell', style: TextStyle(fontSize: 13)),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: HomiesColors.accent,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
                         ),
-                      ),
+                      ],
+                      // Business accounts have no separate app bar (see
+                      // app_shell.dart _MarketplaceOnlyShell) — their profile
+                      // avatar lives here, next to the title, instead.
+                      if (!user.member) ...[
+                        const SizedBox(width: 4),
+                        BusinessAvatarButton(user: user),
+                      ],
                     ],
                   ),
                 ),
@@ -313,7 +338,7 @@ class _GoodsMarketplaceScreenState extends State<GoodsMarketplaceScreen> {
                 ? _EmptyState(
                     filter: _filter,
                     query: query,
-                    onPost: () => _showPostSheet(context, state, user),
+                    onPost: isBusiness ? null : () => _showPostSheet(context, state, user),
                   )
                 : GridView.builder(
                     controller: _scrollCtrl,
@@ -328,31 +353,20 @@ class _GoodsMarketplaceScreenState extends State<GoodsMarketplaceScreen> {
                     itemBuilder: (context, i) {
                       final listing = shown[shown.length - 1 - i]; // newest first
                       final mine = listing.postedBy == user.id;
-                      return _ViewTracked(
+                      // View tracking happens in GoodsListingDetailScreen now
+                      // (an actual open of the post), not here on every card
+                      // the grid happens to build.
+                      return InkWell(
                         key: ValueKey(listing.id),
-                        listing: listing,
-                        currentUserId: user.id,
-                        state: state,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => GoodsListingDetailScreen(listing: listing)),
-                          ),
-                          child: _GoodsCard(
-                            listing: listing,
-                            mine: mine,
-                            onDelete: mine ? () => _delete(state, listing.id) : null,
-                            onToggleSold: mine ? () => _toggleSold(state, listing) : null,
-                            // Chat is only reachable from the listing detail screen (GoodsListingDetailScreen)
-                            // — this "View" button opens the same detail page as tapping the card.
-                            onView: mine
-                                ? null
-                                : () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute(builder: (_) => GoodsListingDetailScreen(listing: listing)),
-                                  ),
-                          ),
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => GoodsListingDetailScreen(listing: listing)),
+                        ),
+                        child: _GoodsCard(
+                          listing: listing,
+                          mine: mine,
+                          onDelete: mine ? () => _delete(state, listing.id) : null,
                         ),
                       );
                     },
@@ -367,17 +381,8 @@ class _GoodsMarketplaceScreenState extends State<GoodsMarketplaceScreen> {
     state.mutate(() => state.goodsListings.removeWhere((g) => g.id == id));
   }
 
-  void _toggleSold(HomiesState state, GoodsListing listing) {
-    state.mutate(() => listing.status = listing.status == 'sold' ? 'available' : 'sold');
-  }
-
-  void _showPostSheet(BuildContext context, HomiesState state, User user) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _PostGoodsSheet(state: state, user: user),
-    );
-  }
+  void _showPostSheet(BuildContext context, HomiesState state, User user) =>
+      showGoodsPostSheet(context, state, user);
 
   void _showCategoryPrefsSheet(BuildContext context, HomiesState state) {
     showModalBottomSheet(
@@ -753,62 +758,16 @@ class _PhotoThumb extends StatelessWidget {
   }
 }
 
-// ─── View tracking ────────────────────────────────────────────────────────────
-
-/// Records a view for a non-owner exactly once per card mount, deferred to
-/// after the current frame (via addPostFrameCallback) so the mutate() /
-/// notifyListeners() it triggers never fires mid-build. Keyed by listing.id
-/// in the itemBuilder so filtering/re-sorting doesn't let Flutter reuse this
-/// State object for a different listing and skip the check.
-class _ViewTracked extends StatefulWidget {
-  final GoodsListing listing;
-  final String currentUserId;
-  final HomiesState state;
-  final Widget child;
-  const _ViewTracked({
-    super.key,
-    required this.listing,
-    required this.currentUserId,
-    required this.state,
-    required this.child,
-  });
-
-  @override
-  State<_ViewTracked> createState() => _ViewTrackedState();
-}
-
-class _ViewTrackedState extends State<_ViewTracked> {
-  @override
-  void initState() {
-    super.initState();
-    final listing = widget.listing;
-    final uid = widget.currentUserId;
-    if (listing.postedBy != uid && !listing.viewedBy.contains(uid)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        widget.state.mutate(() => listing.viewedBy.add(uid));
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
-}
-
 // ─── Listing card ─────────────────────────────────────────────────────────────
 
 class _GoodsCard extends StatelessWidget {
   final GoodsListing listing;
   final bool mine;
   final VoidCallback? onDelete;
-  final VoidCallback? onToggleSold;
-  final VoidCallback? onView;
   const _GoodsCard({
     required this.listing,
     required this.mine,
     this.onDelete,
-    this.onToggleSold,
-    this.onView,
   });
 
   @override
@@ -885,35 +844,6 @@ class _GoodsCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 11, color: HomiesColors.textFaint),
             ),
-            const SizedBox(height: 8),
-            if (onView != null)
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: onView,
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 14),
-                  label: const Text('View listing', style: TextStyle(fontSize: 12)),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                ),
-              )
-            else if (onToggleSold != null)
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: onToggleSold,
-                  icon: Icon(sold ? Icons.undo : Icons.sell_outlined, size: 14),
-                  label: Text(sold ? 'Mark available' : 'Mark as sold', style: const TextStyle(fontSize: 12)),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                ),
-              ),
           ]),
         ),
       ]),
@@ -926,7 +856,7 @@ class _GoodsCard extends StatelessWidget {
 class _EmptyState extends StatelessWidget {
   final String filter;
   final String query;
-  final VoidCallback onPost;
+  final VoidCallback? onPost;
   const _EmptyState({required this.filter, this.query = '', required this.onPost});
 
   @override
@@ -956,7 +886,7 @@ class _EmptyState extends StatelessWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 13, color: HomiesColors.textDim),
           ),
-          if (isAll && !hasQuery) ...[
+          if (isAll && !hasQuery && onPost != null) ...[
             const SizedBox(height: 20),
             OutlinedButton.icon(
               onPressed: onPost,
