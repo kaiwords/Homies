@@ -809,60 +809,27 @@ class _MarketplaceOnlyShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = HomiesScope.of(context);
     final isBusiness = user.role == 'business';
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(isBusiness ? 'Business' : 'Marketplace',
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: HomiesColors.text)),
-            Text(isBusiness ? 'Manage your listings & analytics' : 'Get invited to unlock your house',
-                style: const TextStyle(fontSize: 11, color: HomiesColors.textFaint)),
-          ],
-        ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Container(height: 1, color: HomiesColors.border),
         ),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: IconButton(
-              icon: const Icon(Icons.settings_outlined),
-              tooltip: 'Settings',
-              onPressed: () => showModalBottomSheet(
+            padding: const EdgeInsets.only(right: 12),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => showModalBottomSheet(
                 context: context,
                 isScrollControlled: true,
-                builder: (_) => SafeArea(
-                  top: false,
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Container(
-                      width: 40, height: 4,
-                      margin: const EdgeInsets.symmetric(vertical: 10),
-                      decoration: BoxDecoration(color: HomiesColors.textFaint, borderRadius: BorderRadius.circular(2)),
-                    ),
-                    ListTile(
-                      leading: Avatar.sm(user),
-                      title: Text(user.name),
-                      subtitle: const Text('Browsing'),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.logout_rounded, color: HomiesColors.danger),
-                      title: const Text('Sign out', style: TextStyle(color: HomiesColors.danger)),
-                      onTap: () async {
-                        Navigator.pop(context);
-                        await state.signOut();
-                        if (context.mounted) context.go('/login');
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                  ]),
-                ),
+                builder: (_) => _MarketplaceProfileSheet(user: user, isBusiness: isBusiness),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Avatar.sm(user),
               ),
             ),
           ),
@@ -896,6 +863,108 @@ class _MarketplaceOnlyShell extends StatelessWidget {
               ),
             )
           : null,
+    );
+  }
+}
+
+// ─── Marketplace-only shell: account/profile sheet ───────────────────────────
+// Reached via the avatar in the top-right corner (replaces the old bare
+// "Settings" gear) — a profile header up top, with settings actions grouped
+// underneath, mirroring the pattern the full member shell uses in _SettingsSheet.
+
+class _MarketplaceProfileSheet extends StatelessWidget {
+  final User user;
+  final bool isBusiness;
+  const _MarketplaceProfileSheet({required this.user, required this.isBusiness});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = HomiesScope.of(context);
+    final subtitle = isBusiness && (user.businessName ?? '').isNotEmpty ? user.businessName! : 'Browsing';
+
+    return SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 36,
+              height: 4,
+              margin: const EdgeInsets.only(top: 12, bottom: 4),
+              decoration: BoxDecoration(color: HomiesColors.border, borderRadius: BorderRadius.circular(2)),
+            ),
+          ),
+
+          // Profile header
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            child: Row(children: [
+              Avatar(user: user),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(user.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: HomiesColors.text)),
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: HomiesColors.accentSoft,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      subtitle,
+                      style: const TextStyle(fontSize: 11, color: HomiesColors.accentStrong, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ]),
+              ),
+            ]),
+          ),
+
+          Container(height: 1, color: HomiesColors.border),
+
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 2),
+            child: Text(
+              'SETTINGS',
+              style: const TextStyle(fontSize: 10, color: HomiesColors.textFaint, letterSpacing: 1.0, fontWeight: FontWeight.w700),
+            ),
+          ),
+          if (isBusiness)
+            _SettingsTile(
+              icon: Icons.insights_outlined,
+              label: 'Listings & analytics',
+              onTap: () {
+                Navigator.pop(context);
+                context.go('/app/business');
+              },
+            ),
+          // Demo account switching is a debug-only convenience — compiled out of release builds.
+          if (kDebugMode)
+            _SettingsTile(
+              icon: Icons.swap_horiz_rounded,
+              label: 'Switch demo account',
+              onTap: () {
+                Navigator.pop(context);
+                context.push('/demo');
+              },
+            ),
+          _SettingsTile(
+            icon: Icons.logout_rounded,
+            label: 'Sign out',
+            color: HomiesColors.danger,
+            onTap: () async {
+              Navigator.pop(context);
+              await state.signOut();
+              if (context.mounted) context.go('/login');
+            },
+          ),
+
+          const SizedBox(height: 16),
+        ],
+      ),
     );
   }
 }

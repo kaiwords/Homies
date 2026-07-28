@@ -344,7 +344,14 @@ class _GoodsMarketplaceScreenState extends State<GoodsMarketplaceScreen> {
                             mine: mine,
                             onDelete: mine ? () => _delete(state, listing.id) : null,
                             onToggleSold: mine ? () => _toggleSold(state, listing) : null,
-                            onChat: mine ? null : () => _openGoodsThread(context, listing, listing.postedBy),
+                            // Chat is only reachable from the listing detail screen (GoodsListingDetailScreen)
+                            // — this "View" button opens the same detail page as tapping the card.
+                            onView: mine
+                                ? null
+                                : () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(builder: (_) => GoodsListingDetailScreen(listing: listing)),
+                                  ),
                           ),
                         ),
                       );
@@ -795,13 +802,13 @@ class _GoodsCard extends StatelessWidget {
   final bool mine;
   final VoidCallback? onDelete;
   final VoidCallback? onToggleSold;
-  final VoidCallback? onChat;
+  final VoidCallback? onView;
   const _GoodsCard({
     required this.listing,
     required this.mine,
     this.onDelete,
     this.onToggleSold,
-    this.onChat,
+    this.onView,
   });
 
   @override
@@ -879,13 +886,13 @@ class _GoodsCard extends StatelessWidget {
               style: const TextStyle(fontSize: 11, color: HomiesColors.textFaint),
             ),
             const SizedBox(height: 8),
-            if (onChat != null)
+            if (onView != null)
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: onChat,
-                  icon: const Icon(Icons.chat_bubble_outline, size: 14),
-                  label: const Text('Chat', style: TextStyle(fontSize: 12)),
+                  onPressed: onView,
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 14),
+                  label: const Text('View listing', style: TextStyle(fontSize: 12)),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     minimumSize: Size.zero,

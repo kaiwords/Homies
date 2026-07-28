@@ -65,56 +65,57 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                   _FadeSlideIn(
                     parent: _entrance,
                     start: 0.00,
-                    end: 0.45,
-                    child: _BrandBar(
-                      signedIn: signedIn,
-                      onSignIn: () => context.push('/login'),
-                    ),
+                    end: 0.40,
+                    child: const _BrandBar(),
                   ),
                   const SizedBox(height: 36),
                   _FadeSlideIn(
                     parent: _entrance,
-                    start: 0.08,
-                    end: 0.60,
+                    start: 0.05,
+                    end: 0.50,
                     child: _Hero(signedIn: signedIn, state: state),
                   ),
                   if (!signedIn && kDebugMode) ...[
                     const SizedBox(height: 14),
                     _FadeSlideIn(
                       parent: _entrance,
-                      start: 0.16,
-                      end: 0.66,
+                      start: 0.10,
+                      end: 0.55,
                       child: _DemoBanner(onTap: () => context.push('/demo')),
                     ),
                   ],
                   const SizedBox(height: 40),
                   _FadeSlideIn(
                     parent: _entrance,
-                    start: 0.22,
-                    end: 0.70,
+                    start: 0.15,
+                    end: 0.55,
                     child: const _SectionLabel('EVERYTHING IN ONE PLACE'),
                   ),
                   const SizedBox(height: 16),
-                  _FadeSlideIn(
-                    parent: _entrance,
-                    start: 0.28,
-                    end: 0.78,
-                    child: const _FeatureGrid(),
-                  ),
+                  _FeatureGrid(entrance: _entrance),
                   const SizedBox(height: 28),
                   _FadeSlideIn(
                     parent: _entrance,
-                    start: 0.36,
-                    end: 0.86,
+                    start: 0.55,
+                    end: 0.90,
                     child: const _MarketplaceSection(),
                   ),
                   const SizedBox(height: 28),
                   _FadeSlideIn(
                     parent: _entrance,
-                    start: 0.44,
-                    end: 0.94,
+                    start: 0.62,
+                    end: 0.95,
                     child: const _Reassurance(),
                   ),
+                  if (!signedIn) ...[
+                    const SizedBox(height: 32),
+                    _FadeSlideIn(
+                      parent: _entrance,
+                      start: 0.70,
+                      end: 1.00,
+                      child: const _AuthCta(),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -213,9 +214,7 @@ class _PressableScaleState extends State<_PressableScale> {
 // ─── Brand bar ────────────────────────────────────────────────────────────────
 
 class _BrandBar extends StatelessWidget {
-  final bool signedIn;
-  final VoidCallback onSignIn;
-  const _BrandBar({required this.signedIn, required this.onSignIn});
+  const _BrandBar();
 
   @override
   Widget build(BuildContext context) {
@@ -244,30 +243,19 @@ class _BrandBar extends StatelessWidget {
           style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: _ink, letterSpacing: -0.3),
         ),
         const Spacer(),
-        // Signed-out users get a visible top-right "Sign in" entry point (in
-        // addition to the hero button); signed-in users see the tagline pill.
-        if (!signedIn)
-          TextButton(
-            onPressed: onSignIn,
-            style: TextButton.styleFrom(
-              foregroundColor: _ink,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            ),
-            child: const Text('Sign in'),
-          )
-        else
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-            decoration: BoxDecoration(
-              color: _surface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: _border),
-            ),
-            child: const Text('Sharehouse, sorted',
-                style: TextStyle(fontSize: 11.5, color: _stone, fontWeight: FontWeight.w500)),
+        // Sign in / Create account live at the bottom of the page (_AuthCta) —
+        // the brand bar is just the tagline pill for both signed-in and
+        // signed-out visitors.
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          decoration: BoxDecoration(
+            color: _surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: _border),
           ),
+          child: const Text('Sharehouse, sorted',
+              style: TextStyle(fontSize: 11.5, color: _stone, fontWeight: FontWeight.w500)),
+        ),
       ],
     );
   }
@@ -335,30 +323,9 @@ class _Hero extends StatelessWidget {
               onPressed: () => state.signOut(),
             ),
           ),
-        ] else ...[
-          _PressableScale(
-            child: _PrimaryButton(
-              label: 'Create account',
-              onPressed: () => context.push('/signup'),
-            ),
-          ),
-          const SizedBox(height: 12),
-          // Prominent, above-the-fold sign-in — the primary/secondary pair sits
-          // together so returning users never hunt for how to log in.
-          _PressableScale(
-            child: _SecondaryButton(
-              label: 'Sign in',
-              onPressed: () => context.push('/login'),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Center(
-            child: Text(
-              'Free to set up · takes about a minute',
-              style: const TextStyle(color: _faint, fontSize: 12.5, fontWeight: FontWeight.w500),
-            ),
-          ),
         ],
+        // Signed-out visitors see the "Create account" / "Sign in" pair at the
+        // bottom of the page instead (see _AuthCta) — the hero is just the pitch.
       ],
     );
   }
@@ -588,7 +555,8 @@ class _SectionLabel extends StatelessWidget {
 // ─── Feature grid ─────────────────────────────────────────────────────────────
 
 class _FeatureGrid extends StatelessWidget {
-  const _FeatureGrid();
+  final Animation<double> entrance;
+  const _FeatureGrid({required this.entrance});
 
   static const _features = [
     _FeatureData('💡', 'Bills & bond', 'Split utilities, track who paid, prorate by move-in date.'),
@@ -607,7 +575,19 @@ class _FeatureGrid extends StatelessWidget {
         spacing: gap,
         runSpacing: gap,
         children: [
-          for (final f in _features) SizedBox(width: tileW, child: _FeatureCard(f)),
+          for (var i = 0; i < _features.length; i++)
+            SizedBox(
+              width: tileW,
+              // Each card fades/slides in on its own stagger, so the section
+              // reads as one card at a time rather than the whole grid
+              // arriving as a single block.
+              child: _FadeSlideIn(
+                parent: entrance,
+                start: 0.18 + i * 0.09,
+                end: 0.55 + i * 0.09,
+                child: _FeatureCard(_features[i]),
+              ),
+            ),
         ],
       );
     });
@@ -654,6 +634,38 @@ class _FeatureCard extends StatelessWidget {
           Text(data.body, style: const TextStyle(color: _stone, fontSize: 12.5, height: 1.4)),
         ],
       ),
+    );
+  }
+}
+
+// ─── Auth CTA (signed-out only, bottom of page) ────────────────────────────────
+
+class _AuthCta extends StatelessWidget {
+  const _AuthCta();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        _PressableScale(
+          child: _PrimaryButton(
+            label: 'Create account',
+            onPressed: () => context.push('/signup'),
+          ),
+        ),
+        const SizedBox(height: 12),
+        _PressableScale(
+          child: _SecondaryButton(
+            label: 'Sign in',
+            onPressed: () => context.push('/login'),
+          ),
+        ),
+        const SizedBox(height: 14),
+        const Text(
+          'Free to set up · takes about a minute',
+          style: TextStyle(color: _faint, fontSize: 12.5, fontWeight: FontWeight.w500),
+        ),
+      ],
     );
   }
 }

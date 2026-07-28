@@ -87,7 +87,7 @@ class BusinessDashboardScreen extends StatelessWidget {
           HomiesCard(
             child: StatRow(tiles: [
               StatTile(label: 'Total views', value: '$totalViews'),
-              StatTile(label: 'Total inquiries', value: '$totalInquiries'),
+              StatTile(label: 'Total chats', value: '$totalInquiries'),
             ]),
           ),
 
@@ -204,37 +204,69 @@ class _ListingStatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return HomiesCard(
-      child: Row(children: [
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(color: HomiesColors.accentSoft, borderRadius: BorderRadius.circular(10)),
-          child: Icon(icon, size: 18, color: HomiesColors.accent),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: HomiesColors.text)),
-            Text(subtitle, style: const TextStyle(fontSize: 11, color: HomiesColors.textDim)),
-          ]),
-        ),
-        const SizedBox(width: 8),
-        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.visibility_outlined, size: 13, color: HomiesColors.textFaint),
-            const SizedBox(width: 4),
-            Text('$views', style: const TextStyle(fontSize: 12, color: HomiesColors.textDim)),
-          ]),
-          const SizedBox(height: 4),
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.chat_bubble_outline, size: 13, color: HomiesColors.textFaint),
-            const SizedBox(width: 4),
-            Text('$inquiries', style: const TextStyle(fontSize: 12, color: HomiesColors.textDim)),
-          ]),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(color: HomiesColors.accentSoft, borderRadius: BorderRadius.circular(10)),
+            child: Icon(icon, size: 18, color: HomiesColors.accent),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: HomiesColors.text)),
+              Text(subtitle, style: const TextStyle(fontSize: 11, color: HomiesColors.textDim)),
+            ]),
+          ),
         ]),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: _StatPill(icon: Icons.visibility_outlined, label: 'Views', value: views)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _StatPill(
+              icon: Icons.chat_bubble_outline,
+              label: 'Chats',
+              value: inquiries,
+              highlight: inquiries > 0,
+            ),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
+
+// Small labeled count badge — used to give "views" and "chats" equal, legible
+// billing on each listing card instead of squeezing tiny icon+number pairs
+// into the corner. "Chats" highlights when non-zero so real engagement stands out.
+class _StatPill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final int value;
+  final bool highlight;
+  const _StatPill({required this.icon, required this.label, required this.value, this.highlight = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = highlight ? HomiesColors.accentStrong : HomiesColors.textDim;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: highlight ? HomiesColors.accentSoft : HomiesColors.surface2,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: highlight ? HomiesColors.accent.withValues(alpha: 0.35) : HomiesColors.border),
+      ),
+      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(icon, size: 14, color: highlight ? HomiesColors.accent : HomiesColors.textFaint),
+        const SizedBox(width: 6),
+        Text('$value', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fg)),
+        const SizedBox(width: 4),
+        Text(label, style: TextStyle(fontSize: 11, color: fg)),
       ]),
     );
   }

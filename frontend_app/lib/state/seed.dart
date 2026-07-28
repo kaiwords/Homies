@@ -669,6 +669,23 @@ class SeedData {
           text: 'I can do online sessions for anyone outside the area! Happy to do a free 15-min intro call first.',
           at: '2026-06-15T19:30:00.000',
         ),
+        // ── gd-demo1 (Sam's vacuum cleaner) × Maya ─────────────────────────────
+        PostMessage(
+          id: 'pm-gd1a',
+          listingId: 'gd-demo1',
+          from: 'u1', // Maya
+          to: 'u6', // Sam (business)
+          text: 'Hey, is this still available? Would be perfect for our share house.',
+          at: '2026-06-07T10:00:00.000',
+        ),
+        PostMessage(
+          id: 'pm-gd1b',
+          listingId: 'gd-demo1',
+          from: 'u6',
+          to: 'u1',
+          text: 'Yep, still have it! Barely used it before we upgraded — happy to drop it round if you\'re nearby.',
+          at: '2026-06-07T10:20:00.000',
+        ),
         // ── gd-demo2 (Maya's desk) × Tom ───────────────────────────────────────
         PostMessage(
           id: 'pm-gd2a',
