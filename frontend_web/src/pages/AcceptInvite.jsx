@@ -16,7 +16,7 @@ export function AcceptInvite() {
   return (
     <div className="auth-wrap">
       <div className="auth-card">
-        <h1>You've been invited 🎉</h1>
+        <h1>You've been invited</h1>
         {invite ? (
           <>
             <p className="auth-sub">

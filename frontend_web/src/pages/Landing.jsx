@@ -1,3 +1,6 @@
+import {
+  Apple, Zap, Sparkles, ShoppingCart, Tv, MessageCircle, PartyPopper, Wrench, DoorOpen,
+} from 'lucide-react'
 import './Landing.css'
 
 // ── Update this once your App Store listing is live ──────────────────────────
@@ -5,42 +8,42 @@ const APP_STORE_URL = 'https://apps.apple.com/app/id6792280943'
 
 const FEATURES = [
   {
-    icon: '💸',
+    icon: Zap,
     title: 'Bills & rent',
     body: 'Split utilities and rent fairly, track who has paid, and keep a clear record — no spreadsheets, no awkward chases.',
   },
   {
-    icon: '🧹',
+    icon: Sparkles,
     title: 'Chores & cleaning',
     body: 'A rolling roster with swap requests, appliance booking and photo proof so everyone pulls their weight.',
   },
   {
-    icon: '🛒',
+    icon: ShoppingCart,
     title: 'Groceries & necessities',
     body: 'Shared shopping lists and house staples, with costs split automatically between housemates.',
   },
   {
-    icon: '📺',
+    icon: Tv,
     title: 'Subscriptions',
     body: 'Manage shared Netflix, internet and more — see who is in and what each person owes.',
   },
   {
-    icon: '💬',
+    icon: MessageCircle,
     title: 'House chat',
     body: 'Group chat with pinned announcements, polls, photos and voice messages. Everything in one place.',
   },
   {
-    icon: '🎉',
+    icon: PartyPopper,
     title: 'Parties & house rules',
     body: 'Give notice for gatherings and keep the agreed house rules where everyone can see them.',
   },
   {
-    icon: '🛠️',
+    icon: Wrench,
     title: 'Issues & complaints',
     body: 'Log maintenance issues and raise complaints with a clear record from report to resolution.',
   },
   {
-    icon: '🚪',
+    icon: DoorOpen,
     title: 'Move in & out',
     body: 'Condition checklists, bond tracking, two-week notice and deductions all in one place — leave without the drama.',
   },
@@ -87,7 +90,9 @@ export function Landing() {
       <section className="lp-hero" id="top">
         <div className="lp-container lp-hero-inner">
           <div className="lp-hero-copy">
-            <span className="lp-pill">🍎 Now on the App Store</span>
+            <span className="lp-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <Apple size={14} /> Now on the App Store
+            </span>
             <h1>Run a sharehouse without the spreadsheets.</h1>
             <p className="lp-lead">
               Bills, bond, chores, groceries, parties, complaints — one place,
@@ -107,7 +112,7 @@ export function Landing() {
                 </div>
                 <div className="lp-screen-card">
                   <div className="lp-screen-row">
-                    <span>⚡ Electricity</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Zap size={14} /> Electricity</span>
                     <strong>$42.50</strong>
                   </div>
                   <div className="lp-screen-bar"><span style={{ width: '75%' }} /></div>
@@ -115,14 +120,14 @@ export function Landing() {
                 </div>
                 <div className="lp-screen-card">
                   <div className="lp-screen-row">
-                    <span>🧹 Kitchen clean</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Sparkles size={14} /> Kitchen clean</span>
                     <span className="lp-screen-chip">Due today</span>
                   </div>
                   <div className="lp-screen-meta">Assigned to Alex</div>
                 </div>
                 <div className="lp-screen-card">
                   <div className="lp-screen-row">
-                    <span>🛒 Groceries</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><ShoppingCart size={14} /> Groceries</span>
                     <strong>$18.20</strong>
                   </div>
                   <div className="lp-screen-meta">Split 4 ways</div>
@@ -143,7 +148,7 @@ export function Landing() {
           <div className="lp-feature-grid">
             {FEATURES.map((f) => (
               <div className="lp-feature" key={f.title}>
-                <div className="lp-feature-icon">{f.icon}</div>
+                <div className="lp-feature-icon"><f.icon size={22} strokeWidth={1.8} /></div>
                 <h3>{f.title}</h3>
                 <p>{f.body}</p>
               </div>

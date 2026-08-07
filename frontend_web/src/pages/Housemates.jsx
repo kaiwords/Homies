@@ -137,8 +137,10 @@ export function Housemates() {
               </div>
             </div>
             <div className="modal-actions">
-              <button className="btn secondary" onClick={() => setShowInvite(false)}>Cancel</button>
-              <button className="btn" onClick={sendInvite} disabled={!inviteEmail.trim()}>Send invite</button>
+              <div className="btn-group full">
+                <button className="dim" onClick={() => setShowInvite(false)}>Cancel</button>
+                <button className="ok" onClick={sendInvite} disabled={!inviteEmail.trim()}>Send invite</button>
+              </div>
             </div>
           </div>
         </div>

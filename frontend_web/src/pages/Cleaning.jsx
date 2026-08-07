@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Camera } from 'lucide-react'
 import { useHomies } from '../context/HomiesContext.jsx'
 import { Avatar } from '../components/Avatar.jsx'
 import { Attachment } from '../components/FilePicker.jsx'
@@ -167,9 +168,9 @@ export function Cleaning() {
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
                 <Avatar user={assignee} size="sm" />
                 {isLeaseholder && (
-                  <div className="row">
-                    <button className="btn ghost small" onClick={() => deleteTask(t.id)}>Delete</button>
-                    <button className="btn secondary small" onClick={() => setEditingTask(t)}>Edit</button>
+                  <div className="btn-group">
+                    <button className="danger" onClick={() => deleteTask(t.id)}>Delete</button>
+                    <button onClick={() => setEditingTask(t)}>Edit</button>
                   </div>
                 )}
               </div>
@@ -206,8 +207,10 @@ function ExcuseButton({ task }) {
           placeholder="Why couldn't you?"
           style={{ flex: 1, padding: '6px 10px', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-sm)', fontSize: 13 }}
         />
-        <button className="btn small" onClick={save} disabled={!text.trim()}>Log excuse</button>
-        <button className="btn ghost small" onClick={() => setOpen(false)}>Cancel</button>
+        <div className="btn-group">
+          <button className="ok" onClick={save} disabled={!text.trim()}>Log excuse</button>
+          <button className="dim" onClick={() => setOpen(false)}>Cancel</button>
+        </div>
       </div>
     )
   }
@@ -240,8 +243,8 @@ function PhotoButton({ task }) {
     reader.readAsDataURL(file)
   }
   return (
-    <label className="btn ghost small" style={{ cursor: 'pointer' }}>
-      📷 Photo proof
+    <label className="btn ghost small" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+      <Camera size={14} /> Photo proof
       <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handleFile} />
     </label>
   )
@@ -311,8 +314,10 @@ function TaskModal({ onClose, existing }) {
           </div>
         </div>
         <div className="modal-actions">
-          <button className="btn secondary" onClick={onClose}>Cancel</button>
-          <button className="btn" onClick={save} disabled={!draft.task || !draft.dueDate}>{isEdit ? 'Save changes' : 'Add task'}</button>
+          <div className="btn-group full">
+            <button className="dim" onClick={onClose}>Cancel</button>
+            <button className="ok" onClick={save} disabled={!draft.task || !draft.dueDate}>{isEdit ? 'Save changes' : 'Add task'}</button>
+          </div>
         </div>
       </div>
     </div>

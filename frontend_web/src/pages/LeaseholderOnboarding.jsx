@@ -331,7 +331,7 @@ export function LeaseholderOnboarding() {
         {step < steps.length - 1 ? (
           <button className="btn" onClick={() => setStep(step + 1)}>Continue →</button>
         ) : (
-          <button className="btn" onClick={finish}>Finish setup ✓</button>
+          <button className="btn" onClick={finish}>Finish setup</button>
         )}
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { Paperclip } from 'lucide-react'
 
 const MAX_BYTES = 1024 * 1024 * 2
 
@@ -73,9 +74,13 @@ export function Attachment({ value, onRemove, compact = false }) {
           />
         </a>
       ) : value.dataUrl ? (
-        <a href={value.dataUrl} target="_blank" rel="noreferrer" className="chip ok">📎 open</a>
+        <a href={value.dataUrl} target="_blank" rel="noreferrer" className="chip ok" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+          <Paperclip size={12} /> open
+        </a>
       ) : (
-        <span className="chip">📎 attached</span>
+        <span className="chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+          <Paperclip size={12} /> attached
+        </span>
       )}
       <div className="tiny" style={{ flex: 1 }}>
         <div className="bold">{value.fileName || 'file'}</div>

@@ -71,9 +71,9 @@ export function Complaints() {
                 </div>
               </div>
               {c.status === 'open' && currentUser.role === 'leaseholder' && (
-                <div className="row mt">
-                  <button className="btn small secondary" onClick={() => resolve(c.id, 'ignored')}>Ignore</button>
-                  <button className="btn small" onClick={() => resolve(c.id, 'actioned')}>Action taken</button>
+                <div className="btn-group">
+                  <button onClick={() => resolve(c.id, 'ignored')}>Ignore</button>
+                  <button className="ok" onClick={() => resolve(c.id, 'actioned')}>Action taken</button>
                 </div>
               )}
             </div>
@@ -131,8 +131,10 @@ function NewComplaintModal({ onClose }) {
         </div>
 
         <div className="modal-actions">
-          <button className="btn secondary" onClick={onClose}>Cancel</button>
-          <button className="btn danger" onClick={save} disabled={!draft.reason.trim()}>Submit</button>
+          <div className="btn-group full">
+            <button className="dim" onClick={onClose}>Cancel</button>
+            <button className="ok" onClick={save} disabled={!draft.reason.trim()}>Submit</button>
+          </div>
         </div>
       </div>
     </div>

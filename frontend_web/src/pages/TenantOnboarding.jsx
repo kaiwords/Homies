@@ -186,7 +186,7 @@ export function TenantOnboarding() {
             Continue →
           </button>
         ) : (
-          <button className="btn" onClick={finish} disabled={!moveInDate}>Submit for approval ✓</button>
+          <button className="btn" onClick={finish} disabled={!moveInDate}>Submit for approval</button>
         )}
       </div>
     </div>

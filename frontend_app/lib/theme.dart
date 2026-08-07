@@ -84,7 +84,7 @@ ThemeData buildHomiesTheme() {
         borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: HomiesColors.border),
       ),
-      margin: const EdgeInsets.symmetric(vertical: 5),
+      margin: const EdgeInsets.symmetric(vertical: 3),
     ),
 
     inputDecorationTheme: InputDecorationTheme(
@@ -237,7 +237,7 @@ ThemeData buildHomiesDarkTheme() {
         borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: HomiesColors.borderDark),
       ),
-      margin: const EdgeInsets.symmetric(vertical: 5),
+      margin: const EdgeInsets.symmetric(vertical: 3),
     ),
 
     inputDecorationTheme: InputDecorationTheme(

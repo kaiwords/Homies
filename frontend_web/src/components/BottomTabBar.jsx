@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
+import { MoreHorizontal } from 'lucide-react'
 import { SECTIONS } from '../data/mockData.js'
 import { useHomies } from '../context/HomiesContext.jsx'
 
@@ -34,7 +35,7 @@ export function BottomTabBar() {
               end={s.path === '/app'}
               className={({ isActive }) => 'tab' + (isActive ? ' active' : '')}
             >
-              <span className="tab-icon">{s.icon}</span>
+              <span className="tab-icon"><s.icon size={19} strokeWidth={1.8} /></span>
               <span className="tab-label">{s.label.split(' ')[0]}</span>
               {badge ? <span className="tab-badge">{badge}</span> : null}
             </NavLink>
@@ -45,7 +46,7 @@ export function BottomTabBar() {
           className={'tab' + (showMore ? ' active' : '')}
           onClick={() => setShowMore(true)}
         >
-          <span className="tab-icon">⋯</span>
+          <span className="tab-icon"><MoreHorizontal size={19} strokeWidth={1.8} /></span>
           <span className="tab-label">More</span>
         </button>
       </nav>
@@ -65,7 +66,7 @@ export function BottomTabBar() {
                     onClick={() => setShowMore(false)}
                     className={({ isActive }) => 'sheet-item' + (isActive ? ' active' : '')}
                   >
-                    <span className="sheet-icon">{s.icon}</span>
+                    <span className="sheet-icon"><s.icon size={20} strokeWidth={1.8} /></span>
                     <span className="sheet-label">{s.label}</span>
                     {badge ? <span className="tab-badge">{badge}</span> : null}
                   </NavLink>

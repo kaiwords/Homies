@@ -29,7 +29,7 @@ export function Sidebar() {
 
       {primary.map((s) => (
         <NavLink key={s.key} to={s.path} end={s.path === '/app'} className={({ isActive }) => 'nav-item' + (isActive ? ' active' : '')}>
-          <span className="nav-icon">{s.icon}</span>
+          <span className="nav-icon"><s.icon size={17} strokeWidth={1.8} /></span>
           {s.label}
         </NavLink>
       ))}
@@ -37,7 +37,7 @@ export function Sidebar() {
       <div className="nav-section">Money</div>
       {money.map((s) => (
         <NavLink key={s.key} to={s.path} className={({ isActive }) => 'nav-item' + (isActive ? ' active' : '')}>
-          <span className="nav-icon">{s.icon}</span>
+          <span className="nav-icon"><s.icon size={17} strokeWidth={1.8} /></span>
           {s.label}
         </NavLink>
       ))}
@@ -47,7 +47,7 @@ export function Sidebar() {
         const badge = badgeFor(s.key)
         return (
           <NavLink key={s.key} to={s.path} className={({ isActive }) => 'nav-item' + (isActive ? ' active' : '')}>
-            <span className="nav-icon">{s.icon}</span>
+            <span className="nav-icon"><s.icon size={17} strokeWidth={1.8} /></span>
             {s.label}
             {badge ? <span className="nav-badge">{badge}</span> : null}
           </NavLink>
@@ -57,7 +57,7 @@ export function Sidebar() {
       <div className="nav-section">Wrap up</div>
       {exit.map((s) => (
         <NavLink key={s.key} to={s.path} className={({ isActive }) => 'nav-item' + (isActive ? ' active' : '')}>
-          <span className="nav-icon">{s.icon}</span>
+          <span className="nav-icon"><s.icon size={17} strokeWidth={1.8} /></span>
           {s.label}
         </NavLink>
       ))}

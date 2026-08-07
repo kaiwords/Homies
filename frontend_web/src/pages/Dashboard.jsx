@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Zap, Sparkles, PartyPopper, Flag } from 'lucide-react'
 import { useHomies } from '../context/HomiesContext.jsx'
 import { AvatarStack } from '../components/Avatar.jsx'
 import { fmtAUD, fmtDate, fmtRelative } from '../lib/format.js'
@@ -20,7 +21,7 @@ export function Dashboard() {
     <>
       <div className="page-head">
         <div>
-          <h1>Good day, {currentUser.name.replace(/^You \(/, '').replace(/\)$/, '').split(' ')[0]} 👋</h1>
+          <h1>Good day, {currentUser.name.replace(/^You \(/, '').replace(/\)$/, '').split(' ')[0]}</h1>
           <p>Here's what's up at home.</p>
         </div>
         <AvatarStack users={activeMates} />
@@ -56,7 +57,7 @@ export function Dashboard() {
         <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
           {state.bills.filter((b) => b.status === 'pending').slice(0, 2).map((b) => (
             <li key={b.id} className="row" style={{ padding: '10px 0', borderTop: '1px solid var(--border)' }}>
-              <span style={{ fontSize: 20 }}>💡</span>
+              <Zap size={20} color="var(--text-dim)" />
               <div style={{ flex: 1 }}>
                 <div className="bold">{b.title}</div>
                 <div className="tiny muted">Due {fmtRelative(b.dueDate)} · Your share {fmtAUD(b.shares[currentUser.id] || 0)}</div>
@@ -66,7 +67,7 @@ export function Dashboard() {
           ))}
           {myTasks.slice(0, 2).map((t) => (
             <li key={t.id} className="row" style={{ padding: '10px 0', borderTop: '1px solid var(--border)' }}>
-              <span style={{ fontSize: 20 }}>🧹</span>
+              <Sparkles size={20} color="var(--text-dim)" />
               <div style={{ flex: 1 }}>
                 <div className="bold">{t.task}</div>
                 <div className="tiny muted">Due {fmtRelative(t.dueDate)}</div>
@@ -76,7 +77,7 @@ export function Dashboard() {
           ))}
           {upcomingParties.slice(0, 1).map((p) => (
             <li key={p.id} className="row" style={{ padding: '10px 0', borderTop: '1px solid var(--border)' }}>
-              <span style={{ fontSize: 20 }}>🎉</span>
+              <PartyPopper size={20} color="var(--text-dim)" />
               <div style={{ flex: 1 }}>
                 <div className="bold">{p.title}</div>
                 <div className="tiny muted">{fmtDate(p.date)} {p.time} · {Object.values(p.responses).filter((r) => r === 'accept').length} accepted</div>
@@ -89,7 +90,7 @@ export function Dashboard() {
 
       {openComplaints.length > 0 && (
         <div className="card" style={{ borderColor: 'var(--danger-soft)' }}>
-          <h2>🚩 Open complaints</h2>
+          <h2 className="row" style={{ gap: 8 }}><Flag size={17} color="var(--danger)" /> Open complaints</h2>
           <p className="tiny muted mb">There {openComplaints.length === 1 ? 'is' : 'are'} {openComplaints.length} unresolved.</p>
           <Link to="/app/complaints" className="btn secondary small">Review</Link>
         </div>

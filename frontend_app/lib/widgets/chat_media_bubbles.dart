@@ -22,7 +22,12 @@ class ChatImageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = attachmentImageProvider(media);
     if (provider == null) {
-      return Text('🖼️ photo', style: TextStyle(color: mine ? Colors.white : HomiesColors.text));
+      final color = mine ? Colors.white : HomiesColors.text;
+      return Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.image_outlined, size: 15, color: color),
+        const SizedBox(width: 5),
+        Text('photo', style: TextStyle(color: color)),
+      ]);
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
       GestureDetector(

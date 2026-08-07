@@ -1,19 +1,20 @@
 import { useState } from 'react'
+import { Check } from 'lucide-react'
 import { useHomies } from '../context/HomiesContext.jsx'
 import { Avatar } from '../components/Avatar.jsx'
 import { FilePicker, Attachment } from '../components/FilePicker.jsx'
 import { fmtDate } from '../lib/format.js'
 
 const CATEGORIES = [
-  ['plumbing', '🚿 Plumbing'],
-  ['appliance', '🧊 Appliance'],
-  ['electrical', '💡 Electrical'],
-  ['structure', '🏠 Structure'],
-  ['pest', '🐜 Pest'],
-  ['other', '📌 Other'],
+  ['plumbing', 'Plumbing'],
+  ['appliance', 'Appliance'],
+  ['electrical', 'Electrical'],
+  ['structure', 'Structure'],
+  ['pest', 'Pest'],
+  ['other', 'Other'],
 ]
 
-const labelFor = (key) => CATEGORIES.find(([k]) => k === key)?.[1] || '📌 Other'
+const labelFor = (key) => CATEGORIES.find(([k]) => k === key)?.[1] || 'Other'
 
 export function Issues() {
   const { state, update, currentUser } = useHomies()
@@ -133,11 +134,13 @@ function IssueCard({ issue, canEdit, onEdit, onDelete, onFix, onReopen }) {
       )}
 
       <div className="row mt" style={{ justifyContent: 'flex-end' }}>
-        {canEdit && <button className="btn ghost small" onClick={onDelete}>Delete</button>}
-        {canEdit && <button className="btn secondary small" onClick={onEdit}>Edit</button>}
-        {isOpen
-          ? <button className="btn small" onClick={onFix}>✓ Mark fixed</button>
-          : <button className="btn secondary small" onClick={onReopen}>Reopen</button>}
+        <div className="btn-group">
+          {canEdit && <button className="danger" onClick={onDelete}>Delete</button>}
+          {canEdit && <button onClick={onEdit}>Edit</button>}
+          {isOpen
+            ? <button className="ok" onClick={onFix} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><Check size={14} /> Mark fixed</button>
+            : <button onClick={onReopen}>Reopen</button>}
+        </div>
       </div>
     </div>
   )
@@ -227,10 +230,12 @@ function IssueModal({ existing, onClose }) {
         </div>
 
         <div className="modal-actions">
-          <button className="btn secondary" onClick={onClose}>Cancel</button>
-          <button className="btn" onClick={save} disabled={!draft.title.trim()}>
-            {isEdit ? 'Save changes' : 'Raise issue'}
-          </button>
+          <div className="btn-group full">
+            <button className="dim" onClick={onClose}>Cancel</button>
+            <button className="ok" onClick={save} disabled={!draft.title.trim()}>
+              {isEdit ? 'Save changes' : 'Raise issue'}
+            </button>
+          </div>
         </div>
       </div>
     </div>

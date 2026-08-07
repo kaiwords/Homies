@@ -292,7 +292,14 @@
 }
 
 .lp-feature-icon {
-  font-size: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
   margin-bottom: 12px;
 }
 

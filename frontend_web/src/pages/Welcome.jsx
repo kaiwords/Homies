@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Zap, Sparkles, DoorOpen } from 'lucide-react'
 
 export function Welcome() {
   return (
@@ -10,9 +11,9 @@ export function Welcome() {
         </p>
 
         <div className="card-row" style={{ marginBottom: 20 }}>
-          <Feature icon="💡" title="Bills & bond" body="Split utilities, track who paid, prorate by move-in date." />
-          <Feature icon="🧹" title="Chores" body="Roster, photo proof, excuses with a paper trail." />
-          <Feature icon="🚪" title="Move out, cleanly" body="2-week notice, bond release, deductions explained." />
+          <Feature icon={Zap} title="Bills & bond" body="Split utilities, track who paid, prorate by move-in date." />
+          <Feature icon={Sparkles} title="Chores" body="Roster, photo proof, excuses with a paper trail." />
+          <Feature icon={DoorOpen} title="Move out, cleanly" body="2-week notice, bond release, deductions explained." />
         </div>
 
         <div className="row" style={{ gap: 10 }}>
@@ -24,10 +25,10 @@ export function Welcome() {
   )
 }
 
-function Feature({ icon, title, body }) {
+function Feature({ icon: Icon, title, body }) {
   return (
     <div className="card" style={{ background: 'var(--surface-2)' }}>
-      <div style={{ fontSize: 22, marginBottom: 6 }}>{icon}</div>
+      <div style={{ color: 'var(--accent-strong)', marginBottom: 8 }}><Icon size={20} strokeWidth={1.8} /></div>
       <div className="bold">{title}</div>
       <div className="tiny muted">{body}</div>
     </div>

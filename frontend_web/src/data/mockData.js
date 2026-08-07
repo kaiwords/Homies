@@ -1,3 +1,8 @@
+import {
+  Home, ClipboardList, Users, Zap, Repeat, ShoppingCart, PackageOpen,
+  Sparkles, ScrollText, PartyPopper, MessageCircle, Wrench, Flag, DoorOpen, FileX,
+} from 'lucide-react'
+
 export const initialState = {
   session: {
     userId: null,
@@ -44,19 +49,19 @@ export const initialState = {
 }
 
 export const SECTIONS = [
-  { key: 'dashboard', path: '/app', label: 'Dashboard', icon: '🏠' },
-  { key: 'property', path: '/app/property', label: 'Property & lease', icon: '📋' },
-  { key: 'housemates', path: '/app/housemates', label: 'Housemates', icon: '👥' },
-  { key: 'bills', path: '/app/bills', label: 'Bills', icon: '💡' },
-  { key: 'subscriptions', path: '/app/subscriptions', label: 'Subscriptions', icon: '🔁' },
-  { key: 'groceries', path: '/app/groceries', label: 'Groceries', icon: '🛒' },
-  { key: 'necessities', path: '/app/necessities', label: 'Necessities', icon: '🧻' },
-  { key: 'cleaning', path: '/app/cleaning', label: 'Cleaning', icon: '🧹' },
-  { key: 'rules', path: '/app/rules', label: 'House rules', icon: '📜' },
-  { key: 'parties', path: '/app/parties', label: 'Parties', icon: '🎉' },
-  { key: 'messages', path: '/app/messages', label: 'Messages', icon: '💬' },
-  { key: 'issues', path: '/app/issues', label: 'House issues', icon: '🔧' },
-  { key: 'complaints', path: '/app/complaints', label: 'Complaints', icon: '🚩' },
-  { key: 'leaving', path: '/app/leaving', label: 'Leaving', icon: '🚪' },
-  { key: 'termination', path: '/app/termination', label: 'End of lease', icon: '🔚' },
+  { key: 'dashboard', path: '/app', label: 'Dashboard', icon: Home },
+  { key: 'property', path: '/app/property', label: 'Property & lease', icon: ClipboardList },
+  { key: 'housemates', path: '/app/housemates', label: 'Housemates', icon: Users },
+  { key: 'bills', path: '/app/bills', label: 'Bills', icon: Zap },
+  { key: 'subscriptions', path: '/app/subscriptions', label: 'Subscriptions', icon: Repeat },
+  { key: 'groceries', path: '/app/groceries', label: 'Groceries', icon: ShoppingCart },
+  { key: 'necessities', path: '/app/necessities', label: 'Necessities', icon: PackageOpen },
+  { key: 'cleaning', path: '/app/cleaning', label: 'Cleaning', icon: Sparkles },
+  { key: 'rules', path: '/app/rules', label: 'House rules', icon: ScrollText },
+  { key: 'parties', path: '/app/parties', label: 'Parties', icon: PartyPopper },
+  { key: 'messages', path: '/app/messages', label: 'Messages', icon: MessageCircle },
+  { key: 'issues', path: '/app/issues', label: 'House issues', icon: Wrench },
+  { key: 'complaints', path: '/app/complaints', label: 'Complaints', icon: Flag },
+  { key: 'leaving', path: '/app/leaving', label: 'Leaving', icon: DoorOpen },
+  { key: 'termination', path: '/app/termination', label: 'End of lease', icon: FileX },
 ]

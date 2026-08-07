@@ -106,7 +106,7 @@ function NoticeCard({ notice, onCancel }) {
             </div>
           ))}
           {notice.deductionExplanation && <p className="tiny muted">{notice.deductionExplanation}</p>}
-          {notice.tenantAgreed === null && <div className="row mt"><button className="btn small">Agree to deductions</button><button className="btn small secondary">Dispute</button></div>}
+          {notice.tenantAgreed === null && <div className="btn-group mt"><button className="ok">Agree to deductions</button><button>Dispute</button></div>}
         </>
       )}
 

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Paperclip, Check } from 'lucide-react'
 import { useHomies } from '../context/HomiesContext.jsx'
 import { Avatar } from '../components/Avatar.jsx'
 import { FilePicker, Attachment } from '../components/FilePicker.jsx'
@@ -59,10 +60,10 @@ export function Subscriptions() {
                 </div>
               </div>
               {isCreator && (
-                <>
-                  <button className="btn secondary small" onClick={() => setEditing(sub)}>Edit</button>
-                  <button className="btn ghost small" onClick={() => remove(sub.id)}>Remove</button>
-                </>
+                <div className="btn-group">
+                  <button onClick={() => setEditing(sub)}>Edit</button>
+                  <button className="danger" onClick={() => remove(sub.id)}>Remove</button>
+                </div>
               )}
             </div>
 
@@ -92,7 +93,7 @@ export function Subscriptions() {
                     <a href={proof.dataUrl} target="_blank" rel="noreferrer" title="View payment proof">
                       {proof.type?.startsWith('image/')
                         ? <img src={proof.dataUrl} alt="" style={{ width: 28, height: 28, objectFit: 'cover', borderRadius: 4 }} />
-                        : <span className="chip">📎</span>}
+                        : <span className="chip"><Paperclip size={12} /></span>}
                     </a>
                   )}
                   {!isPayer && (
@@ -100,8 +101,9 @@ export function Subscriptions() {
                       className={'btn small ' + (paid ? 'secondary' : '')}
                       onClick={() => paid ? togglePaid(sub, uid) : setPaying({ sub, uid })}
                       disabled={!isYou && !isCreator}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
                     >
-                      {paid ? '✓ Paid' : 'Mark paid'}
+                      {paid && <Check size={13} />} {paid ? 'Paid' : 'Mark paid'}
                     </button>
                   )}
                 </div>
@@ -250,8 +252,10 @@ function SubModal({ onClose, existing }) {
         </div>
 
         <div className="modal-actions">
-          <button className="btn secondary" onClick={onClose}>Cancel</button>
-          <button className="btn" onClick={save} disabled={!draft.name || !draft.amount || draft.participants.length === 0}>{isEdit ? 'Save changes' : 'Add'}</button>
+          <div className="btn-group full">
+            <button className="dim" onClick={onClose}>Cancel</button>
+            <button className="ok" onClick={save} disabled={!draft.name || !draft.amount || draft.participants.length === 0}>{isEdit ? 'Save changes' : 'Add'}</button>
+          </div>
         </div>
       </div>
     </div>

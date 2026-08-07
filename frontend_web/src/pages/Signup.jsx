@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { Key, Sofa } from 'lucide-react'
 import { useHomies } from '../context/HomiesContext.jsx'
 
 export function Signup() {
@@ -62,13 +63,13 @@ export function Signup() {
 
           <div className="card-row" style={{ marginBottom: 18 }}>
             <RoleCard
-              icon="🔑"
+              icon={Key}
               title="Leaseholder"
               body="I hold the lease (alone or with co-leaseholders). I'll set up the property, invite tenants, and manage bond, bills, and rules."
               onClick={() => pickRole('leaseholder')}
             />
             <RoleCard
-              icon="🛋️"
+              icon={Sofa}
               title="Tenant"
               body="Tenants join by invite only — ask your leaseholder to send you an invite link, then open it to create your account."
               disabled
@@ -166,7 +167,7 @@ export function Signup() {
   )
 }
 
-function RoleCard({ icon, title, body, onClick, disabled = false }) {
+function RoleCard({ icon: Icon, title, body, onClick, disabled = false }) {
   return (
     <button
       type="button"
@@ -182,7 +183,7 @@ function RoleCard({ icon, title, body, onClick, disabled = false }) {
         opacity: disabled ? 0.6 : 1,
       }}
     >
-      <div style={{ fontSize: 26, marginBottom: 6 }}>{icon}</div>
+      <div style={{ color: 'var(--accent-strong)', marginBottom: 8 }}><Icon size={24} strokeWidth={1.8} /></div>
       <div className="bold" style={{ marginBottom: 4 }}>
         {title} {disabled && <span className="chip">invite only</span>}
       </div>

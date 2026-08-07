@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef } from 'react'
+import { Users, Paperclip, BarChart3, CheckCircle2 } from 'lucide-react'
 import { useHomies } from '../context/HomiesContext.jsx'
 import { Avatar } from '../components/Avatar.jsx'
 
@@ -165,7 +166,7 @@ export function Messages() {
         <ConvItem
           active={isGroup}
           onClick={() => setActiveId('group')}
-          icon="👥"
+          icon={Users}
           name="House group"
           sub={`${state.users.filter((u) => !u.pending && !u.moveOutDate).length} members`}
         />
@@ -231,8 +232,8 @@ export function Messages() {
                         />
                       </a>
                     ) : a.dataUrl ? (
-                      <a href={a.dataUrl} target="_blank" rel="noreferrer" style={{ color: mine ? '#fff' : 'var(--accent)', textDecoration: 'underline' }}>
-                        📎 {a.fileName || 'file'}
+                      <a href={a.dataUrl} target="_blank" rel="noreferrer" style={{ color: mine ? '#fff' : 'var(--accent)', textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                        <Paperclip size={13} /> {a.fileName || 'file'}
                       </a>
                     ) : null
                   )}
@@ -249,7 +250,7 @@ export function Messages() {
               {pendingAttachment.type?.startsWith('image/') ? (
                 <img src={pendingAttachment.dataUrl} alt="" style={{ width: 36, height: 36, objectFit: 'cover', borderRadius: 6 }} />
               ) : (
-                <span style={{ fontSize: 22 }}>📎</span>
+                <Paperclip size={20} color="var(--text-dim)" />
               )}
               <div className="tiny" style={{ flex: 1 }}>
                 <div className="bold">{pendingAttachment.fileName}</div>
@@ -274,7 +275,7 @@ export function Messages() {
               title="Attach a photo"
               style={{ padding: '8px 12px' }}
             >
-              📎
+              <Paperclip size={16} />
             </button>
             <button
               type="button"
@@ -283,7 +284,7 @@ export function Messages() {
               title="Create a poll"
               style={{ padding: '8px 12px' }}
             >
-              📊
+              <BarChart3 size={16} />
             </button>
             <input
               type="text"
@@ -327,7 +328,8 @@ function PollBubble({ message, mine, senderName, currentUserId, onVote, onAddOpt
     >
       {!mine && <div className="tiny bold" style={{ color: 'var(--text-dim)' }}>{senderName}</div>}
       <div className="row" style={{ gap: 6, marginBottom: 6 }}>
-        <span style={{ fontSize: 14, fontWeight: 600 }}>📊 {poll.question}</span>
+        <BarChart3 size={15} />
+        <span style={{ fontSize: 14, fontWeight: 600 }}>{poll.question}</span>
       </div>
       <div className="tiny" style={{ opacity: 0.85, marginBottom: 8 }}>
         {poll.multi ? 'Multiple choice' : 'Single choice'}
@@ -368,7 +370,9 @@ function PollBubble({ message, mine, senderName, currentUserId, onVote, onAddOpt
                 }}
               />
               <div className="row" style={{ position: 'relative', justifyContent: 'space-between', gap: 8 }}>
-                <span style={{ fontSize: 13 }}>{voted ? '✓ ' : ''}{opt.text}</span>
+                <span style={{ fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  {voted && <CheckCircle2 size={13} />} {opt.text}
+                </span>
                 <span className="tiny" style={{ opacity: 0.8 }}>{voters.length} · {pct}%</span>
               </div>
             </button>
@@ -481,15 +485,17 @@ function NewPollModal({ onClose, onCreate }) {
         </label>
 
         <div className="modal-actions">
-          <button className="btn secondary" onClick={onClose}>Cancel</button>
-          <button className="btn" onClick={create} disabled={!canCreate}>Send poll</button>
+          <div className="btn-group full">
+            <button className="dim" onClick={onClose}>Cancel</button>
+            <button className="ok" onClick={create} disabled={!canCreate}>Send poll</button>
+          </div>
         </div>
       </div>
     </div>
   )
 }
 
-function ConvItem({ active, onClick, icon, avatar, name, sub }) {
+function ConvItem({ active, onClick, icon: Icon, avatar, name, sub }) {
   return (
     <button
       type="button"
@@ -507,7 +513,14 @@ function ConvItem({ active, onClick, icon, avatar, name, sub }) {
         cursor: 'pointer',
       }}
     >
-      {icon ? <span style={{ fontSize: 22 }}>{icon}</span> : <Avatar user={avatar} />}
+      {Icon ? (
+        <span style={{
+          width: 36, height: 36, borderRadius: '50%', background: 'var(--accent-soft)',
+          color: 'var(--accent-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>
+          <Icon size={18} />
+        </span>
+      ) : <Avatar user={avatar} />}
       <div style={{ flex: 1 }}>
         <div className="bold tiny" style={{ color: active ? 'var(--accent-strong)' : 'var(--text)' }}>{name}</div>
         <div className="tiny faint">{sub}</div>

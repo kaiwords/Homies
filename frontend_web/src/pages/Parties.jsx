@@ -130,8 +130,10 @@ function NewPartyModal({ onClose }) {
           <textarea rows={3} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} placeholder="Roughly how many people, food & drinks, end time…" />
         </div>
         <div className="modal-actions">
-          <button className="btn secondary" onClick={onClose}>Cancel</button>
-          <button className="btn" onClick={save} disabled={!draft.title || !draft.date}>Propose</button>
+          <div className="btn-group full">
+            <button className="dim" onClick={onClose}>Cancel</button>
+            <button className="ok" onClick={save} disabled={!draft.title || !draft.date}>Propose</button>
+          </div>
         </div>
       </div>
     </div>

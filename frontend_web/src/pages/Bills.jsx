@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { Bell, Repeat, Paperclip, Check, Camera } from 'lucide-react'
 import { useHomies } from '../context/HomiesContext.jsx'
 import { Avatar } from '../components/Avatar.jsx'
 import { FilePicker, Attachment } from '../components/FilePicker.jsx'
@@ -17,13 +18,13 @@ import {
 } from '../lib/format.js'
 
 const CATEGORIES = [
-  ['utility', '💡 Utility'],
-  ['internet', '🌐 NBN / internet'],
-  ['water', '💧 Water'],
-  ['maintenance', '🛠️ Maintenance'],
-  ['cleaning', '🧹 Cleaning service'],
-  ['pest', '🐜 Pest control'],
-  ['other', '📌 Other'],
+  ['utility', 'Utility'],
+  ['internet', 'NBN / internet'],
+  ['water', 'Water'],
+  ['maintenance', 'Maintenance'],
+  ['cleaning', 'Cleaning service'],
+  ['pest', 'Pest control'],
+  ['other', 'Other'],
 ]
 
 const CADENCES = ['weekly', 'fortnightly', 'monthly', 'quarterly', 'half-yearly', 'yearly', 'custom']
@@ -93,7 +94,7 @@ export function Bills() {
         <div className="card" style={{ background: 'var(--surface-2)', borderColor: 'var(--accent-border)' }}>
           <div className="row" style={{ justifyContent: 'space-between' }}>
             <div>
-              <div className="bold">🔔 {dueSchedules.length} scheduled bill{dueSchedules.length === 1 ? '' : 's'} due soon</div>
+              <div className="bold row" style={{ gap: 6 }}><Bell size={16} /> {dueSchedules.length} scheduled bill{dueSchedules.length === 1 ? '' : 's'} due soon</div>
               <div className="tiny muted">
                 {dueSchedules.slice(0, 3).map((s) => s.title).join(' · ')}
                 {dueSchedules.length > 3 && ` · +${dueSchedules.length - 3} more`}
@@ -169,7 +170,11 @@ function BillCard({ bill, onMarkPaid, canManage, onEdit }) {
               {b.status === 'settled' ? 'settled' : fmtRelative(b.dueDate)}
             </span>
             <span className="chip">{b.split}</span>
-            {b.scheduleId && <span className="chip">🔁 scheduled</span>}
+            {b.scheduleId && (
+              <span className="chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <Repeat size={11} /> scheduled
+              </span>
+            )}
           </div>
           <div className="tiny muted">
             Due {fmtDate(b.dueDate)}
@@ -180,8 +185,10 @@ function BillCard({ bill, onMarkPaid, canManage, onEdit }) {
           <div className="bold" style={{ fontSize: 18 }}>{fmtAUD(b.amount)}</div>
           {canManage && (
             <div className="row" style={{ justifyContent: 'flex-end', marginTop: 4 }}>
-              <button className="btn ghost small" onClick={remove}>Delete</button>
-              <button className="btn secondary small" onClick={onEdit}>Edit</button>
+              <div className="btn-group">
+                <button className="danger" onClick={remove}>Delete</button>
+                <button onClick={onEdit}>Edit</button>
+              </div>
             </div>
           )}
         </div>
@@ -217,15 +224,16 @@ function BillCard({ bill, onMarkPaid, canManage, onEdit }) {
               <a href={proof.dataUrl} target="_blank" rel="noreferrer" title="View payment proof">
                 {proof.type?.startsWith('image/')
                   ? <img src={proof.dataUrl} alt="" style={{ width: 28, height: 28, objectFit: 'cover', borderRadius: 4 }} />
-                  : <span className="chip">📎</span>}
+                  : <span className="chip"><Paperclip size={12} /></span>}
               </a>
             )}
             <button
               className={'btn small ' + (paid ? 'secondary' : '')}
               onClick={() => paid ? onMarkPaid(b.id, uid) : setPaying({ uid, amount })}
               disabled={!isYou && !canManage}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
             >
-              {paid ? '✓ Paid' : 'Mark paid'}
+              {paid && <Check size={13} />} {paid ? 'Paid' : 'Mark paid'}
             </button>
           </div>
         )
@@ -250,7 +258,7 @@ function ScheduleCard({ schedule, canManage, onRecord, onEdit }) {
   const { state, update } = useHomies()
   const sch = schedule
   const chip = dueChip(sch.nextDueDate)
-  const categoryLabel = CATEGORIES.find(([k]) => k === sch.category)?.[1] || '📌'
+  const categoryLabel = CATEGORIES.find(([k]) => k === sch.category)?.[1] || 'Other'
 
   const toggleActive = () => {
     update((s) => ({
@@ -296,10 +304,14 @@ function ScheduleCard({ schedule, canManage, onRecord, onEdit }) {
         <>
           <hr />
           <div className="row" style={{ justifyContent: 'flex-end' }}>
-            <button className="btn ghost small" onClick={remove}>Delete</button>
-            <button className="btn secondary small" onClick={onEdit}>Edit</button>
-            <button className="btn secondary small" onClick={toggleActive}>{sch.active ? 'Pause' : 'Resume'}</button>
-            <button className="btn small" onClick={onRecord} disabled={!sch.active}>📸 Record bill</button>
+            <div className="btn-group">
+              <button className="danger" onClick={remove}>Delete</button>
+              <button onClick={onEdit}>Edit</button>
+              <button onClick={toggleActive}>{sch.active ? 'Pause' : 'Resume'}</button>
+              <button className="ok" onClick={onRecord} disabled={!sch.active} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <Camera size={14} /> Record bill
+              </button>
+            </div>
           </div>
         </>
       )}
@@ -554,14 +566,16 @@ function BillModal({ onClose, existing }) {
         </div>
 
         <div className="modal-actions">
-          <button className="btn secondary" onClick={onClose}>Cancel</button>
-          <button
-            className="btn"
-            onClick={save}
-            disabled={!draft.title || !draft.amount || !draft.dueDate || (draft.split === 'prorated' && (!draft.periodStart || !draft.periodEnd))}
-          >
-            {isEdit ? 'Save changes' : 'Create bill'}
-          </button>
+          <div className="btn-group full">
+            <button className="dim" onClick={onClose}>Cancel</button>
+            <button
+              className="ok"
+              onClick={save}
+              disabled={!draft.title || !draft.amount || !draft.dueDate || (draft.split === 'prorated' && (!draft.periodStart || !draft.periodEnd))}
+            >
+              {isEdit ? 'Save changes' : 'Create bill'}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -724,8 +738,10 @@ function ScheduleModal({ onClose, existing }) {
         </div>
 
         <div className="modal-actions">
-          <button className="btn secondary" onClick={onClose}>Cancel</button>
-          <button className="btn" onClick={save} disabled={!canSave}>{isEdit ? 'Save changes' : 'Create schedule'}</button>
+          <div className="btn-group full">
+            <button className="dim" onClick={onClose}>Cancel</button>
+            <button className="ok" onClick={save} disabled={!canSave}>{isEdit ? 'Save changes' : 'Create schedule'}</button>
+          </div>
         </div>
       </div>
     </div>
@@ -928,8 +944,10 @@ function RecordBillModal({ schedule, onClose }) {
         </label>
 
         <div className="modal-actions">
-          <button className="btn secondary" onClick={onClose}>Cancel</button>
-          <button className="btn" onClick={save} disabled={!canSave}>Record bill & split</button>
+          <div className="btn-group full">
+            <button className="dim" onClick={onClose}>Cancel</button>
+            <button className="ok" onClick={save} disabled={!canSave}>Record bill & split</button>
+          </div>
         </div>
       </div>
     </div>
