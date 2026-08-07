@@ -29,13 +29,15 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
     if (text.isEmpty) return;
     final cu = state.currentUser!;
     state.mutate(() {
-      state.shoppingList.add(ShoppingItem(
-        id: 'si_${DateTime.now().millisecondsSinceEpoch}',
-        text: text,
-        addedBy: cu.id,
-        addedByName: cu.name,
-        addedAt: DateTime.now().toIso8601String(),
-      ));
+      state.shoppingList.add(
+        ShoppingItem(
+          id: 'si_${DateTime.now().millisecondsSinceEpoch}',
+          text: text,
+          addedBy: cu.id,
+          addedByName: cu.name,
+          addedAt: DateTime.now().toIso8601String(),
+        ),
+      );
     });
     _ctrl.clear();
     _focus.requestFocus();
@@ -80,30 +82,20 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
         Expanded(
           child: SafeArea(
             bottom: false,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              children: [
-                const PageHead(
-                  title: 'Shopping List',
-                  subtitle: 'Add what you need — housemates tick items off at the shop.',
-                ),
-                if (state.shoppingList.isEmpty)
-                  const _EmptyHint()
-                else ...[
-                  if (needed.isEmpty && got.isNotEmpty)
-                    _AllDoneRow(),
-                  for (final item in needed)
-                    _ItemTile(
-                      key: ValueKey(item.id),
-                      item: item,
-                      cu: cu,
-                      state: state,
-                      onToggle: () => _toggleDone(state, item),
-                      onDelete: () => _deleteItem(state, item.id),
-                    ),
-                  if (got.isNotEmpty) ...[
-                    _GotHeader(count: got.length, onClearAll: () => _clearGot(state)),
-                    for (final item in got)
+            child: FadeSlideIn(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                children: [
+                  const PageHead(
+                    title: 'Shopping List',
+                    subtitle:
+                        'Add what you need — housemates tick items off at the shop.',
+                  ),
+                  if (state.shoppingList.isEmpty)
+                    const _EmptyHint()
+                  else ...[
+                    if (needed.isEmpty && got.isNotEmpty) _AllDoneRow(),
+                    for (final item in needed)
                       _ItemTile(
                         key: ValueKey(item.id),
                         item: item,
@@ -112,16 +104,35 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
                         onToggle: () => _toggleDone(state, item),
                         onDelete: () => _deleteItem(state, item.id),
                       ),
+                    if (got.isNotEmpty) ...[
+                      _GotHeader(
+                        count: got.length,
+                        onClearAll: () => _clearGot(state),
+                      ),
+                      for (final item in got)
+                        _ItemTile(
+                          key: ValueKey(item.id),
+                          item: item,
+                          cu: cu,
+                          state: state,
+                          onToggle: () => _toggleDone(state, item),
+                          onDelete: () => _deleteItem(state, item.id),
+                        ),
+                    ],
                   ],
+                  const SizedBox(height: 8),
                 ],
-                const SizedBox(height: 8),
-              ],
+              ),
             ),
           ),
         ),
         SafeArea(
           top: false,
-          child: _AddBar(ctrl: _ctrl, focus: _focus, onAdd: () => _addItem(state)),
+          child: _AddBar(
+            ctrl: _ctrl,
+            focus: _focus,
+            onAdd: () => _addItem(state),
+          ),
         ),
       ],
     );
@@ -140,11 +151,19 @@ class _EmptyHint extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.shopping_basket_outlined, size: 48, color: HomiesColors.textFaint),
+          Icon(
+            Icons.shopping_basket_outlined,
+            size: 48,
+            color: HomiesColors.textFaint,
+          ),
           SizedBox(height: 12),
           Text(
             'Nothing on the list yet',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: HomiesColors.textDim),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: HomiesColors.textDim,
+            ),
           ),
           SizedBox(height: 4),
           Text(
@@ -163,14 +182,21 @@ class _AllDoneRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: const [
-        Icon(Icons.check_circle_outline, color: HomiesColors.ok, size: 18),
-        SizedBox(width: 6),
-        Text(
-          'All items picked up!',
-          style: TextStyle(color: HomiesColors.ok, fontWeight: FontWeight.w500, fontSize: 13),
-        ),
-      ]),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: const [
+          Icon(Icons.check_circle_outline, color: HomiesColors.ok, size: 18),
+          SizedBox(width: 6),
+          Text(
+            'All items picked up!',
+            style: TextStyle(
+              color: HomiesColors.ok,
+              fontWeight: FontWeight.w500,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -184,29 +210,31 @@ class _GotHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(2, 16, 2, 4),
-      child: Row(children: [
-        Expanded(
-          child: Text(
-            'GOT · $count',
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: HomiesColors.textFaint,
-              letterSpacing: 0.5,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'GOT · $count',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: HomiesColors.textFaint,
+                letterSpacing: 0.5,
+              ),
             ),
           ),
-        ),
-        TextButton(
-          onPressed: onClearAll,
-          style: TextButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            minimumSize: Size.zero,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            foregroundColor: HomiesColors.danger,
+          TextButton(
+            onPressed: onClearAll,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              foregroundColor: HomiesColors.danger,
+            ),
+            child: const Text('Clear all', style: TextStyle(fontSize: 12)),
           ),
-          child: const Text('Clear all', style: TextStyle(fontSize: 12)),
-        ),
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -240,7 +268,9 @@ class _ItemTile extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
         decoration: BoxDecoration(
           color: item.done ? HomiesColors.surface2 : HomiesColors.surface,
-          border: Border.all(color: item.done ? HomiesColors.border : HomiesColors.borderStrong),
+          border: Border.all(
+            color: item.done ? HomiesColors.border : HomiesColors.borderStrong,
+          ),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
@@ -261,7 +291,9 @@ class _ItemTile extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
-                      color: item.done ? HomiesColors.textFaint : HomiesColors.text,
+                      color: item.done
+                          ? HomiesColors.textFaint
+                          : HomiesColors.text,
                       decoration: item.done ? TextDecoration.lineThrough : null,
                       decorationColor: HomiesColors.textFaint,
                     ),
@@ -270,12 +302,18 @@ class _ItemTile extends StatelessWidget {
                   if (item.done)
                     Text(
                       'Got by ${item.doneByName ?? '?'} · ${fmtDateShort(item.doneAt)}',
-                      style: const TextStyle(fontSize: 11, color: HomiesColors.ok),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: HomiesColors.ok,
+                      ),
                     )
                   else
                     Text(
                       'Added by ${item.addedByName} · ${fmtRelative(item.addedAt)}',
-                      style: const TextStyle(fontSize: 11, color: HomiesColors.textFaint),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: HomiesColors.textFaint,
+                      ),
                     ),
                 ],
               ),
@@ -286,7 +324,11 @@ class _ItemTile extends StatelessWidget {
                 onTap: onDelete,
                 child: const Padding(
                   padding: EdgeInsets.all(6),
-                  child: Icon(Icons.close, size: 16, color: HomiesColors.textFaint),
+                  child: Icon(
+                    Icons.close,
+                    size: 16,
+                    color: HomiesColors.textFaint,
+                  ),
                 ),
               ),
           ],
@@ -313,30 +355,35 @@ class _AddBar extends StatelessWidget {
         color: HomiesColors.surface,
         border: Border(top: BorderSide(color: HomiesColors.border)),
       ),
-      child: Row(children: [
-        Expanded(
-          child: TextField(
-            controller: ctrl,
-            focusNode: focus,
-            decoration: const InputDecoration(
-              hintText: 'Add an item…',
-              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              isDense: true,
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: ctrl,
+              focusNode: focus,
+              decoration: const InputDecoration(
+                hintText: 'Add an item…',
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                isDense: true,
+              ),
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.send,
+              onSubmitted: (_) => onAdd(),
             ),
-            textCapitalization: TextCapitalization.sentences,
-            textInputAction: TextInputAction.send,
-            onSubmitted: (_) => onAdd(),
           ),
-        ),
-        const SizedBox(width: 6),
-        IconButton(
-          icon: const Icon(Icons.add_circle_rounded, size: 30),
-          color: HomiesColors.accent,
-          visualDensity: VisualDensity.compact,
-          tooltip: 'Add item',
-          onPressed: onAdd,
-        ),
-      ]),
+          const SizedBox(width: 6),
+          IconButton(
+            icon: const Icon(Icons.add_circle_rounded, size: 30),
+            color: HomiesColors.accent,
+            visualDensity: VisualDensity.compact,
+            tooltip: 'Add item',
+            onPressed: onAdd,
+          ),
+        ],
+      ),
     );
   }
 }

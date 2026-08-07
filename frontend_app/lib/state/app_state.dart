@@ -60,7 +60,6 @@ class HomiesState extends ChangeNotifier {
   // Which essentials categories this device's user wants to browse. Empty
   // means "no preference set yet" — show all categories (unchanged default).
   List<String> essentialCategoryPrefs = [];
-  List<String> goodsCategoryPrefs = [];
   List<CalendarNote> calendarNotes = [];
   List<AppNotification> appNotifications = [];
   List<LeaseholderReview> lhReviews = [];
@@ -70,7 +69,6 @@ class HomiesState extends ChangeNotifier {
   List<ParkingBooking> parkingBookings = [];
   List<EssentialListing> essentials = SeedData.essentials();
   List<EssentialBooking> essentialBookings = SeedData.essentialBookings();
-  List<GoodsListing> goodsListings = SeedData.goodsListings();
   List<ListingReview> listingReviews = SeedData.listingReviews();
 
   StreamSubscription<fb.User?>? _authSub;
@@ -196,10 +194,10 @@ class HomiesState extends ChangeNotifier {
     final loadedPMs = ((j['postMessages'] as List?) ?? []).map((e) => PostMessage.fromJson(e as Map<String, dynamic>)).toList();
     final pmIds = loadedPMs.map((m) => m.id).toSet();
     postMessages = [...loadedPMs, ...SeedData.postMessages().where((m) => !pmIds.contains(m.id))];
-    // Essentials, goods, bookings, and reviews — same merge-with-seed
-    // treatment as listings/postMessages above, so newly added demo listings/
-    // chats/bookings/reviews always show up even on a device with older
-    // persisted state.
+    // Essentials, bookings, and reviews — same merge-with-seed treatment as
+    // listings/postMessages above, so newly added demo listings/chats/
+    // bookings/reviews always show up even on a device with older persisted
+    // state.
     final loadedEssentials = ((j['essentials'] as List?) ?? []).map((e) => EssentialListing.fromJson(e as Map<String, dynamic>)).toList();
     final essentialIds = loadedEssentials.map((e) => e.id).toSet();
     essentials = [...loadedEssentials, ...SeedData.essentials().where((e) => !essentialIds.contains(e.id))];
@@ -207,9 +205,6 @@ class HomiesState extends ChangeNotifier {
     final bookingIds = loadedBookings.map((b) => b.id).toSet();
     essentialBookings = [...loadedBookings, ...SeedData.essentialBookings().where((b) => !bookingIds.contains(b.id))];
     appNotifications = ((j['appNotifications'] as List?) ?? []).map((e) => AppNotification.fromJson(e as Map<String, dynamic>)).toList();
-    final loadedGoods = ((j['goodsListings'] as List?) ?? []).map((e) => GoodsListing.fromJson(e as Map<String, dynamic>)).toList();
-    final goodsIds = loadedGoods.map((g) => g.id).toSet();
-    goodsListings = [...loadedGoods, ...SeedData.goodsListings().where((g) => !goodsIds.contains(g.id))];
     final loadedReviews = ((j['listingReviews'] as List?) ?? []).map((e) => ListingReview.fromJson(e as Map<String, dynamic>)).toList();
     final reviewIds = loadedReviews.map((r) => r.id).toSet();
     listingReviews = [...loadedReviews, ...SeedData.listingReviews().where((r) => !reviewIds.contains(r.id))];
@@ -223,7 +218,6 @@ class HomiesState extends ChangeNotifier {
         'essentials': essentials.map((e) => e.toJson()).toList(),
         'essentialBookings': essentialBookings.map((b) => b.toJson()).toList(),
         'appNotifications': appNotifications.map((n) => n.toJson()).toList(),
-        'goodsListings': goodsListings.map((g) => g.toJson()).toList(),
         'listingReviews': listingReviews.map((r) => r.toJson()).toList(),
       };
 
@@ -266,7 +260,6 @@ class HomiesState extends ChangeNotifier {
     if (j['welcomeGuide'] != null) welcomeGuide = WelcomeGuide.fromJson(j['welcomeGuide'] as Map<String, dynamic>);
     if (j['notifPrefs'] != null) notifPrefs = NotificationPrefs.fromJson(j['notifPrefs'] as Map<String, dynamic>);
     essentialCategoryPrefs = List<String>.from((j['essentialCategoryPrefs'] as List?) ?? []);
-    goodsCategoryPrefs = List<String>.from((j['goodsCategoryPrefs'] as List?) ?? []);
   }
 
   Map<String, dynamic> _localOnlyFieldsJson() => {
@@ -274,7 +267,6 @@ class HomiesState extends ChangeNotifier {
         'welcomeGuide': welcomeGuide.toJson(),
         'notifPrefs': notifPrefs.toJson(),
         'essentialCategoryPrefs': essentialCategoryPrefs,
-        'goodsCategoryPrefs': goodsCategoryPrefs,
       };
 
   void _startAuthListener() {
@@ -675,14 +667,6 @@ class HomiesState extends ChangeNotifier {
         apply: (datas) => listings = _parseDocs(datas, Listing.fromJson, 'listings'),
         canWrite: (j) => ownsBy('by', j),
         canDelete: (j) => ownsBy('by', j),
-      ),
-      _GlobalColl(
-        name: 'goodsListings',
-        query: () => fs.collection('goodsListings'),
-        current: () => goodsListings.map((g) => g.toJson()).toList(),
-        apply: (datas) => goodsListings = _parseDocs(datas, GoodsListing.fromJson, 'goodsListings'),
-        canWrite: (j) => ownsBy('postedBy', j),
-        canDelete: (j) => ownsBy('postedBy', j),
       ),
       _GlobalColl(
         name: 'essentials',

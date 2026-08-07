@@ -35,42 +35,53 @@ class WelcomeGuideScreen extends StatelessWidget {
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          PageHead(
-            title: 'Welcome guide',
-            subtitle: 'Everything a new housemate needs to know.',
-            action: isLeaseholder
-                ? OutlinedButton(
-                    onPressed: () => _editMessage(context, state, guide.message),
-                    child: const Text('Edit message'),
-                  )
-                : null,
-          ),
-
-          if (guide.message.isNotEmpty) _WelcomeMessageCard(message: guide.message),
-
-          if (guide.sections.isEmpty && guide.message.isEmpty)
-            const EmptyState(title: 'No welcome guide yet'),
-
-          for (final section in guide.sections)
-            _SectionCard(
-              section: section,
-              isLeaseholder: isLeaseholder,
-              onEdit: () => _editSection(context, state, section),
-              onDelete: () => _deleteSection(context, state, section),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FadeSlideIn(
+              child: PageHead(
+                title: 'Welcome guide',
+                subtitle: 'Everything a new housemate needs to know.',
+                action: isLeaseholder
+                    ? OutlinedButton(
+                        onPressed: () =>
+                            _editMessage(context, state, guide.message),
+                        child: const Text('Edit message'),
+                      )
+                    : null,
+              ),
             ),
 
-          if (isLeaseholder) ...[
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: () => _addSection(context, state),
-              icon: const Icon(Icons.add, size: 16),
-              label: const Text('Add section'),
+            if (guide.message.isNotEmpty)
+              _WelcomeMessageCard(message: guide.message),
+
+            if (guide.sections.isEmpty && guide.message.isEmpty)
+              const EmptyState(title: 'No welcome guide yet'),
+
+            Stagger(
+              children: [
+                for (final section in guide.sections)
+                  _SectionCard(
+                    section: section,
+                    isLeaseholder: isLeaseholder,
+                    onEdit: () => _editSection(context, state, section),
+                    onDelete: () => _deleteSection(context, state, section),
+                  ),
+              ],
             ),
+
+            if (isLeaseholder) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => _addSection(context, state),
+                icon: const Icon(Icons.add, size: 16),
+                label: const Text('Add section'),
+              ),
+            ],
+
+            const SizedBox(height: 16),
           ],
-
-          const SizedBox(height: 16),
-        ]),
+        ),
       ),
     );
   }
@@ -91,7 +102,11 @@ class WelcomeGuideScreen extends StatelessWidget {
     );
   }
 
-  void _editSection(BuildContext context, HomiesState state, WelcomeSection section) {
+  void _editSection(
+    BuildContext context,
+    HomiesState state,
+    WelcomeSection section,
+  ) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -100,25 +115,30 @@ class WelcomeGuideScreen extends StatelessWidget {
   }
 
   Future<void> _deleteSection(
-      BuildContext context, HomiesState state, WelcomeSection section) async {
+    BuildContext context,
+    HomiesState state,
+    WelcomeSection section,
+  ) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         content: Text('Delete "${section.title}"?'),
+        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel')),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete', style: TextStyle(color: HomiesColors.danger)),
+          DialogActions(
+            onCancel: () => Navigator.pop(context, false),
+            confirmLabel: 'Delete',
+            onConfirm: () => Navigator.pop(context, true),
+            destructive: true,
           ),
         ],
       ),
     );
     if (ok == true) {
-      state.mutate(() =>
-          state.welcomeGuide.sections.removeWhere((s) => s.id == section.id));
+      state.mutate(
+        () =>
+            state.welcomeGuide.sections.removeWhere((s) => s.id == section.id),
+      );
     }
   }
 }
@@ -139,19 +159,34 @@ class _WelcomeMessageCard extends StatelessWidget {
         border: Border.all(color: HomiesColors.accent.withValues(alpha: 0.22)),
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Row(children: [
-          Text('👋', style: TextStyle(fontSize: 22)),
-          SizedBox(width: 8),
-          Text('Welcome home!',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-        ]),
-        const SizedBox(height: 10),
-        SelectableText(
-          message,
-          style: const TextStyle(fontSize: 13, height: 1.6, color: HomiesColors.text),
-        ),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(
+                Icons.waving_hand_outlined,
+                size: 20,
+                color: HomiesColors.accentStrong,
+              ),
+              SizedBox(width: 8),
+              Text(
+                'Welcome home!',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SelectableText(
+            message,
+            style: const TextStyle(
+              fontSize: 13,
+              height: 1.6,
+              color: HomiesColors.text,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -174,41 +209,65 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return HomiesCard(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          if (section.icon.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Text(section.icon, style: const TextStyle(fontSize: 20)),
-            ),
-          Expanded(
-            child: Text(section.title,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              if (section.icon.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Text(
+                    section.icon,
+                    style: const TextStyle(fontSize: 20),
+                  ),
+                ),
+              Expanded(
+                child: Text(
+                  section.title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              if (isLeaseholder) ...[
+                IconButton(
+                  icon: const Icon(
+                    Icons.edit_outlined,
+                    size: 17,
+                    color: HomiesColors.textDim,
+                  ),
+                  onPressed: onEdit,
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Edit',
+                ),
+                IconButton(
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    size: 17,
+                    color: HomiesColors.textDim,
+                  ),
+                  onPressed: onDelete,
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Delete',
+                ),
+              ],
+            ],
           ),
-          if (isLeaseholder) ...[
-            IconButton(
-              icon: const Icon(Icons.edit_outlined, size: 17, color: HomiesColors.textDim),
-              onPressed: onEdit,
-              visualDensity: VisualDensity.compact,
-              tooltip: 'Edit',
-            ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline, size: 17, color: HomiesColors.textDim),
-              onPressed: onDelete,
-              visualDensity: VisualDensity.compact,
-              tooltip: 'Delete',
+          if (section.content.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            SelectableText(
+              section.content,
+              style: const TextStyle(
+                fontSize: 13,
+                color: HomiesColors.textDim,
+                height: 1.6,
+              ),
             ),
           ],
-        ]),
-        if (section.content.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          SelectableText(
-            section.content,
-            style: const TextStyle(
-                fontSize: 13, color: HomiesColors.textDim, height: 1.6),
-          ),
         ],
-      ]),
+      ),
     );
   }
 }
@@ -242,44 +301,51 @@ class _MessageSheetState extends State<_MessageSheet> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 20, 16, MediaQuery.of(context).viewInsets.bottom + 20),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        20,
+        16,
+        MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
       child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(children: [
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
               const Expanded(
-                child: Text('Welcome message',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                child: Text(
+                  'Welcome message',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                ),
               ),
               IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close)),
-            ]),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _ctrl,
-              maxLines: 6,
-              decoration: const InputDecoration(
-                hintText: 'Write a welcome note for new housemates…',
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close),
               ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _ctrl,
+            maxLines: 6,
+            decoration: const InputDecoration(
+              hintText: 'Write a welcome note for new housemates…',
             ),
-            const SizedBox(height: 14),
-            Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-              TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancel')),
-              const SizedBox(width: 8),
-              ElevatedButton(
-                onPressed: () {
-                  widget.state.mutate(
-                      () => widget.state.welcomeGuide.message = _ctrl.text.trim());
-                  Navigator.pop(context);
-                },
-                child: const Text('Save'),
-              ),
-            ]),
-          ]),
+          ),
+          const SizedBox(height: 14),
+          DialogActions(
+            onCancel: () => Navigator.pop(context),
+            confirmLabel: 'Save',
+            onConfirm: () {
+              widget.state.mutate(
+                () => widget.state.welcomeGuide.message = _ctrl.text.trim(),
+              );
+              Navigator.pop(context);
+            },
+          ),
+        ],
+      ),
     );
   }
 }
@@ -335,12 +401,14 @@ class _SectionSheetState extends State<_SectionSheet> {
       });
     } else {
       state.mutate(() {
-        state.welcomeGuide.sections.add(WelcomeSection(
-          id: 'wg-${Random().nextInt(0xFFFF).toRadixString(36)}',
-          icon: _iconCtrl.text.trim(),
-          title: _titleCtrl.text.trim(),
-          content: _contentCtrl.text.trim(),
-        ));
+        state.welcomeGuide.sections.add(
+          WelcomeSection(
+            id: 'wg-${Random().nextInt(0xFFFF).toRadixString(36)}',
+            icon: _iconCtrl.text.trim(),
+            title: _titleCtrl.text.trim(),
+            content: _contentCtrl.text.trim(),
+          ),
+        );
       });
     }
     Navigator.pop(context);
@@ -351,70 +419,80 @@ class _SectionSheetState extends State<_SectionSheet> {
     final isEdit = widget.existing != null;
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
-          16, 20, 16, MediaQuery.of(context).viewInsets.bottom + 20),
+        16,
+        20,
+        16,
+        MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
       child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(children: [
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
               Expanded(
-                child: Text(isEdit ? 'Edit section' : 'Add section',
-                    style: const TextStyle(
-                        fontSize: 17, fontWeight: FontWeight.w600)),
+                child: Text(
+                  isEdit ? 'Edit section' : 'Add section',
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
               IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close)),
-            ]),
-            const SizedBox(height: 10),
-            const FieldLabel('Quick pick'),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                for (final (emoji, label) in _presetIcons)
-                  ActionChip(
-                    label: Text('$emoji $label',
-                        style: const TextStyle(fontSize: 12)),
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () => _pickPreset(emoji, label),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            const FieldLabel('Icon'),
-            TextField(
-              controller: _iconCtrl,
-              decoration: const InputDecoration(hintText: 'Emoji (e.g. 📶)'),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 10),
-            const FieldLabel('Title'),
-            TextField(
-              controller: _titleCtrl,
-              decoration: const InputDecoration(hintText: 'e.g. WiFi details'),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 10),
-            const FieldLabel('Content'),
-            TextField(
-              controller: _contentCtrl,
-              maxLines: 5,
-              decoration: const InputDecoration(
-                  hintText: 'Instructions, notes, details…'),
-            ),
-            const SizedBox(height: 16),
-            Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-              TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancel')),
-              const SizedBox(width: 8),
-              ElevatedButton(
-                onPressed: _canSave ? _save : null,
-                child: Text(isEdit ? 'Save changes' : 'Add section'),
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close),
               ),
-            ]),
-          ]),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const FieldLabel('Quick pick'),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final (emoji, label) in _presetIcons)
+                ActionChip(
+                  label: Text(
+                    '$emoji $label',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _pickPreset(emoji, label),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const FieldLabel('Icon'),
+          TextField(
+            controller: _iconCtrl,
+            decoration: const InputDecoration(hintText: 'Emoji (e.g. 📶)'),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 10),
+          const FieldLabel('Title'),
+          TextField(
+            controller: _titleCtrl,
+            decoration: const InputDecoration(hintText: 'e.g. WiFi details'),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 10),
+          const FieldLabel('Content'),
+          TextField(
+            controller: _contentCtrl,
+            maxLines: 5,
+            decoration: const InputDecoration(
+              hintText: 'Instructions, notes, details…',
+            ),
+          ),
+          const SizedBox(height: 16),
+          DialogActions(
+            onCancel: () => Navigator.pop(context),
+            confirmLabel: isEdit ? 'Save changes' : 'Add section',
+            onConfirm: _canSave ? _save : null,
+          ),
+        ],
+      ),
     );
   }
 }

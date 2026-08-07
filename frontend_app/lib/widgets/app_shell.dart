@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../screens/essentials.dart' show showEssentialPostSheet;
-import '../screens/marketplace.dart' show showGoodsPostSheet;
 import '../services/notification_service.dart';
 import '../state/app_state.dart';
 import '../state/models.dart';
 import '../theme.dart';
 import 'avatar.dart';
+import 'ui_kit.dart';
 
 class NavSection {
   final String path;
@@ -47,10 +47,9 @@ const navSections = <NavSection>[
   // ── Community ─────────────────────────────────────────────────────────────────
   NavSection('/app/listings',    'Rooms & housemates', Icons.storefront_outlined,           'marketplace'),
   NavSection('/app/essentials',  'Essentials',         Icons.local_mall_outlined,            'marketplace'),
-  NavSection('/app/marketplace', 'Marketplace',        Icons.sell_outlined,                  'marketplace'),
-  // Views/inquiries on anything this person has posted to Essentials or
-  // Marketplace — open to every member (tenant or leaseholder), not just
-  // business accounts, since anyone can post to either of those.
+  // Views/inquiries on anything this person has posted to Essentials — open
+  // to every member (tenant or leaseholder), not just business accounts,
+  // since anyone can post there.
   NavSection('/app/business',    'My listings & analytics', Icons.insights_outlined,         'marketplace'),
 
   // ── Account ───────────────────────────────────────────────────────────────────
@@ -70,7 +69,7 @@ const groupLabels = {
   'account':     'Account',
 };
 
-const bottomNavPaths = ['/app', '/app/finance', '/app/marketplace', '/app/essentials'];
+const bottomNavPaths = ['/app', '/app/finance', '/app/essentials'];
 
 class AppShell extends StatefulWidget {
   final Widget child;
@@ -192,8 +191,7 @@ class _AppShellState extends State<AppShell> {
     }
     if (currentLocation.startsWith('/app/finance')) return 1;
     if (currentLocation.startsWith('/app/bills')) return 1;
-    if (currentLocation.startsWith('/app/marketplace')) return 2;
-    if (currentLocation.startsWith('/app/essentials')) return 3;
+    if (currentLocation.startsWith('/app/essentials')) return 2;
     return 0;
   }
 
@@ -213,93 +211,100 @@ class _AppShellState extends State<AppShell> {
     final notifCount = _notifCount;
     final unreadAppNotifs = _unreadAppNotifs;
 
+    // Address + notification bell + settings gear only belong on the home
+    // dashboard. On every other tab/screen the section's own content (most
+    // already have a PageHead) carries the title, so the bar collapses to
+    // just its bottom hairline + the auto-inserted drawer button — no
+    // duplicate/misleading chrome floating above an unrelated screen.
+    final onHome = widget.currentLocation == '/app';
+
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              _propertyAddress,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: HomiesColors.text),
-              overflow: TextOverflow.ellipsis,
-            ),
-            Text(
-              '$_propertyBedrooms-bed · $activeCount living here',
-              style: const TextStyle(fontSize: 11, color: HomiesColors.textFaint),
-            ),
-          ],
-        ),
+        title: onHome
+            ? Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _propertyAddress,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: HomiesColors.text),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    '$_propertyBedrooms-bed · $activeCount living here',
+                    style: const TextStyle(fontSize: 11, color: HomiesColors.textFaint),
+                  ),
+                ],
+              )
+            : null,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Container(height: 1, color: HomiesColors.border),
         ),
-        actions: [
-          // Notification bell with activity badge
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.notifications_outlined),
-                tooltip: 'Notifications',
-                onPressed: () => context.go('/app/notifications'),
-              ),
-              if (notifCount > 0)
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: Container(
-                    width: 16,
-                    height: 16,
-                    decoration: BoxDecoration(
-                      color: HomiesColors.danger,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: HomiesColors.surface, width: 1.5),
+        actions: !onHome
+            ? const []
+            : [
+                // Notification bell with activity badge
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.notifications_outlined),
+                      tooltip: 'Notifications',
+                      onPressed: () => context.go('/app/notifications'),
                     ),
-                    child: Center(
-                      child: Text(
-                        '$notifCount',
-                        style: const TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w700),
+                    if (notifCount > 0)
+                      Positioned(
+                        top: 10,
+                        right: 10,
+                        child: Container(
+                          width: 16,
+                          height: 16,
+                          decoration: BoxDecoration(
+                            color: HomiesColors.danger,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: HomiesColors.surface, width: 1.5),
+                          ),
+                          child: Center(
+                            child: Text(
+                              '$notifCount',
+                              style: const TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
+                  ],
                 ),
-            ],
-          ),
 
-          // Settings gear with unread-app-notif dot
-          Padding(
-            padding: const EdgeInsets.only(right: 10, left: 0),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.settings_outlined),
-                  tooltip: 'Settings',
-                  onPressed: () => showModalBottomSheet(
-                    context: context,
-                    isScrollControlled: true,
-                    builder: (_) => const _SettingsSheet(),
+                // Settings gear with unread-app-notif dot
+                Padding(
+                  padding: const EdgeInsets.only(right: 10, left: 0),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.settings_outlined),
+                        tooltip: 'Settings',
+                        onPressed: () => context.go('/app/settings'),
+                      ),
+                      if (unreadAppNotifs > 0)
+                        Positioned(
+                          top: 10,
+                          right: 10,
+                          child: Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: HomiesColors.accent,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: HomiesColors.surface, width: 1),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                if (unreadAppNotifs > 0)
-                  Positioned(
-                    top: 10,
-                    right: 10,
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: HomiesColors.accent,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: HomiesColors.surface, width: 1),
-                      ),
-                    ),
-                  ),
               ],
-            ),
-          ),
-        ],
       ),
 
       drawer: Drawer(
@@ -388,7 +393,6 @@ class _AppShellState extends State<AppShell> {
           items: const [
             BottomNavigationBarItem(icon: Icon(Icons.home_outlined),                    activeIcon: Icon(Icons.home_rounded),                    label: 'Home'),
             BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet_outlined),  activeIcon: Icon(Icons.account_balance_wallet_rounded),  label: 'Finance'),
-            BottomNavigationBarItem(icon: Icon(Icons.storefront_outlined),              activeIcon: Icon(Icons.storefront_rounded),              label: 'Marketplace'),
             BottomNavigationBarItem(icon: Icon(Icons.local_mall_outlined),              activeIcon: Icon(Icons.local_mall_rounded),              label: 'Essentials'),
           ],
         ),
@@ -397,10 +401,12 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
-// ─── Settings sheet ───────────────────────────────────────────────────────────
+// ─── Settings screen ──────────────────────────────────────────────────────────
+// A dedicated route (not a bottom sheet) so Settings behaves like every other
+// section — reachable from the drawer/back stack, not just the gear icon.
 
-class _SettingsSheet extends StatelessWidget {
-  const _SettingsSheet();
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -410,24 +416,18 @@ class _SettingsSheet extends StatelessWidget {
     final unreadNotifs = state.appNotifications.where((n) => n.forUserId == user.id && !n.isRead).length;
 
     return SafeArea(
-      top: false,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: FadeSlideIn(
+        child: ListView(
+        padding: const EdgeInsets.only(bottom: 16),
         children: [
-          // Handle
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              margin: const EdgeInsets.only(top: 12, bottom: 4),
-              decoration: BoxDecoration(color: HomiesColors.border, borderRadius: BorderRadius.circular(2)),
-            ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 20, 16, 0),
+            child: PageHead(title: 'Settings'),
           ),
 
           // Profile header
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             child: Row(children: [
               Avatar(user: user),
               const SizedBox(width: 14),
@@ -457,10 +457,7 @@ class _SettingsSheet extends StatelessWidget {
             icon: Icons.notifications_outlined,
             label: 'Notifications',
             badge: unreadNotifs,
-            onTap: () {
-              Navigator.pop(context);
-              context.go('/app/notifications');
-            },
+            onTap: () => context.go('/app/notifications'),
           ),
 
           // ── Remind me about ───────────────────────────────────────────────
@@ -539,34 +536,22 @@ class _SettingsSheet extends StatelessWidget {
           SettingsTile(
             icon: Icons.badge_outlined,
             label: 'Your profile',
-            onTap: () {
-              Navigator.pop(context);
-              context.go('/app/profile');
-            },
+            onTap: () => context.go('/app/profile'),
           ),
           SettingsTile(
             icon: Icons.insights_outlined,
             label: 'Tenant performance',
-            onTap: () {
-              Navigator.pop(context);
-              context.go('/app/performance');
-            },
+            onTap: () => context.go('/app/performance'),
           ),
           SettingsTile(
             icon: Icons.gavel_outlined,
             label: 'Terms & conditions',
-            onTap: () {
-              Navigator.pop(context);
-              context.go('/app/terms');
-            },
+            onTap: () => context.go('/app/terms'),
           ),
           SettingsTile(
             icon: Icons.privacy_tip_outlined,
             label: 'Privacy policy & terms',
-            onTap: () {
-              Navigator.pop(context);
-              context.push('/legal');
-            },
+            onTap: () => context.push('/legal'),
           ),
 
           Container(height: 1, color: HomiesColors.border),
@@ -576,17 +561,13 @@ class _SettingsSheet extends StatelessWidget {
             SettingsTile(
               icon: Icons.swap_horiz_rounded,
               label: 'Switch demo account',
-              onTap: () {
-                Navigator.pop(context);
-                context.push('/demo');
-              },
+              onTap: () => context.push('/demo'),
             ),
           SettingsTile(
             icon: Icons.logout_rounded,
             label: 'Sign out',
             color: HomiesColors.danger,
             onTap: () async {
-              Navigator.pop(context);
               await state.signOut();
               if (context.mounted) context.go('/login');
             },
@@ -601,15 +582,13 @@ class _SettingsSheet extends StatelessWidget {
                 barrierDismissible: false,
                 builder: (_) => const _DeleteAccountDialog(),
               );
-              if (deleted == true && context.mounted) {
-                Navigator.pop(context); // close the settings sheet
-                context.go('/login');
-              }
+              if (deleted == true && context.mounted) context.go('/login');
             },
           ),
 
           const SizedBox(height: 16),
         ],
+        ),
       ),
     );
   }
@@ -797,13 +776,13 @@ class _RemindToggle extends StatelessWidget {
 
 // ─── Marketplace-only shell (non-member) ─────────────────────────────────────
 
-const _businessNavPaths = ['/app/essentials', '/app/marketplace', '/app/business'];
+const _businessNavPaths = ['/app/essentials', '/app/business'];
 
 /// Opens the business account's profile sheet — pulled out to a top-level
 /// function so it can be triggered both from this shell's app bar (pending-
 /// tenant browsing case) and from [BusinessAvatarButton], which the business
-/// screens (Essentials/Marketplace/Analytics) embed inline next to their own
-/// title instead of a separate top app bar.
+/// screens (Essentials/Analytics) embed inline next to their own title
+/// instead of a separate top app bar.
 void showBusinessProfileSheet(BuildContext context, User user) {
   showModalBottomSheet(
     context: context,
@@ -818,8 +797,8 @@ void showBusinessProfileSheet(BuildContext context, User user) {
 }
 
 /// Avatar button that opens the profile sheet — embedded directly in each
-/// business screen's title row (see marketplace.dart/essentials.dart/
-/// business_dashboard.dart) since business accounts have no separate app bar.
+/// business screen's title row (see essentials.dart/business_dashboard.dart)
+/// since business accounts have no separate app bar.
 class BusinessAvatarButton extends StatelessWidget {
   final User user;
   const BusinessAvatarButton({super.key, required this.user});
@@ -842,25 +821,6 @@ class _MarketplaceOnlyShell extends StatelessWidget {
   final User user;
   final Widget child;
   const _MarketplaceOnlyShell({required this.currentLocation, required this.user, required this.child});
-
-  void _showPostChooser(BuildContext context) {
-    final state = HomiesScope.of(context);
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: HomiesColors.bg,
-      builder: (sheetContext) => _PostChooserSheet(
-        onMarketplace: () {
-          Navigator.pop(sheetContext);
-          showGoodsPostSheet(context, state, user);
-        },
-        onEssentials: () {
-          Navigator.pop(sheetContext);
-          showEssentialPostSheet(context, state, user);
-        },
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -900,18 +860,9 @@ class _MarketplaceOnlyShell extends StatelessWidget {
                     onTap: () => context.go(_businessNavPaths[0]),
                   ),
                 ),
-                Expanded(
-                  child: _NavTab(
-                    icon: Icons.storefront_outlined,
-                    activeIcon: Icons.storefront_rounded,
-                    label: 'Marketplace',
-                    selected: currentLocation == _businessNavPaths[1],
-                    onTap: () => context.go(_businessNavPaths[1]),
-                  ),
-                ),
-                // "+" sits inline as a regular 4th tab (not floating/docked) —
-                // same row, same height, just styled distinctly since it opens
-                // the post chooser instead of navigating.
+                // "+" sits inline as a regular tab (not floating/docked) —
+                // same row, same height, just styled distinctly since it
+                // opens the post sheet instead of navigating.
                 Expanded(
                   child: _NavTab(
                     icon: Icons.add_circle_rounded,
@@ -919,7 +870,7 @@ class _MarketplaceOnlyShell extends StatelessWidget {
                     label: 'Post',
                     iconColor: HomiesColors.accent,
                     selected: false,
-                    onTap: () => _showPostChooser(context),
+                    onTap: () => showEssentialPostSheet(context, HomiesScope.of(context), user),
                   ),
                 ),
                 Expanded(
@@ -927,8 +878,8 @@ class _MarketplaceOnlyShell extends StatelessWidget {
                     icon: Icons.insights_outlined,
                     activeIcon: Icons.insights_rounded,
                     label: 'Analytics',
-                    selected: currentLocation == _businessNavPaths[2],
-                    onTap: () => context.go(_businessNavPaths[2]),
+                    selected: currentLocation == _businessNavPaths[1],
+                    onTap: () => context.go(_businessNavPaths[1]),
                   ),
                 ),
               ]),
@@ -971,85 +922,6 @@ class _NavTab extends StatelessWidget {
           Icon(selected ? activeIcon : icon, size: 24, color: color),
           const SizedBox(height: 3),
           Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: color)),
-        ]),
-      ),
-    );
-  }
-}
-
-// ─── Post chooser (business "+" button) ───────────────────────────────────────
-// Business accounts can post to either Essentials or Marketplace, so the "+"
-// button can't go straight to one post sheet — it asks which one first.
-
-class _PostChooserSheet extends StatelessWidget {
-  final VoidCallback onMarketplace;
-  final VoidCallback onEssentials;
-  const _PostChooserSheet({required this.onMarketplace, required this.onEssentials});
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Center(
-          child: Container(
-            width: 36,
-            height: 4,
-            margin: const EdgeInsets.only(top: 12, bottom: 4),
-            decoration: BoxDecoration(color: HomiesColors.border, borderRadius: BorderRadius.circular(2)),
-          ),
-        ),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
-          child: Text('New post', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: HomiesColors.text)),
-        ),
-        _PostChoiceTile(
-          icon: Icons.storefront_rounded,
-          title: 'Sell an item',
-          subtitle: 'Post to Marketplace',
-          onTap: onMarketplace,
-        ),
-        _PostChoiceTile(
-          icon: Icons.local_mall_rounded,
-          title: 'Post a service',
-          subtitle: 'Post to Essentials',
-          onTap: onEssentials,
-        ),
-        const SizedBox(height: 12),
-      ]),
-    );
-  }
-}
-
-class _PostChoiceTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  const _PostChoiceTile({required this.icon, required this.title, required this.subtitle, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        child: Row(children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: HomiesColors.accentSoft, borderRadius: BorderRadius.circular(12)),
-            alignment: Alignment.center,
-            child: Icon(icon, size: 20, color: HomiesColors.accent),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: HomiesColors.text)),
-              Text(subtitle, style: const TextStyle(fontSize: 12, color: HomiesColors.textDim)),
-            ]),
-          ),
-          const Icon(Icons.chevron_right, size: 18, color: HomiesColors.textFaint),
         ]),
       ),
     );

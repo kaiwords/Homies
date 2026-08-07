@@ -54,40 +54,49 @@ class MaintenanceContactsScreen extends StatelessWidget {
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          PageHead(
-            title: 'Maintenance contacts',
-            subtitle: 'Emergency services, trades, utilities and property management.',
-            action: isLeaseholder
-                ? ElevatedButton.icon(
-                    onPressed: () => _openSheet(context, state, null),
-                    icon: const Icon(Icons.add, size: 16),
-                    label: const Text('Add contact'),
-                  )
-                : null,
-          ),
-
-          if (contacts.isEmpty)
-            const EmptyState(title: 'No contacts yet'),
-
-          for (final cat in grouped.keys) ...[
-            _CategoryHeader(category: cat),
-            for (final c in grouped[cat]!)
-              _ContactCard(
-                contact: c,
-                isLeaseholder: isLeaseholder,
-                onEdit: () => _openSheet(context, state, c),
-                onDelete: () => _confirmDelete(context, state, c),
+        child: FadeSlideIn(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PageHead(
+                title: 'Maintenance contacts',
+                subtitle:
+                    'Emergency services, trades, utilities and property management.',
+                action: isLeaseholder
+                    ? ElevatedButton.icon(
+                        onPressed: () => _openSheet(context, state, null),
+                        icon: const Icon(Icons.add, size: 16),
+                        label: const Text('Add contact'),
+                      )
+                    : null,
               ),
-          ],
 
-          const SizedBox(height: 16),
-        ]),
+              if (contacts.isEmpty) const EmptyState(title: 'No contacts yet'),
+
+              for (final cat in grouped.keys) ...[
+                _CategoryHeader(category: cat),
+                for (final c in grouped[cat]!)
+                  _ContactCard(
+                    contact: c,
+                    isLeaseholder: isLeaseholder,
+                    onEdit: () => _openSheet(context, state, c),
+                    onDelete: () => _confirmDelete(context, state, c),
+                  ),
+              ],
+
+              const SizedBox(height: 16),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  void _openSheet(BuildContext context, HomiesState state, MaintenanceContact? existing) {
+  void _openSheet(
+    BuildContext context,
+    HomiesState state,
+    MaintenanceContact? existing,
+  ) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -96,25 +105,29 @@ class MaintenanceContactsScreen extends StatelessWidget {
   }
 
   Future<void> _confirmDelete(
-      BuildContext context, HomiesState state, MaintenanceContact c) async {
+    BuildContext context,
+    HomiesState state,
+    MaintenanceContact c,
+  ) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         content: Text('Delete "${c.name}"?'),
+        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete', style: TextStyle(color: HomiesColors.danger)),
+          DialogActions(
+            onCancel: () => Navigator.pop(context, false),
+            confirmLabel: 'Delete',
+            onConfirm: () => Navigator.pop(context, true),
+            destructive: true,
           ),
         ],
       ),
     );
     if (ok == true) {
-      state.mutate(() => state.maintenanceContacts.removeWhere((x) => x.id == c.id));
+      state.mutate(
+        () => state.maintenanceContacts.removeWhere((x) => x.id == c.id),
+      );
     }
   }
 }
@@ -131,16 +144,21 @@ class _CategoryHeader extends StatelessWidget {
     final label = _categoryLabels[category] ?? category;
     return Padding(
       padding: const EdgeInsets.only(top: 16, bottom: 6),
-      child: Row(children: [
-        Icon(icon, size: 15, color: HomiesColors.textDim),
-        const SizedBox(width: 6),
-        Text(label.toUpperCase(),
+      child: Row(
+        children: [
+          Icon(icon, size: 15, color: HomiesColors.textDim),
+          const SizedBox(width: 6),
+          Text(
+            label.toUpperCase(),
             style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: HomiesColors.textFaint,
-                letterSpacing: 0.8)),
-      ]),
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: HomiesColors.textFaint,
+              letterSpacing: 0.8,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -175,65 +193,91 @@ class _ContactCard extends StatelessWidget {
     final tone = _categoryTones[contact.category] ?? ChipTone.neutral;
 
     return HomiesCard(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        // Header row: name + edit/delete
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(contact.name,
-                  style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 4),
-              HomiesChip(_categoryLabels[contact.category] ?? contact.category,
-                  tone: tone),
-            ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header row: name + edit/delete
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      contact.name,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    HomiesChip(
+                      _categoryLabels[contact.category] ?? contact.category,
+                      tone: tone,
+                    ),
+                  ],
+                ),
+              ),
+              if (isLeaseholder) ...[
+                IconButton(
+                  icon: const Icon(
+                    Icons.edit_outlined,
+                    size: 17,
+                    color: HomiesColors.textDim,
+                  ),
+                  onPressed: onEdit,
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Edit',
+                ),
+                IconButton(
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    size: 17,
+                    color: HomiesColors.textDim,
+                  ),
+                  onPressed: onDelete,
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Delete',
+                ),
+              ],
+            ],
           ),
-          if (isLeaseholder) ...[
-            IconButton(
-              icon: const Icon(Icons.edit_outlined,
-                  size: 17, color: HomiesColors.textDim),
-              onPressed: onEdit,
-              visualDensity: VisualDensity.compact,
-              tooltip: 'Edit',
-            ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline,
-                  size: 17, color: HomiesColors.textDim),
-              onPressed: onDelete,
-              visualDensity: VisualDensity.compact,
-              tooltip: 'Delete',
+
+          // Phone
+          if (contact.phone != null && contact.phone!.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _ContactRow(
+              icon: Icons.phone_outlined,
+              value: contact.phone!,
+              onTap: () => _copy(context, contact.phone!, 'Phone number'),
             ),
           ],
-        ]),
 
-        // Phone
-        if (contact.phone != null && contact.phone!.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          _ContactRow(
-            icon: Icons.phone_outlined,
-            value: contact.phone!,
-            onTap: () => _copy(context, contact.phone!, 'Phone number'),
-          ),
-        ],
+          // Email
+          if (contact.email != null && contact.email!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            _ContactRow(
+              icon: Icons.email_outlined,
+              value: contact.email!,
+              onTap: () => _copy(context, contact.email!, 'Email address'),
+            ),
+          ],
 
-        // Email
-        if (contact.email != null && contact.email!.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          _ContactRow(
-            icon: Icons.email_outlined,
-            value: contact.email!,
-            onTap: () => _copy(context, contact.email!, 'Email address'),
-          ),
-        ],
-
-        // Notes
-        if (contact.notes != null && contact.notes!.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(contact.notes!,
+          // Notes
+          if (contact.notes != null && contact.notes!.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              contact.notes!,
               style: const TextStyle(
-                  fontSize: 12, color: HomiesColors.textDim, height: 1.5)),
+                fontSize: 12,
+                color: HomiesColors.textDim,
+                height: 1.5,
+              ),
+            ),
+          ],
         ],
-      ]),
+      ),
     );
   }
 }
@@ -256,18 +300,27 @@ class _ContactRow extends StatelessWidget {
       borderRadius: BorderRadius.circular(6),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(children: [
-          Icon(icon, size: 15, color: HomiesColors.accent),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(value,
+        child: Row(
+          children: [
+            Icon(icon, size: 15, color: HomiesColors.accent),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                value,
                 style: const TextStyle(
-                    fontSize: 13,
-                    color: HomiesColors.accent,
-                    fontWeight: FontWeight.w500)),
-          ),
-          const Icon(Icons.copy_outlined, size: 13, color: HomiesColors.textFaint),
-        ]),
+                  fontSize: 13,
+                  color: HomiesColors.accent,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            const Icon(
+              Icons.copy_outlined,
+              size: 13,
+              color: HomiesColors.textFaint,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -320,25 +373,36 @@ class _ContactSheetState extends State<_ContactSheet> {
       state.mutate(() {
         widget.existing!.name = _nameCtrl.text.trim();
         widget.existing!.category = _category;
-        widget.existing!.phone =
-            _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim();
-        widget.existing!.email =
-            _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim();
-        widget.existing!.notes =
-            _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim();
+        widget.existing!.phone = _phoneCtrl.text.trim().isEmpty
+            ? null
+            : _phoneCtrl.text.trim();
+        widget.existing!.email = _emailCtrl.text.trim().isEmpty
+            ? null
+            : _emailCtrl.text.trim();
+        widget.existing!.notes = _notesCtrl.text.trim().isEmpty
+            ? null
+            : _notesCtrl.text.trim();
       });
     } else {
       state.mutate(() {
-        state.maintenanceContacts.add(MaintenanceContact(
-          id: 'mc-${Random().nextInt(0xFFFF).toRadixString(36)}',
-          name: _nameCtrl.text.trim(),
-          category: _category,
-          phone: _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
-          email: _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
-          notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
-          addedBy: cu.id,
-          addedAt: DateTime.now().toIso8601String(),
-        ));
+        state.maintenanceContacts.add(
+          MaintenanceContact(
+            id: 'mc-${Random().nextInt(0xFFFF).toRadixString(36)}',
+            name: _nameCtrl.text.trim(),
+            category: _category,
+            phone: _phoneCtrl.text.trim().isEmpty
+                ? null
+                : _phoneCtrl.text.trim(),
+            email: _emailCtrl.text.trim().isEmpty
+                ? null
+                : _emailCtrl.text.trim(),
+            notes: _notesCtrl.text.trim().isEmpty
+                ? null
+                : _notesCtrl.text.trim(),
+            addedBy: cu.id,
+            addedAt: DateTime.now().toIso8601String(),
+          ),
+        );
       });
     }
     Navigator.pop(context);
@@ -349,27 +413,39 @@ class _ContactSheetState extends State<_ContactSheet> {
     final isEdit = widget.existing != null;
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
-          16, 20, 16, MediaQuery.of(context).viewInsets.bottom + 20),
+        16,
+        20,
+        16,
+        MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(children: [
-            Expanded(
-              child: Text(isEdit ? 'Edit contact' : 'Add contact',
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  isEdit ? 'Edit contact' : 'Add contact',
                   style: const TextStyle(
-                      fontSize: 17, fontWeight: FontWeight.w600)),
-            ),
-            IconButton(
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.close),
-            ),
-          ]),
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
           const SizedBox(height: 12),
           const FieldLabel('Name'),
           TextField(
             controller: _nameCtrl,
-            decoration: const InputDecoration(hintText: 'e.g. Jake\'s Plumbing'),
+            decoration: const InputDecoration(
+              hintText: 'e.g. Jake\'s Plumbing',
+            ),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 10),
@@ -380,11 +456,17 @@ class _ContactSheetState extends State<_ContactSheet> {
               for (final cat in _categories)
                 DropdownMenuItem(
                   value: cat,
-                  child: Row(children: [
-                    Icon(_categoryIcons[cat], size: 16, color: HomiesColors.textDim),
-                    const SizedBox(width: 8),
-                    Text(_categoryLabels[cat] ?? cat),
-                  ]),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _categoryIcons[cat],
+                        size: 16,
+                        color: HomiesColors.textDim,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(_categoryLabels[cat] ?? cat),
+                    ],
+                  ),
                 ),
             ],
             onChanged: (v) => setState(() => _category = v ?? 'other'),
@@ -409,20 +491,15 @@ class _ContactSheetState extends State<_ContactSheet> {
             controller: _notesCtrl,
             maxLines: 3,
             decoration: const InputDecoration(
-                hintText: 'Hours, account numbers, tips…'),
+              hintText: 'Hours, account numbers, tips…',
+            ),
           ),
           const SizedBox(height: 16),
-          Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            const SizedBox(width: 8),
-            ElevatedButton(
-              onPressed: _canSave ? _save : null,
-              child: Text(isEdit ? 'Save changes' : 'Add contact'),
-            ),
-          ]),
+          DialogActions(
+            onCancel: () => Navigator.pop(context),
+            confirmLabel: isEdit ? 'Save changes' : 'Add contact',
+            onConfirm: _canSave ? _save : null,
+          ),
         ],
       ),
     );

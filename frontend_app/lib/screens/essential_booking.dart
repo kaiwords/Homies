@@ -62,26 +62,41 @@ class _EssentialBookingModalState extends State<EssentialBookingModal> {
                   width: 36,
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 12),
-                  decoration: BoxDecoration(color: HomiesColors.border, borderRadius: BorderRadius.circular(2)),
+                  decoration: BoxDecoration(
+                    color: HomiesColors.border,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-              Row(children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: HomiesColors.accentSoft,
-                    borderRadius: BorderRadius.circular(9),
+              Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: HomiesColors.accentSoft,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Icon(
+                      catIcon(widget.listing.category),
+                      size: 16,
+                      color: HomiesColors.accent,
+                    ),
                   ),
-                  child: Icon(catIcon(widget.listing.category), size: 16, color: HomiesColors.accent),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(widget.listing.businessName,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: HomiesColors.text),
-                      overflow: TextOverflow.ellipsis),
-                ),
-              ]),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      widget.listing.businessName,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: HomiesColors.text,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 4),
               const Text(
                 'Request a time. The business confirms or declines your request.',
@@ -96,7 +111,9 @@ class _EssentialBookingModalState extends State<EssentialBookingModal> {
                 },
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: Text(_date == null ? 'Pick a date' : fmtDate(toIso(_date))),
+                  child: Text(
+                    _date == null ? 'Pick a date' : fmtDate(toIso(_date)),
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
@@ -104,40 +121,60 @@ class _EssentialBookingModalState extends State<EssentialBookingModal> {
               TextField(
                 controller: _slotCtrl,
                 onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(hintText: 'e.g. 10:00 am or after 3pm'),
+                decoration: const InputDecoration(
+                  hintText: 'e.g. 10:00 am or after 3pm',
+                ),
               ),
               const SizedBox(height: 14),
               const FieldLabel('Note (optional)'),
               TextField(
                 controller: _noteCtrl,
                 maxLines: 2,
-                decoration: const InputDecoration(hintText: 'Anything the business should know…'),
+                decoration: const InputDecoration(
+                  hintText: 'Anything the business should know…',
+                ),
               ),
               const SizedBox(height: 14),
               const FieldLabel('Repeat'),
               const SizedBox(height: 6),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final opt in _repeatOptions)
-                  GestureDetector(
-                    onTap: () => setState(() => _frequency = opt.$1),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 140),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: _frequency == opt.$1 ? HomiesColors.accent : HomiesColors.surface2,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: _frequency == opt.$1 ? HomiesColors.accent : HomiesColors.border,
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final opt in _repeatOptions)
+                    GestureDetector(
+                      onTap: () => setState(() => _frequency = opt.$1),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 140),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _frequency == opt.$1
+                              ? HomiesColors.accent
+                              : HomiesColors.surface2,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: _frequency == opt.$1
+                                ? HomiesColors.accent
+                                : HomiesColors.border,
+                          ),
+                        ),
+                        child: Text(
+                          opt.$2,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: _frequency == opt.$1
+                                ? Colors.white
+                                : HomiesColors.text,
+                          ),
                         ),
                       ),
-                      child: Text(opt.$2,
-                          style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: _frequency == opt.$1 ? Colors.white : HomiesColors.text)),
                     ),
-                  ),
-              ]),
+                ],
+              ),
               const SizedBox(height: 18),
               FilledButton(
                 onPressed: !canBook
@@ -164,7 +201,8 @@ class _EssentialBookingModalState extends State<EssentialBookingModal> {
                               id: 'ebk_${booking.id}_requested',
                               kind: 'essential_booking',
                               title: 'New appointment request',
-                              body: '${cu.name} requested ${fmtDate(booking.date)} · ${booking.slot} at ${widget.listing.businessName}',
+                              body:
+                                  '${cu.name} requested ${fmtDate(booking.date)} · ${booking.slot} at ${widget.listing.businessName}',
                               at: now,
                               forUserId: booking.businessOwnerId,
                             ),

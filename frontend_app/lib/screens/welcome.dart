@@ -156,8 +156,10 @@ class _FadeSlideInState extends State<_FadeSlideIn> {
       parent: widget.parent,
       curve: Interval(widget.start, widget.end, curve: Curves.easeOutCubic),
     );
-    _offset = Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero)
-        .animate(_curved);
+    _offset = Tween<Offset>(
+      begin: const Offset(0, 0.08),
+      end: Offset.zero,
+    ).animate(_curved);
   }
 
   @override
@@ -235,12 +237,17 @@ class _BrandBar extends StatelessWidget {
             ],
           ),
           alignment: Alignment.center,
-          child: const Text('🏡', style: TextStyle(fontSize: 18)),
+          child: const Icon(Icons.home_rounded, size: 19, color: Colors.white),
         ),
         const SizedBox(width: 11),
         const Text(
           'homies',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: _ink, letterSpacing: -0.3),
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: _ink,
+            letterSpacing: -0.3,
+          ),
         ),
         const Spacer(),
         // Sign in / Create account live at the bottom of the page (_AuthCta) —
@@ -253,8 +260,14 @@ class _BrandBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: _border),
           ),
-          child: const Text('Sharehouse, sorted',
-              style: TextStyle(fontSize: 11.5, color: _stone, fontWeight: FontWeight.w500)),
+          child: const Text(
+            'Sharehouse, sorted',
+            style: TextStyle(
+              fontSize: 11.5,
+              color: _stone,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         ),
       ],
     );
@@ -289,8 +302,14 @@ class _Hero extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: _border),
           ),
-          child: Text(eyebrow,
-              style: const TextStyle(color: _stone, fontSize: 12, fontWeight: FontWeight.w600)),
+          child: Text(
+            eyebrow,
+            style: const TextStyle(
+              color: _stone,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
         const SizedBox(height: 18),
         Text(
@@ -348,8 +367,14 @@ class _PrimaryButton extends StatelessWidget {
           foregroundColor: Colors.white,
           elevation: 0,
           shadowColor: Colors.transparent,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, letterSpacing: 0.1),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 15.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.1,
+          ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -380,7 +405,9 @@ class _SecondaryButton extends StatelessWidget {
           foregroundColor: _ink,
           backgroundColor: _surface,
           side: const BorderSide(color: _borderStrong),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),
         child: Text(label),
@@ -427,15 +454,27 @@ class _DemoBanner extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Just looking?',
-                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: _ink)),
+                    Text(
+                      'Just looking?',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        color: _ink,
+                      ),
+                    ),
                     SizedBox(height: 2),
-                    Text('Explore with a demo account — no signup needed.',
-                        style: TextStyle(fontSize: 12.5, color: _stone)),
+                    Text(
+                      'Explore with a demo account — no signup needed.',
+                      style: TextStyle(fontSize: 12.5, color: _stone),
+                    ),
                   ],
                 ),
               ),
-              const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: _faint),
+              const Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 14,
+                color: _faint,
+              ),
             ],
           ),
         ),
@@ -479,33 +518,49 @@ class _MarketplaceSection extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text('MARKETPLACE',
-                    style: TextStyle(
-                        color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
+                child: const Text(
+                  'MARKETPLACE',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                  ),
+                ),
               ),
               const Spacer(),
-              const Text('🛏️', style: TextStyle(fontSize: 20)),
+              const Icon(Icons.bed_outlined, size: 20, color: Colors.white),
             ],
           ),
           const SizedBox(height: 16),
           const Text(
             'Got a free room? Find a housemate.',
-            style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700, height: 1.2, letterSpacing: -0.3),
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              height: 1.2,
+              letterSpacing: -0.3,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             'List an empty room or post what you’re after, message housemates directly, and ask prospective tenants for their track record before they move in.',
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.82), fontSize: 13.5, height: 1.5),
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.82),
+              fontSize: 13.5,
+              height: 1.5,
+            ),
           ),
           const SizedBox(height: 16),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: const [
-              _MarketTag('🏠  Rooms available'),
-              _MarketTag('🔎  People looking'),
-              _MarketTag('💬  Message in the post'),
-              _MarketTag('📋  Performance references'),
+              _MarketTag(Icons.home_outlined, 'Rooms available'),
+              _MarketTag(Icons.search_rounded, 'People looking'),
+              _MarketTag(Icons.chat_bubble_outline, 'Message in the post'),
+              _MarketTag(Icons.assignment_outlined, 'Performance references'),
             ],
           ),
         ],
@@ -515,8 +570,9 @@ class _MarketplaceSection extends StatelessWidget {
 }
 
 class _MarketTag extends StatelessWidget {
+  final IconData icon;
   final String label;
-  const _MarketTag(this.label);
+  const _MarketTag(this.icon, this.label);
 
   @override
   Widget build(BuildContext context) {
@@ -527,7 +583,21 @@ class _MarketTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
       ),
-      child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: Colors.white),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -559,43 +629,61 @@ class _FeatureGrid extends StatelessWidget {
   const _FeatureGrid({required this.entrance});
 
   static const _features = [
-    _FeatureData('💡', 'Bills & bond', 'Split utilities, track who paid, prorate by move-in date.'),
-    _FeatureData('🧹', 'Chores', 'A fair roster with photo proof and a paper trail.'),
-    _FeatureData('🎉', 'Parties & rules', 'Plan events, RSVP, and keep house rules clear.'),
-    _FeatureData('🚪', 'Move out clean', '2-week notice, bond release, deductions explained.'),
+    _FeatureData(
+      Icons.bolt_outlined,
+      'Bills & bond',
+      'Split utilities, track who paid, prorate by move-in date.',
+    ),
+    _FeatureData(
+      Icons.cleaning_services_outlined,
+      'Chores',
+      'A fair roster with photo proof and a paper trail.',
+    ),
+    _FeatureData(
+      Icons.celebration_outlined,
+      'Parties & rules',
+      'Plan events, RSVP, and keep house rules clear.',
+    ),
+    _FeatureData(
+      Icons.door_back_door_outlined,
+      'Move out clean',
+      '2-week notice, bond release, deductions explained.',
+    ),
   ];
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, c) {
-      const gap = 12.0;
-      final cols = c.maxWidth < 380 ? 1 : 2;
-      final tileW = (c.maxWidth - (cols - 1) * gap) / cols;
-      return Wrap(
-        spacing: gap,
-        runSpacing: gap,
-        children: [
-          for (var i = 0; i < _features.length; i++)
-            SizedBox(
-              width: tileW,
-              // Each card fades/slides in on its own stagger, so the section
-              // reads as one card at a time rather than the whole grid
-              // arriving as a single block.
-              child: _FadeSlideIn(
-                parent: entrance,
-                start: 0.18 + i * 0.09,
-                end: 0.55 + i * 0.09,
-                child: _FeatureCard(_features[i]),
+    return LayoutBuilder(
+      builder: (context, c) {
+        const gap = 12.0;
+        final cols = c.maxWidth < 380 ? 1 : 2;
+        final tileW = (c.maxWidth - (cols - 1) * gap) / cols;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (var i = 0; i < _features.length; i++)
+              SizedBox(
+                width: tileW,
+                // Each card fades/slides in on its own stagger, so the section
+                // reads as one card at a time rather than the whole grid
+                // arriving as a single block.
+                child: _FadeSlideIn(
+                  parent: entrance,
+                  start: 0.18 + i * 0.09,
+                  end: 0.55 + i * 0.09,
+                  child: _FeatureCard(_features[i]),
+                ),
               ),
-            ),
-        ],
-      );
-    });
+          ],
+        );
+      },
+    );
   }
 }
 
 class _FeatureData {
-  final String icon;
+  final IconData icon;
   final String title;
   final String body;
   const _FeatureData(this.icon, this.title, this.body);
@@ -626,12 +714,22 @@ class _FeatureCard extends StatelessWidget {
               border: Border.all(color: _border),
             ),
             alignment: Alignment.center,
-            child: Text(data.icon, style: const TextStyle(fontSize: 20)),
+            child: Icon(data.icon, size: 20, color: _ink),
           ),
           const SizedBox(height: 12),
-          Text(data.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: _ink)),
+          Text(
+            data.title,
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 15,
+              color: _ink,
+            ),
+          ),
           const SizedBox(height: 5),
-          Text(data.body, style: const TextStyle(color: _stone, fontSize: 12.5, height: 1.4)),
+          Text(
+            data.body,
+            style: const TextStyle(color: _stone, fontSize: 12.5, height: 1.4),
+          ),
         ],
       ),
     );
@@ -663,7 +761,11 @@ class _AuthCta extends StatelessWidget {
         const SizedBox(height: 14),
         const Text(
           'Free to set up · takes about a minute',
-          style: TextStyle(color: _faint, fontSize: 12.5, fontWeight: FontWeight.w500),
+          style: TextStyle(
+            color: _faint,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w500,
+          ),
         ),
       ],
     );
@@ -695,7 +797,11 @@ class _Reassurance extends StatelessWidget {
               border: Border.all(color: _border),
             ),
             alignment: Alignment.center,
-            child: const Icon(Icons.verified_user_rounded, color: _ink, size: 20),
+            child: const Icon(
+              Icons.verified_user_rounded,
+              color: _ink,
+              size: 20,
+            ),
           ),
           const SizedBox(width: 12),
           const Expanded(

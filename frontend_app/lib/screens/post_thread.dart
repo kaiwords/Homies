@@ -159,7 +159,11 @@ class _PostThreadScreenState extends State<PostThreadScreen> {
       'webp' => 'image/webp',
       _ => 'image/jpeg',
     };
-    final attachment = await uploadPickedBytes(bytes: f.bytes!, fileName: f.name, mime: type);
+    final attachment = await uploadPickedBytes(
+      bytes: f.bytes!,
+      fileName: f.name,
+      mime: type,
+    );
     if (!mounted) return;
     setState(() => _pendingPhoto = attachment);
   }
@@ -233,93 +237,95 @@ class _PostThreadScreenState extends State<PostThreadScreen> {
         ),
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            _PostContextBar(listing: widget.listing),
-            Expanded(
-              child: messages.isEmpty
-                  ? const Center(
-                      child: Text(
-                        'No messages yet — say hi 👋',
-                        style: TextStyle(color: HomiesColors.textDim),
-                      ),
-                    )
-                  : ListView.builder(
-                      controller: _scrollCtrl,
-                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                      itemCount: messages.length,
-                      itemBuilder: (_, i) => _MessageRow(
-                        message: messages[i],
-                        currentUser: cu,
-                        sender: state.findUser(messages[i].from),
-                      ),
-                    ),
-            ),
-            if (iAmLeaseholder && otherIsTenant)
-              _RequestPerfBar(
-                label: 'Ask for performance reference',
-                onRequest: () =>
-                    _requestPerformance(state, otherId, aboutTenant: false),
-              ),
-            if (iAmLeaseholder && otherIsLeaseholder)
-              _RequestPerfBar(
-                label: 'Ask about a tenant’s track record',
-                onRequest: () =>
-                    _requestPerformance(state, otherId, aboutTenant: true),
-              ),
-            if (showShareAction)
-              _SharePerfBar(
-                asLeaseholder: iAmLeaseholder,
-                onShare: () => _sharePerformance(state, lastRequestToMe.from),
-              ),
-            Container(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-              decoration: const BoxDecoration(
-                color: HomiesColors.surface,
-                border: Border(top: BorderSide(color: HomiesColors.border)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_pendingPhoto != null)
-                    _PendingPhotoPreview(
-                      attachment: _pendingPhoto!,
-                      onRemove: () => setState(() => _pendingPhoto = null),
-                    ),
-                  Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(
-                          Icons.photo_outlined,
-                          size: 22,
-                          color: HomiesColors.textDim,
+        child: FadeSlideIn(
+          child: Column(
+            children: [
+              _PostContextBar(listing: widget.listing),
+              Expanded(
+                child: messages.isEmpty
+                    ? const Center(
+                        child: Text(
+                          'No messages yet — say hi',
+                          style: TextStyle(color: HomiesColors.textDim),
                         ),
-                        tooltip: 'Send photo',
-                        visualDensity: VisualDensity.compact,
-                        onPressed: _pickPhoto,
+                      )
+                    : ListView.builder(
+                        controller: _scrollCtrl,
+                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                        itemCount: messages.length,
+                        itemBuilder: (_, i) => _MessageRow(
+                          message: messages[i],
+                          currentUser: cu,
+                          sender: state.findUser(messages[i].from),
+                        ),
                       ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: TextField(
-                          controller: _draftCtrl,
-                          textInputAction: TextInputAction.send,
-                          decoration: const InputDecoration(
-                            hintText: 'Type a message…',
+              ),
+              if (iAmLeaseholder && otherIsTenant)
+                _RequestPerfBar(
+                  label: 'Ask for performance reference',
+                  onRequest: () =>
+                      _requestPerformance(state, otherId, aboutTenant: false),
+                ),
+              if (iAmLeaseholder && otherIsLeaseholder)
+                _RequestPerfBar(
+                  label: 'Ask about a tenant’s track record',
+                  onRequest: () =>
+                      _requestPerformance(state, otherId, aboutTenant: true),
+                ),
+              if (showShareAction)
+                _SharePerfBar(
+                  asLeaseholder: iAmLeaseholder,
+                  onShare: () => _sharePerformance(state, lastRequestToMe.from),
+                ),
+              Container(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                decoration: const BoxDecoration(
+                  color: HomiesColors.surface,
+                  border: Border(top: BorderSide(color: HomiesColors.border)),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_pendingPhoto != null)
+                      _PendingPhotoPreview(
+                        attachment: _pendingPhoto!,
+                        onRemove: () => setState(() => _pendingPhoto = null),
+                      ),
+                    Row(
+                      children: [
+                        IconButton(
+                          icon: const Icon(
+                            Icons.photo_outlined,
+                            size: 22,
+                            color: HomiesColors.textDim,
                           ),
-                          onSubmitted: (_) => _send(state, otherId),
+                          tooltip: 'Send photo',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: _pickPhoto,
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      ElevatedButton(
-                        onPressed: () => _send(state, otherId),
-                        child: const Text('Send'),
-                      ),
-                    ],
-                  ),
-                ],
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: TextField(
+                            controller: _draftCtrl,
+                            textInputAction: TextInputAction.send,
+                            decoration: const InputDecoration(
+                              hintText: 'Type a message…',
+                            ),
+                            onSubmitted: (_) => _send(state, otherId),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ElevatedButton(
+                          onPressed: () => _send(state, otherId),
+                          child: const Text('Send'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -458,7 +464,6 @@ class _MessageRow extends StatelessWidget {
     if (message.kind == 'perf-request') {
       return _EventPill(
         icon: Icons.workspace_premium_outlined,
-        emoji: '🔖',
         fg: HomiesColors.accentStrong,
         bg: HomiesColors.accentSoft,
         text: message.text,
@@ -467,7 +472,6 @@ class _MessageRow extends StatelessWidget {
     if (message.kind == 'inspection-invite') {
       return _EventPill(
         icon: Icons.calendar_month_outlined,
-        emoji: '📅',
         fg: HomiesColors.accent,
         bg: HomiesColors.accentSoft,
         text: message.text,
@@ -476,7 +480,6 @@ class _MessageRow extends StatelessWidget {
     if (message.kind == 'inspection-confirm') {
       return _EventPill(
         icon: Icons.check_circle_outline,
-        emoji: '✅',
         fg: HomiesColors.ok,
         bg: HomiesColors.okSoft,
         text: message.text,
@@ -570,13 +573,11 @@ class _MessageRow extends StatelessWidget {
 
 class _EventPill extends StatelessWidget {
   final IconData icon;
-  final String emoji;
   final Color fg;
   final Color bg;
   final String text;
   const _EventPill({
     required this.icon,
-    required this.emoji,
     required this.fg,
     required this.bg,
     required this.text,
@@ -600,7 +601,7 @@ class _EventPill extends StatelessWidget {
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  '$emoji $text',
+                  text,
                   style: TextStyle(
                     fontSize: 12,
                     color: fg,
@@ -678,20 +679,20 @@ class PerfCard extends StatelessWidget {
                 const Divider(height: 1),
                 const SizedBox(height: 8),
                 _row(
-                  '🧹 Chores',
+                  'Chores',
                   '${s.doneCount}/${s.taskCount} · ${_pct(s.choreRate)}',
                 ),
                 _row(
-                  '💡 Bills paid',
+                  'Bills paid',
                   '${s.paidCount}/${s.billCount} · ${_pct(s.billRate)}',
                 ),
                 _row(
-                  '🚩 Complaints',
+                  'Complaints',
                   s.complaintSeverity == 0
                       ? 'None'
                       : '${s.complaintSeverity} pts',
                 ),
-                _row('🎉 Parties hosted', '${s.partiesHosted}'),
+                _row('Parties hosted', '${s.partiesHosted}'),
                 if (s.lifestyle != null) ..._lifestyleRows(s.lifestyle!),
                 if (s.house.isNotEmpty) ...[
                   const SizedBox(height: 8),
@@ -756,19 +757,19 @@ class PerfCard extends StatelessWidget {
   List<Widget> _lifestyleRows(Lifestyle l) {
     final items = <(String, String)>[
       if (l.smoking.isNotEmpty)
-        ('🚬 Smoking', labelFor(smokingOptions, l.smoking)),
+        ('Smoking', labelFor(smokingOptions, l.smoking)),
       if (l.alcohol.isNotEmpty)
-        ('🍺 Alcohol', labelFor(alcoholOptions, l.alcohol)),
-      if (l.drugs.isNotEmpty) ('💊 Drugs', labelFor(drugsOptions, l.drugs)),
-      if (l.pets.isNotEmpty) ('🐾 Pets', labelFor(petsOptions, l.pets)),
+        ('Alcohol', labelFor(alcoholOptions, l.alcohol)),
+      if (l.drugs.isNotEmpty) ('Drugs', labelFor(drugsOptions, l.drugs)),
+      if (l.pets.isNotEmpty) ('Pets', labelFor(petsOptions, l.pets)),
       if (l.cleanliness.isNotEmpty)
-        ('🧽 Cleanliness', labelFor(cleanlinessOptions, l.cleanliness)),
+        ('Cleanliness', labelFor(cleanlinessOptions, l.cleanliness)),
       if (l.schedule.isNotEmpty)
-        ('🕐 Daily rhythm', labelFor(scheduleOptions, l.schedule)),
+        ('Daily rhythm', labelFor(scheduleOptions, l.schedule)),
       if (l.guests.isNotEmpty)
-        ('🏠 Overnight guests', labelFor(guestsOptions, l.guests)),
-      if (l.diet.isNotEmpty) ('🥗 Diet', labelFor(dietOptions, l.diet)),
-      if (l.occupation.isNotEmpty) ('💼 Occupation', l.occupation),
+        ('Overnight guests', labelFor(guestsOptions, l.guests)),
+      if (l.diet.isNotEmpty) ('Diet', labelFor(dietOptions, l.diet)),
+      if (l.occupation.isNotEmpty) ('Occupation', l.occupation),
     ];
     if (items.isEmpty) return [];
     return [
@@ -899,19 +900,10 @@ class _ShareNoteModalState extends State<_ShareNoteModal> {
               ),
             ),
             const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancel'),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: () => Navigator.pop(context, _ctrl.text),
-                  child: const Text('Share reference'),
-                ),
-              ],
+            DialogActions(
+              onCancel: () => Navigator.pop(context),
+              confirmLabel: 'Share reference',
+              onConfirm: () => Navigator.pop(context, _ctrl.text),
             ),
           ],
         ),
@@ -1009,24 +1001,15 @@ class _ShareTenantRefModalState extends State<_ShareTenantRefModal> {
                 ),
               ),
               const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
-                  ),
-                  const SizedBox(width: 8),
-                  ElevatedButton(
-                    onPressed: _tenantId == null
-                        ? null
-                        : () => Navigator.pop(context, (
-                            tenantId: _tenantId!,
-                            note: _ctrl.text,
-                          )),
-                    child: const Text('Share reference'),
-                  ),
-                ],
+              DialogActions(
+                onCancel: () => Navigator.pop(context),
+                confirmLabel: 'Share reference',
+                onConfirm: _tenantId == null
+                    ? null
+                    : () => Navigator.pop(context, (
+                        tenantId: _tenantId!,
+                        note: _ctrl.text,
+                      )),
               ),
             ],
           ],
@@ -1136,7 +1119,8 @@ class _PhotoMessage extends StatelessWidget {
               : () => Navigator.of(context).push(
                   MaterialPageRoute(
                     fullscreenDialog: true,
-                    builder: (_) => FullscreenImageViewer(attachment: attachment),
+                    builder: (_) =>
+                        FullscreenImageViewer(attachment: attachment),
                   ),
                 ),
           child: ClipRRect(

@@ -8,7 +8,6 @@ rules_version = '2';
 // Client contract (Phase 2 must produce data in these shapes):
 //  - Public, read-by-all / write-by-owner:
 //      listings        owner field: `by`
-//      goodsListings   owner field: `postedBy`
 //      essentials      owner field: `postedBy`
 //      listingReviews  owner field: `fromUserId`
 //  - Private, scoped to a `participants` array of uids (client queries these
@@ -90,11 +89,6 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow create: if isSignedIn() && request.resource.data.by == uid();
       allow update, delete: if isSignedIn() && resource.data.by == uid();
-    }
-    match /goodsListings/{id} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() && request.resource.data.postedBy == uid();
-      allow update, delete: if isSignedIn() && resource.data.postedBy == uid();
     }
     match /essentials/{id} {
       allow read: if isSignedIn();

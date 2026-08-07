@@ -8,10 +8,9 @@ import '../widgets/ui_kit.dart';
 
 /// Per-listing analytics — a headline stat row, a chats-over-time trend chart,
 /// and a recent-conversations list. Reached by tapping a listing on the
-/// business dashboard. Deliberately listing-type-agnostic (works for both
-/// Essentials and Marketplace posts): the caller hands over display fields and
-/// an [onOpenThread] callback so this screen never needs to know which
-/// listing model or thread screen it's dealing with.
+/// business dashboard. Deliberately listing-type-agnostic: the caller hands
+/// over display fields and an [onOpenThread] callback so this screen never
+/// needs to know which listing model or thread screen it's dealing with.
 class ListingAnalyticsScreen extends StatelessWidget {
   final String listingId;
   final String title;
@@ -21,12 +20,7 @@ class ListingAnalyticsScreen extends StatelessWidget {
   final List<String> viewedBy;
   final String ownerId;
   final void Function(BuildContext context, String otherUserId) onOpenThread;
-  // Marketplace-only: once a goods listing sells, later messages don't
-  // reflect interest that led to the sale — chat stats (and the trend chart)
-  // stop counting anything sent after this timestamp. Null for Essentials
-  // listings and goods listings that haven't sold.
-  final String? soldAt;
-  // Essentials-only: distinct clients who've booked this listing.
+  // Distinct clients who've booked this listing.
   final int? bookings;
 
   const ListingAnalyticsScreen({
@@ -39,17 +33,21 @@ class ListingAnalyticsScreen extends StatelessWidget {
     required this.viewedBy,
     required this.ownerId,
     required this.onOpenThread,
-    this.soldAt,
     this.bookings,
   });
 
   @override
   Widget build(BuildContext context) {
     final state = HomiesScope.of(context);
-    final messages = state.postMessages
-        .where((m) => m.listingId == listingId && (soldAt == null || m.at.compareTo(soldAt!) <= 0))
-        .toList()
-      ..sort((a, b) => (parseIso(a.at) ?? DateTime(0)).compareTo(parseIso(b.at) ?? DateTime(0)));
+    final messages =
+        state.postMessages
+            .where((m) => m.listingId == listingId)
+            .toList()
+          ..sort(
+            (a, b) => (parseIso(a.at) ?? DateTime(0)).compareTo(
+              parseIso(b.at) ?? DateTime(0),
+            ),
+          );
 
     // Distinct conversations, most recent first — same "who's messaged the
     // owner" scoping as inquiriesForListing, but keeps the last message + count.
@@ -65,7 +63,11 @@ class ListingAnalyticsScreen extends StatelessWidget {
       c.lastAt = m.at;
     }
     final conversations = convos.values.toList()
-      ..sort((a, b) => (parseIso(b.lastAt) ?? DateTime(0)).compareTo(parseIso(a.lastAt) ?? DateTime(0)));
+      ..sort(
+        (a, b) => (parseIso(b.lastAt) ?? DateTime(0)).compareTo(
+          parseIso(a.lastAt) ?? DateTime(0),
+        ),
+      );
 
     // Bucket messages by day for the trend chart.
     final byDay = <DateTime, int>{};
@@ -79,63 +81,97 @@ class ListingAnalyticsScreen extends StatelessWidget {
     final points = [for (final d in days) _Point(d, byDay[d]!)];
 
     final postedD = parseIso(postedAt);
-    final postedDays = postedD == null ? null : DateTime.now().difference(postedD).inDays;
+    final postedDays = postedD == null
+        ? null
+        : DateTime.now().difference(postedD).inDays;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Listing analytics')),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-          children: [
-            HomiesCard(
-              child: Row(children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(color: HomiesColors.accentSoft, borderRadius: BorderRadius.circular(12)),
-                  alignment: Alignment.center,
-                  child: Icon(icon, size: 20, color: HomiesColors.accent),
+        child: FadeSlideIn(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            children: [
+              HomiesCard(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: HomiesColors.accentSoft,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(icon, size: 20, color: HomiesColors.accent),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                              color: HomiesColors.text,
+                            ),
+                          ),
+                          Text(
+                            subtitle,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: HomiesColors.textDim,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: HomiesColors.text)),
-                    Text(subtitle, style: const TextStyle(fontSize: 12, color: HomiesColors.textDim)),
-                  ]),
-                ),
-              ]),
-            ),
-            const SizedBox(height: 12),
-            StatRow(tiles: [
-              StatTile(label: 'Views', value: '${viewedBy.length}'),
-              StatTile(label: 'Chats', value: '${conversations.length}'),
-              if (bookings != null) StatTile(label: 'Bookings', value: '$bookings'),
-              if (postedDays != null)
-                StatTile(label: 'Listed', value: postedDays <= 0 ? 'Today' : '${postedDays}d ago'),
-            ]),
-            const SizedBox(height: 24),
-            const _SectionLabel('CHATS OVER TIME'),
-            const SizedBox(height: 10),
-            HomiesCard(
-              child: points.length < 2
-                  ? const _ChartEmptyState()
-                  : SizedBox(height: 170, child: _TrendChart(points: points)),
-            ),
-            const SizedBox(height: 24),
-            const _SectionLabel('RECENT CONVERSATIONS'),
-            const SizedBox(height: 10),
-            if (conversations.isEmpty)
-              const EmptyState(
-                title: 'No conversations yet',
-                body: 'When someone messages you about this listing, it\'ll show up here.',
-              )
-            else
-              for (final c in conversations)
-                _ConversationRow(convo: c, onTap: () => onOpenThread(context, c.otherUserId)),
-          ],
+              ),
+              const SizedBox(height: 12),
+              StatRow(
+                tiles: [
+                  StatTile(label: 'Views', value: '${viewedBy.length}'),
+                  StatTile(label: 'Chats', value: '${conversations.length}'),
+                  if (bookings != null)
+                    StatTile(label: 'Bookings', value: '$bookings'),
+                  if (postedDays != null)
+                    StatTile(
+                      label: 'Listed',
+                      value: postedDays <= 0 ? 'Today' : '${postedDays}d ago',
+                    ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              const _SectionLabel('CHATS OVER TIME'),
+              const SizedBox(height: 10),
+              HomiesCard(
+                child: points.length < 2
+                    ? const _ChartEmptyState()
+                    : SizedBox(height: 170, child: _TrendChart(points: points)),
+              ),
+              const SizedBox(height: 24),
+              const _SectionLabel('RECENT CONVERSATIONS'),
+              const SizedBox(height: 10),
+              if (conversations.isEmpty)
+                const EmptyState(
+                  title: 'No conversations yet',
+                  body:
+                      'When someone messages you about this listing, it\'ll show up here.',
+                )
+              else
+                for (final c in conversations)
+                  _ConversationRow(
+                    convo: c,
+                    onTap: () => onOpenThread(context, c.otherUserId),
+                  ),
+            ],
+          ),
         ),
       ),
     );
@@ -164,8 +200,15 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(text,
-        style: const TextStyle(fontSize: 11, color: HomiesColors.textFaint, fontWeight: FontWeight.w700, letterSpacing: 1.0));
+    return Text(
+      text,
+      style: const TextStyle(
+        fontSize: 11,
+        color: HomiesColors.textFaint,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 1.0,
+      ),
+    );
   }
 }
 
@@ -182,27 +225,58 @@ class _ConversationRow extends StatelessWidget {
     final user = state.findUser(convo.otherUserId);
     return HomiesCard(
       onTap: onTap,
-      child: Row(children: [
-        Avatar.sm(user),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(user?.name ?? 'Someone',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: HomiesColors.text)),
-            const SizedBox(height: 2),
-            Text(convo.lastMessage,
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: HomiesColors.textDim)),
-          ]),
-        ),
-        const SizedBox(width: 8),
-        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(fmtRelative(convo.lastAt), style: const TextStyle(fontSize: 10.5, color: HomiesColors.textFaint)),
-          const SizedBox(height: 4),
-          const Icon(Icons.chevron_right, size: 16, color: HomiesColors.textFaint),
-        ]),
-      ]),
+      child: Row(
+        children: [
+          Avatar.sm(user),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  user?.name ?? 'Someone',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5,
+                    color: HomiesColors.text,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  convo.lastMessage,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: HomiesColors.textDim,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                fmtRelative(convo.lastAt),
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  color: HomiesColors.textFaint,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Icon(
+                Icons.chevron_right,
+                size: 16,
+                color: HomiesColors.textFaint,
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -237,21 +311,44 @@ class _TrendChart extends StatelessWidget {
     final mid = points[points.length ~/ 2];
     return Padding(
       padding: const EdgeInsets.fromLTRB(2, 14, 2, 2),
-      child: Column(children: [
-        Expanded(
-          child: CustomPaint(
-            painter: _TrendChartPainter(points: points, maxValue: maxV),
-            size: Size.infinite,
+      child: Column(
+        children: [
+          Expanded(
+            child: CustomPaint(
+              painter: _TrendChartPainter(points: points, maxValue: maxV),
+              size: Size.infinite,
+            ),
           ),
-        ),
-        const SizedBox(height: 6),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(fmtDateShort(points.first.day.toIso8601String()), style: const TextStyle(fontSize: 10, color: HomiesColors.textFaint)),
-          if (points.length > 2)
-            Text(fmtDateShort(mid.day.toIso8601String()), style: const TextStyle(fontSize: 10, color: HomiesColors.textFaint)),
-          Text(fmtDateShort(points.last.day.toIso8601String()), style: const TextStyle(fontSize: 10, color: HomiesColors.textFaint)),
-        ]),
-      ]),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                fmtDateShort(points.first.day.toIso8601String()),
+                style: const TextStyle(
+                  fontSize: 10,
+                  color: HomiesColors.textFaint,
+                ),
+              ),
+              if (points.length > 2)
+                Text(
+                  fmtDateShort(mid.day.toIso8601String()),
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: HomiesColors.textFaint,
+                  ),
+                ),
+              Text(
+                fmtDateShort(points.last.day.toIso8601String()),
+                style: const TextStyle(
+                  fontSize: 10,
+                  color: HomiesColors.textFaint,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -265,7 +362,10 @@ class _TrendChartPainter extends CustomPainter {
     final n = points.length;
     final maxV = maxValue == 0 ? 1 : maxValue;
     final x = n == 1 ? size.width / 2 : size.width * i / (n - 1);
-    final y = (size.height - (points[i].value / maxV) * size.height).clamp(2.0, size.height - 2.0);
+    final y = (size.height - (points[i].value / maxV) * size.height).clamp(
+      2.0,
+      size.height - 2.0,
+    );
     return Offset(x, y);
   }
 
@@ -302,7 +402,10 @@ class _TrendChartPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [HomiesColors.accent.withValues(alpha: 0.16), HomiesColors.accent.withValues(alpha: 0.0)],
+          colors: [
+            HomiesColors.accent.withValues(alpha: 0.16),
+            HomiesColors.accent.withValues(alpha: 0.0),
+          ],
         ).createShader(Rect.fromLTWH(0, 0, size.width, size.height)),
     );
     canvas.drawPath(

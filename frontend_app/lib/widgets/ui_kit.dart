@@ -13,22 +13,37 @@ class HomiesCard extends StatelessWidget {
   final Color? color;
   final Color? borderColor;
   final VoidCallback? onTap;
-  const HomiesCard({super.key, required this.child, this.padding, this.color, this.borderColor, this.onTap});
+  const HomiesCard({
+    super.key,
+    required this.child,
+    this.padding,
+    this.color,
+    this.borderColor,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final card = Container(
-      margin: const EdgeInsets.symmetric(vertical: 6),
+      margin: const EdgeInsets.symmetric(vertical: 3),
       decoration: BoxDecoration(
         color: color ?? HomiesColors.surface,
         border: Border.all(color: borderColor ?? HomiesColors.border),
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
-          BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 3)),
-          BoxShadow(color: Color(0x06000000), blurRadius: 2,  offset: Offset(0, 1)),
+          BoxShadow(
+            color: Color(0x0A000000),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+          BoxShadow(
+            color: Color(0x06000000),
+            blurRadius: 2,
+            offset: Offset(0, 1),
+          ),
         ],
       ),
-      padding: padding ?? const EdgeInsets.all(16),
+      padding: padding ?? const EdgeInsets.all(14),
       child: child,
     );
 
@@ -44,31 +59,48 @@ class TapScale extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
-  const TapScale({super.key, required this.child, this.onTap, this.onLongPress});
+  const TapScale({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.onLongPress,
+  });
 
   @override
   State<TapScale> createState() => _TapScaleState();
 }
 
-class _TapScaleState extends State<TapScale> with SingleTickerProviderStateMixin {
+class _TapScaleState extends State<TapScale>
+    with SingleTickerProviderStateMixin {
   late AnimationController _ctrl;
   late Animation<double> _scale;
 
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 90));
-    _scale = Tween<double>(begin: 1.0, end: 0.965)
-        .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut));
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 90),
+    );
+    _scale = Tween<double>(
+      begin: 1.0,
+      end: 0.965,
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut));
   }
 
   @override
-  void dispose() { _ctrl.dispose(); super.dispose(); }
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => GestureDetector(
         onTapDown: (_) => _ctrl.forward(),
-        onTapUp: (_) { _ctrl.reverse(); widget.onTap?.call(); },
+        onTapUp: (_) {
+          _ctrl.reverse();
+          widget.onTap?.call();
+        },
         onTapCancel: () => _ctrl.reverse(),
         onLongPress: widget.onLongPress,
         child: ScaleTransition(scale: _scale, child: widget.child),
@@ -94,7 +126,8 @@ class FadeSlideIn extends StatefulWidget {
   State<FadeSlideIn> createState() => _FadeSlideInState();
 }
 
-class _FadeSlideInState extends State<FadeSlideIn> with SingleTickerProviderStateMixin {
+class _FadeSlideInState extends State<FadeSlideIn>
+    with SingleTickerProviderStateMixin {
   late AnimationController _ctrl;
   late Animation<double> _opacity;
   late Animation<Offset> _slide;
@@ -104,17 +137,24 @@ class _FadeSlideInState extends State<FadeSlideIn> with SingleTickerProviderStat
     super.initState();
     _ctrl = AnimationController(vsync: this, duration: widget.duration);
     _opacity = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
-    _slide = Tween<Offset>(begin: widget.slideFrom, end: Offset.zero)
-        .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
+    _slide = Tween<Offset>(
+      begin: widget.slideFrom,
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
     if (widget.delay == Duration.zero) {
       _ctrl.forward();
     } else {
-      Future.delayed(widget.delay, () { if (mounted) _ctrl.forward(); });
+      Future.delayed(widget.delay, () {
+        if (mounted) _ctrl.forward();
+      });
     }
   }
 
   @override
-  void dispose() { _ctrl.dispose(); super.dispose(); }
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => FadeTransition(
@@ -129,6 +169,13 @@ class Stagger extends StatelessWidget {
   final List<Widget> children;
   final Duration itemDelay;
   final Duration itemDuration;
+
+  /// Hard ceiling on the cascade's total elapsed delay. Long lists (20+
+  /// rows) would otherwise stagger for a second or more, which reads as
+  /// sluggish rather than deliberate — the delay compresses as the list
+  /// grows instead of scaling linearly with item count.
+  static const _maxTotalDelay = Duration(milliseconds: 400);
+
   const Stagger({
     super.key,
     required this.children,
@@ -137,16 +184,150 @@ class Stagger extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < children.length; i++)
-            FadeSlideIn(
-              delay: itemDelay * i,
-              duration: itemDuration,
-              slideFrom: const Offset(0, 0.04),
-              child: children[i],
+  Widget build(BuildContext context) {
+    final lastIndex = children.length - 1;
+    final naiveTotal = itemDelay * lastIndex.clamp(0, 1 << 30);
+    final compressedDelay = lastIndex <= 0 || naiveTotal <= _maxTotalDelay
+        ? itemDelay
+        : Duration(microseconds: _maxTotalDelay.inMicroseconds ~/ lastIndex);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < children.length; i++)
+          FadeSlideIn(
+            delay: compressedDelay * i,
+            duration: itemDuration,
+            slideFrom: const Offset(0, 0.04),
+            child: children[i],
+          ),
+      ],
+    );
+  }
+}
+
+// ─── JoinedButtonBar — a single shared-background action bar, no gaps ─────────
+// Replaces pairs/groups of separately-chromed buttons (each with its own
+// background, border, and spacing) with one bordered container split by
+// hairline dividers. Each segment keeps its own text color to signal role
+// (cancel vs. primary vs. destructive) without a separate background per button.
+
+enum ActionTone { neutral, dim, accent, danger }
+
+class JoinedAction {
+  final String label;
+  final VoidCallback? onPressed;
+  final ActionTone tone;
+  const JoinedAction(
+    this.label,
+    this.onPressed, {
+    this.tone = ActionTone.neutral,
+  });
+}
+
+class JoinedButtonBar extends StatelessWidget {
+  final List<JoinedAction> actions;
+  final bool compact;
+  const JoinedButtonBar({
+    super.key,
+    required this.actions,
+    this.compact = false,
+  });
+
+  Color _colorFor(ActionTone tone, bool enabled) {
+    if (!enabled) return HomiesColors.textFaint;
+    switch (tone) {
+      case ActionTone.dim:
+        return HomiesColors.textDim;
+      case ActionTone.accent:
+        return HomiesColors.accent;
+      case ActionTone.danger:
+        return HomiesColors.danger;
+      case ActionTone.neutral:
+        return HomiesColors.text;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (actions.isEmpty) return const SizedBox.shrink();
+    final height = compact ? 34.0 : 46.0;
+
+    Widget segment(JoinedAction a) {
+      final label = Center(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 4),
+          child: Text(
+            a.label,
+            style: TextStyle(
+              fontSize: compact ? 12.5 : 14,
+              fontWeight:
+                  a.tone == ActionTone.dim ? FontWeight.w500 : FontWeight.w600,
+              color: _colorFor(a.tone, a.onPressed != null),
             ),
+          ),
+        ),
+      );
+      final tap = Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: a.onPressed,
+          child: SizedBox(height: height, child: label),
+        ),
+      );
+      return compact ? tap : Expanded(child: tap);
+    }
+
+    final children = <Widget>[];
+    for (var i = 0; i < actions.length; i++) {
+      if (i > 0)
+        children.add(
+          Container(width: 1, height: height, color: HomiesColors.border),
+        );
+      children.add(segment(actions[i]));
+    }
+
+    return Container(
+      height: height,
+      decoration: BoxDecoration(
+        color: HomiesColors.surface,
+        border: Border.all(color: HomiesColors.border),
+        borderRadius: BorderRadius.circular(compact ? 10 : 12),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
+        children: children,
+      ),
+    );
+  }
+}
+
+/// Two-segment shortcut for the common "Cancel / primary action" modal footer.
+class DialogActions extends StatelessWidget {
+  final String cancelLabel;
+  final VoidCallback? onCancel;
+  final String confirmLabel;
+  final VoidCallback? onConfirm;
+  final bool destructive;
+  const DialogActions({
+    super.key,
+    this.cancelLabel = 'Cancel',
+    required this.onCancel,
+    required this.confirmLabel,
+    required this.onConfirm,
+    this.destructive = false,
+  });
+
+  @override
+  Widget build(BuildContext context) => JoinedButtonBar(
+        actions: [
+          JoinedAction(cancelLabel, onCancel, tone: ActionTone.dim),
+          JoinedAction(
+            confirmLabel,
+            onConfirm,
+            tone: destructive ? ActionTone.danger : ActionTone.accent,
+          ),
         ],
       );
 }
@@ -158,7 +339,13 @@ enum ChipTone { neutral, ok, warn, danger, accent, info }
 class HomiesChip extends StatelessWidget {
   final String label;
   final ChipTone tone;
-  const HomiesChip(this.label, {super.key, this.tone = ChipTone.neutral});
+  final IconData? icon;
+  const HomiesChip(
+    this.label, {
+    super.key,
+    this.tone = ChipTone.neutral,
+    this.icon,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -191,8 +378,27 @@ class HomiesChip extends StatelessWidget {
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
-      child: Text(label, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w600)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 12, color: fg),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              color: fg,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -211,7 +417,10 @@ class Segment<T> extends StatelessWidget {
     required this.value,
     required this.labelFor,
     required this.onChanged,
-    this.optionPadding = const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+    this.optionPadding = const EdgeInsets.symmetric(
+      horizontal: 16,
+      vertical: 9,
+    ),
   });
 
   @override
@@ -229,34 +438,50 @@ class Segment<T> extends StatelessWidget {
             InkWell(
               onTap: () => onChanged(options[i]),
               borderRadius: BorderRadius.horizontal(
-                left:  i == 0               ? const Radius.circular(11) : Radius.zero,
-                right: i == options.length - 1 ? const Radius.circular(11) : Radius.zero,
+                left: i == 0 ? const Radius.circular(11) : Radius.zero,
+                right: i == options.length - 1
+                    ? const Radius.circular(11)
+                    : Radius.zero,
               ),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeInOut,
                 padding: optionPadding,
                 decoration: BoxDecoration(
-                  color: options[i] == value ? HomiesColors.surface : Colors.transparent,
+                  color: options[i] == value
+                      ? HomiesColors.surface
+                      : Colors.transparent,
                   borderRadius: BorderRadius.horizontal(
-                    left:  i == 0               ? const Radius.circular(11) : Radius.zero,
-                    right: i == options.length - 1 ? const Radius.circular(11) : Radius.zero,
+                    left: i == 0 ? const Radius.circular(11) : Radius.zero,
+                    right: i == options.length - 1
+                        ? const Radius.circular(11)
+                        : Radius.zero,
                   ),
                   boxShadow: options[i] == value
-                      ? const [BoxShadow(color: Color(0x0C000000), blurRadius: 6, offset: Offset(0, 1))]
+                      ? const [
+                          BoxShadow(
+                            color: Color(0x0C000000),
+                            blurRadius: 6,
+                            offset: Offset(0, 1),
+                          ),
+                        ]
                       : null,
                 ),
                 child: Text(
                   labelFor(options[i]),
                   style: TextStyle(
                     fontSize: 13,
-                    color: options[i] == value ? HomiesColors.accentStrong : HomiesColors.textDim,
-                    fontWeight: options[i] == value ? FontWeight.w600 : FontWeight.w400,
+                    color: options[i] == value
+                        ? HomiesColors.accentStrong
+                        : HomiesColors.textDim,
+                    fontWeight:
+                        options[i] == value ? FontWeight.w600 : FontWeight.w400,
                   ),
                 ),
               ),
             ),
-            if (i < options.length - 1) Container(width: 1, height: 28, color: HomiesColors.border),
+            if (i < options.length - 1)
+              Container(width: 1, height: 28, color: HomiesColors.border),
           ],
         ],
       ),
@@ -272,7 +497,14 @@ class FieldLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 5),
-        child: Text(text, style: const TextStyle(color: HomiesColors.textDim, fontSize: 13, fontWeight: FontWeight.w500)),
+        child: Text(
+          text,
+          style: const TextStyle(
+            color: HomiesColors.textDim,
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
       );
 }
 
@@ -282,7 +514,14 @@ class Hint extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 6),
-        child: Text(text, style: const TextStyle(color: HomiesColors.textFaint, fontSize: 12, height: 1.45)),
+        child: Text(
+          text,
+          style: const TextStyle(
+            color: HomiesColors.textFaint,
+            fontSize: 12,
+            height: 1.45,
+          ),
+        ),
       );
 }
 
@@ -297,7 +536,7 @@ class PageHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20, top: 2),
+      padding: const EdgeInsets.only(bottom: 14, top: 2),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -320,16 +559,17 @@ class PageHead extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 5),
                     child: Text(
                       subtitle!,
-                      style: const TextStyle(color: HomiesColors.textDim, fontSize: 13, height: 1.45),
+                      style: const TextStyle(
+                        color: HomiesColors.textDim,
+                        fontSize: 13,
+                        height: 1.45,
+                      ),
                     ),
                   ),
               ],
             ),
           ),
-          if (action != null) ...[
-            const SizedBox(width: 12),
-            action!,
-          ],
+          if (action != null) ...[const SizedBox(width: 12), action!],
         ],
       ),
     );
@@ -343,7 +583,13 @@ class StatTile extends StatelessWidget {
   final String value;
   final String? sub;
   final double valueFontSize;
-  const StatTile({super.key, required this.label, required this.value, this.sub, this.valueFontSize = 22});
+  const StatTile({
+    super.key,
+    required this.label,
+    required this.value,
+    this.sub,
+    this.valueFontSize = 22,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -353,8 +599,16 @@ class StatTile extends StatelessWidget {
         color: HomiesColors.surface,
         borderRadius: BorderRadius.circular(14),
         boxShadow: const [
-          BoxShadow(color: Color(0x0C000000), blurRadius: 10, offset: Offset(0, 3)),
-          BoxShadow(color: Color(0x06000000), blurRadius: 2,  offset: Offset(0, 1)),
+          BoxShadow(
+            color: Color(0x0C000000),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+          BoxShadow(
+            color: Color(0x06000000),
+            blurRadius: 2,
+            offset: Offset(0, 1),
+          ),
         ],
       ),
       child: Column(
@@ -370,11 +624,26 @@ class StatTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 7),
-          Text(value, style: TextStyle(fontSize: valueFontSize, fontWeight: FontWeight.w700, color: HomiesColors.text, letterSpacing: -0.4)),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: valueFontSize,
+              fontWeight: FontWeight.w700,
+              color: HomiesColors.text,
+              letterSpacing: -0.4,
+            ),
+          ),
           if (sub != null)
             Padding(
               padding: const EdgeInsets.only(top: 3),
-              child: Text(sub!, style: const TextStyle(fontSize: 12, color: HomiesColors.textDim, height: 1.35)),
+              child: Text(
+                sub!,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: HomiesColors.textDim,
+                  height: 1.35,
+                ),
+              ),
             ),
         ],
       ),
@@ -388,14 +657,27 @@ class StatRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, c) {
-      final cols = c.maxWidth < 360 ? 1 : c.maxWidth < 540 ? 2 : tiles.length.clamp(2, 4);
-      return Wrap(
-        spacing: 10,
-        runSpacing: 10,
-        children: tiles.map((t) => SizedBox(width: (c.maxWidth - (cols - 1) * 10) / cols, child: t)).toList(),
-      );
-    });
+    return LayoutBuilder(
+      builder: (context, c) {
+        final cols = c.maxWidth < 360
+            ? 1
+            : c.maxWidth < 540
+                ? 2
+                : tiles.length.clamp(2, 4);
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: tiles
+              .map(
+                (t) => SizedBox(
+                  width: (c.maxWidth - (cols - 1) * 8) / cols,
+                  child: t,
+                ),
+              )
+              .toList(),
+        );
+      },
+    );
   }
 }
 
@@ -417,11 +699,27 @@ class EmptyState extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: HomiesColors.textDim)),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 15,
+                color: HomiesColors.textDim,
+              ),
+            ),
             if (body != null)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text(body!, textAlign: TextAlign.center, style: const TextStyle(color: HomiesColors.textFaint, fontSize: 13, height: 1.45)),
+                child: Text(
+                  body!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: HomiesColors.textFaint,
+                    fontSize: 13,
+                    height: 1.45,
+                  ),
+                ),
               ),
           ],
         ),
@@ -439,14 +737,25 @@ class InfoBanner extends StatelessWidget {
   Widget build(BuildContext context) => HomiesCard(
         color: HomiesColors.accentSoft,
         borderColor: HomiesColors.accentBorder,
-        child: Row(children: [
-          if (icon != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: Icon(icon, color: HomiesColors.accent, size: 20),
+        child: Row(
+          children: [
+            if (icon != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: Icon(icon, color: HomiesColors.accent, size: 20),
+              ),
+            Expanded(
+              child: Text(
+                text,
+                style: const TextStyle(
+                  fontSize: 13,
+                  height: 1.45,
+                  color: HomiesColors.accentStrong,
+                ),
+              ),
             ),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 13, height: 1.45, color: HomiesColors.accentStrong))),
-        ]),
+          ],
+        ),
       );
 }
 
@@ -461,33 +770,63 @@ class AttachmentTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isImage = (value.type ?? '').startsWith('image/');
     final provider = isImage ? attachmentImageProvider(value) : null;
-    final sizeKb = value.size != null ? '${(value.size! / 1024).toStringAsFixed(0)} KB' : '';
+    final sizeKb = value.size != null
+        ? '${(value.size! / 1024).toStringAsFixed(0)} KB'
+        : '';
     final size = compact ? 40.0 : 56.0;
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: Row(children: [
-        if (provider != null)
-          GestureDetector(
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(
-              fullscreenDialog: true,
-              builder: (_) => FullscreenImageViewer(attachment: value),
-            )),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: Image(image: provider, width: size, height: size, fit: BoxFit.cover),
+      child: Row(
+        children: [
+          if (provider != null)
+            GestureDetector(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  fullscreenDialog: true,
+                  builder: (_) => FullscreenImageViewer(attachment: value),
+                ),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image(
+                  image: provider,
+                  width: size,
+                  height: size,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            )
+          else
+            const HomiesChip(
+              'attached',
+              tone: ChipTone.ok,
+              icon: Icons.attach_file_rounded,
             ),
-          )
-        else
-          const HomiesChip('📎 attached', tone: ChipTone.ok),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(value.fileName ?? 'file', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
-            if (sizeKb.isNotEmpty)
-              Text(sizeKb, style: const TextStyle(fontSize: 11, color: HomiesColors.textFaint)),
-          ]),
-        ),
-      ]),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  value.fileName ?? 'file',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                if (sizeKb.isNotEmpty)
+                  Text(
+                    sizeKb,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: HomiesColors.textFaint,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -24,7 +24,6 @@ import 'screens/leaving.dart';
 import 'screens/legal.dart';
 import 'screens/listings.dart';
 import 'screens/login.dart';
-import 'screens/marketplace.dart';
 import 'screens/messages.dart';
 import 'screens/calendar.dart';
 import 'screens/my_spending.dart';
@@ -135,7 +134,7 @@ GoRouter buildRouter(HomiesState state) {
       // get their own seller-focused pages instead of the room marketplace.
       if (!user.member) {
         final allowed = user.role == 'business'
-            ? const {'/app/essentials', '/app/marketplace', '/app/business'}
+            ? const {'/app/essentials', '/app/business'}
             : const {'/app/listings'};
         if (!allowed.contains(loc)) {
           return user.role == 'business' ? '/app/essentials' : '/app/listings';
@@ -183,8 +182,8 @@ GoRouter buildRouter(HomiesState state) {
           // for the whole transition window both the outgoing and incoming
           // screen are simultaneously partially visible/animating in the same
           // body area -- what reads as "the previous screen lingers before the
-          // next one appears" when tapping between tabs (e.g. Essentials <->
-          // Marketplace). `NoTransitionPage` makes the swap instant (matching
+          // next one appears" when tapping between tabs (e.g. Home <->
+          // Essentials). `NoTransitionPage` makes the swap instant (matching
           // how a tab bar is expected to behave) and removes that window
           // entirely. Drill-down navigation from within a screen (e.g. opening
           // a listing's detail page) is unaffected -- those go through plain
@@ -211,13 +210,13 @@ GoRouter buildRouter(HomiesState state) {
           GoRoute(path: '/app/my-spending', pageBuilder: (_, _) => const NoTransitionPage(child: MySpendingScreen())),
           GoRoute(path: '/app/shopping', pageBuilder: (_, s) => const NoTransitionPage(child: ShoppingListScreen())),
           GoRoute(path: '/app/notifications', pageBuilder: (_, s) => const NoTransitionPage(child: NotificationsScreen())),
+          GoRoute(path: '/app/settings', pageBuilder: (_, _) => const NoTransitionPage(child: SettingsScreen())),
           GoRoute(path: '/app/calendar', pageBuilder: (_, s) => const NoTransitionPage(child: CalendarScreen())),
           GoRoute(path: '/app/maintenance', pageBuilder: (_, _) => const NoTransitionPage(child: MaintenanceContactsScreen())),
           GoRoute(path: '/app/welcome-guide', pageBuilder: (_, _) => const NoTransitionPage(child: WelcomeGuideScreen())),
           GoRoute(path: '/app/leaving', pageBuilder: (_, _) => const NoTransitionPage(child: LeavingScreen())),
           GoRoute(path: '/app/terms', pageBuilder: (_, _) => const NoTransitionPage(child: TermsScreen())),
           GoRoute(path: '/app/essentials', pageBuilder: (_, _) => const NoTransitionPage(child: EssentialsScreen())),
-          GoRoute(path: '/app/marketplace', pageBuilder: (_, _) => const NoTransitionPage(child: GoodsMarketplaceScreen())),
           GoRoute(path: '/app/business', pageBuilder: (_, _) => const NoTransitionPage(child: BusinessDashboardScreen())),
         ],
       ),

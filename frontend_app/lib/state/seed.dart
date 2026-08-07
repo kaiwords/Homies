@@ -187,9 +187,9 @@ class SeedData {
           advanceRentPaid: false,
           pending: true,
         ),
-        // Standalone seller account — no house features, just Essentials /
-        // Marketplace listings + analytics. Demonstrates the business signup
-        // path without needing to sign up for real.
+        // Standalone business account — no house features, just Essentials
+        // listings + analytics. Demonstrates the business signup path
+        // without needing to sign up for real.
         User(
           id: 'u6',
           name: 'Sam Nguyen',
@@ -253,70 +253,6 @@ class SeedData {
         ),
       ];
 
-  static List<GoodsListing> goodsListings() => [
-        GoodsListing(
-          id: 'gd-demo1',
-          postedBy: 'u6',
-          title: 'Commercial-grade vacuum cleaner',
-          description: 'Barely used, upgrading our equipment — great for a share house.',
-          price: 120,
-          category: 'appliances',
-          condition: 'like_new',
-          postedAt: '2026-06-05T09:00:00.000',
-          viewedBy: ['u3'],
-        ),
-        GoodsListing(
-          id: 'gd-demo2',
-          postedBy: 'u1',
-          title: 'IKEA desk + chair',
-          description: 'White IDÅSEN desk (120x70) and matching office chair, moving to a smaller room so no space for it anymore. Great condition.',
-          price: 90,
-          category: 'furniture',
-          condition: 'good',
-          location: 'Marrickville',
-          postedAt: '2026-06-09T12:00:00.000',
-          viewedBy: ['u4', 'u5'],
-        ),
-        GoodsListing(
-          id: 'gd-demo3',
-          postedBy: 'u4',
-          title: 'PS5 console + 2 controllers',
-          description: 'Disc edition, comes with 2 DualSense controllers and 3 games (FIFA 24, Spider-Man 2, Gran Turismo 7). Selling to fund next semester\'s textbooks.',
-          price: 480,
-          category: 'electronics',
-          condition: 'like_new',
-          location: 'Marrickville',
-          postedAt: '2026-06-11T19:45:00.000',
-          viewedBy: ['u2', 'u3'],
-        ),
-        GoodsListing(
-          id: 'gd-demo4',
-          postedBy: 'u3',
-          title: 'Nursing textbooks bundle (1st-2nd year)',
-          description: '6 core textbooks, some highlighting but all pages intact. Happy to bundle or split.',
-          price: 60,
-          category: 'books',
-          condition: 'fair',
-          location: 'Marrickville',
-          postedAt: '2026-06-13T08:15:00.000',
-          viewedBy: ['u5'],
-        ),
-        GoodsListing(
-          id: 'gd-demo5',
-          postedBy: 'u2',
-          title: 'Road bike — 56cm frame',
-          description: 'Giant Contend AR3, serviced 2 months ago, new tyres. Upgraded to a bigger frame so this one\'s got to go.',
-          price: 350,
-          category: 'sports',
-          condition: 'good',
-          location: 'Marrickville',
-          status: 'sold',
-          postedAt: '2026-05-20T07:30:00.000',
-          soldAt: '2026-05-20T18:30:00.000',
-          viewedBy: ['u1', 'u3', 'u4'],
-        ),
-      ];
-
   // A couple of demo Essentials bookings, so essential_bookings.dart and the
   // business dashboard's "your consumers" list aren't empty.
   static List<EssentialBooking> essentialBookings() => [
@@ -347,9 +283,9 @@ class SeedData {
         ),
       ];
 
-  // A few demo ratings on Marketplace/Essentials posts, both directions, so
-  // the review sections on goods_detail.dart/essential_detail.dart and the
-  // business dashboard show real stars instead of "No reviews yet."
+  // A few demo ratings on Essentials posts, both directions, so the review
+  // sections on essential_detail.dart and the business dashboard show real
+  // stars instead of "No reviews yet."
   static List<ListingReview> listingReviews() => [
         ListingReview(
           id: 'lr-demo1',
@@ -372,28 +308,6 @@ class SeedData {
           rating: 5,
           body: 'Great client — responsive and the house was easy to work in.',
           date: '2026-06-21',
-        ),
-        ListingReview(
-          id: 'lr-demo3',
-          listingId: 'gd-demo2',
-          targetUserId: 'u1',
-          targetUserName: 'Maya Chen',
-          fromUserId: 'u4',
-          fromUserName: 'Tom Becker',
-          rating: 4,
-          body: 'Desk was exactly as described, smooth pickup.',
-          date: '2026-06-10',
-        ),
-        ListingReview(
-          id: 'lr-demo4',
-          listingId: 'gd-demo5',
-          targetUserId: 'u2',
-          targetUserName: 'Daniel Okafor',
-          fromUserId: 'u1',
-          fromUserName: 'Maya Chen',
-          rating: 5,
-          body: 'Bike was in great nick, Daniel was super easy to deal with.',
-          date: '2026-05-22',
         ),
       ];
 

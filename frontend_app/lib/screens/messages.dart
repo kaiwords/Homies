@@ -71,7 +71,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
       }
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollCtrl.hasClients) _scrollCtrl.jumpTo(_scrollCtrl.position.maxScrollExtent);
+      if (_scrollCtrl.hasClients)
+        _scrollCtrl.jumpTo(_scrollCtrl.position.maxScrollExtent);
     });
   }
 
@@ -79,25 +80,31 @@ class _MessagesScreenState extends State<MessagesScreen> {
     final text = _draftCtrl.text.trim();
     if (text.isEmpty) return;
     final cu = state.currentUser!;
-    _appendMessage(state, Message(
-      id: 'm-${Random().nextInt(0xFFFF).toRadixString(36)}',
-      from: cu.id,
-      text: text,
-      at: DateTime.now().toIso8601String(),
-    ));
+    _appendMessage(
+      state,
+      Message(
+        id: 'm-${Random().nextInt(0xFFFF).toRadixString(36)}',
+        from: cu.id,
+        text: text,
+        at: DateTime.now().toIso8601String(),
+      ),
+    );
     _draftCtrl.clear();
   }
 
   void _sendMedia(HomiesState state, String type, Attachment media) {
     final cu = state.currentUser!;
-    _appendMessage(state, Message(
-      id: 'm-${Random().nextInt(0xFFFF).toRadixString(36)}',
-      from: cu.id,
-      text: '',
-      at: DateTime.now().toIso8601String(),
-      type: type,
-      media: media,
-    ));
+    _appendMessage(
+      state,
+      Message(
+        id: 'm-${Random().nextInt(0xFFFF).toRadixString(36)}',
+        from: cu.id,
+        text: '',
+        at: DateTime.now().toIso8601String(),
+        type: type,
+        media: media,
+      ),
+    );
   }
 
   void _toast(String msg) {
@@ -111,18 +118,43 @@ class _MessagesScreenState extends State<MessagesScreen> {
     final choice = await showModalBottomSheet<String>(
       context: context,
       builder: (_) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
-            child: Align(alignment: Alignment.centerLeft, child: Text('Share', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16))),
-          ),
-          _attachTile(Icons.photo_camera_outlined, 'Take photo', 'camera-photo'),
-          _attachTile(Icons.photo_library_outlined, 'Photo from gallery', 'gallery-photo'),
-          _attachTile(Icons.videocam_outlined, 'Record video', 'camera-video'),
-          _attachTile(Icons.video_library_outlined, 'Video from gallery', 'gallery-video'),
-          _attachTile(Icons.poll_outlined, 'Create a poll', 'poll'),
-          const SizedBox(height: 8),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Share',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+                ),
+              ),
+            ),
+            _attachTile(
+              Icons.photo_camera_outlined,
+              'Take photo',
+              'camera-photo',
+            ),
+            _attachTile(
+              Icons.photo_library_outlined,
+              'Photo from gallery',
+              'gallery-photo',
+            ),
+            _attachTile(
+              Icons.videocam_outlined,
+              'Record video',
+              'camera-video',
+            ),
+            _attachTile(
+              Icons.video_library_outlined,
+              'Video from gallery',
+              'gallery-video',
+            ),
+            _attachTile(Icons.poll_outlined, 'Create a poll', 'poll'),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     );
     if (choice == null || !mounted) return;
@@ -146,12 +178,15 @@ class _MessagesScreenState extends State<MessagesScreen> {
   }
 
   Widget _attachTile(IconData icon, String label, String value) => ListTile(
-        leading: Icon(icon, color: HomiesColors.accent),
-        title: Text(label),
-        onTap: () => Navigator.pop(context, value),
-      );
+    leading: Icon(icon, color: HomiesColors.accent),
+    title: Text(label),
+    onTap: () => Navigator.pop(context, value),
+  );
 
-  Future<void> _attachImage(HomiesState state, {required bool fromCamera}) async {
+  Future<void> _attachImage(
+    HomiesState state, {
+    required bool fromCamera,
+  }) async {
     final res = await pickImageAttachment(fromCamera: fromCamera);
     if (res.cancelled) return;
     if (res.error != null) {
@@ -161,7 +196,10 @@ class _MessagesScreenState extends State<MessagesScreen> {
     _sendMedia(state, 'image', res.attachment!);
   }
 
-  Future<void> _attachVideo(HomiesState state, {required bool fromCamera}) async {
+  Future<void> _attachVideo(
+    HomiesState state, {
+    required bool fromCamera,
+  }) async {
     final res = await pickVideoAttachment(fromCamera: fromCamera);
     if (res.cancelled) return;
     if (res.error != null) {
@@ -180,13 +218,16 @@ class _MessagesScreenState extends State<MessagesScreen> {
         return;
       }
       final dir = await getTemporaryDirectory();
-      final path = '${dir.path}/voice-${DateTime.now().millisecondsSinceEpoch}.m4a';
+      final path =
+          '${dir.path}/voice-${DateTime.now().millisecondsSinceEpoch}.m4a';
       await _recorder.start(const RecordConfig(), path: path);
       _recordStartedAt = DateTime.now();
       _recordElapsed = Duration.zero;
       _recordTimer = Timer.periodic(const Duration(milliseconds: 200), (_) {
         if (!mounted || _recordStartedAt == null) return;
-        setState(() => _recordElapsed = DateTime.now().difference(_recordStartedAt!));
+        setState(
+          () => _recordElapsed = DateTime.now().difference(_recordStartedAt!),
+        );
       });
       setState(() => _recording = true);
     } catch (_) {
@@ -198,7 +239,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
     _recordTimer?.cancel();
     try {
       await _recorder.stop();
-    } catch (_) {/* ignore */}
+    } catch (_) {
+      /* ignore */
+    }
     if (mounted) setState(() => _recording = false);
   }
 
@@ -238,27 +281,36 @@ class _MessagesScreenState extends State<MessagesScreen> {
       context: context,
       isScrollControlled: true,
       builder: (_) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
         child: const _NewPollModal(),
       ),
     );
     if (result == null) return;
-    _appendMessage(state, Message(
-      id: 'm-${Random().nextInt(0xFFFF).toRadixString(36)}',
-      from: cu.id,
-      text: '',
-      at: DateTime.now().toIso8601String(),
-      type: 'poll',
-      poll: MessagePoll(
-        question: result.question,
-        multi: result.multi,
-        options: [
-          for (final t in result.options)
-            PollOption(id: 'o-${Random().nextInt(0xFFFF).toRadixString(36)}', text: t, addedBy: cu.id),
-        ],
-        votes: {},
+    _appendMessage(
+      state,
+      Message(
+        id: 'm-${Random().nextInt(0xFFFF).toRadixString(36)}',
+        from: cu.id,
+        text: '',
+        at: DateTime.now().toIso8601String(),
+        type: 'poll',
+        poll: MessagePoll(
+          question: result.question,
+          multi: result.multi,
+          options: [
+            for (final t in result.options)
+              PollOption(
+                id: 'o-${Random().nextInt(0xFFFF).toRadixString(36)}',
+                text: t,
+                addedBy: cu.id,
+              ),
+          ],
+          votes: {},
+        ),
       ),
-    ));
+    );
   }
 
   void _togglePollVote(HomiesState state, Message msg, String optionId) {
@@ -296,11 +348,13 @@ class _MessagesScreenState extends State<MessagesScreen> {
     final poll = msg.poll;
     if (poll == null || poll.closed) return;
     state.mutate(() {
-      poll.options.add(PollOption(
-        id: 'o-${Random().nextInt(0xFFFF).toRadixString(36)}',
-        text: trimmed,
-        addedBy: cu.id,
-      ));
+      poll.options.add(
+        PollOption(
+          id: 'o-${Random().nextInt(0xFFFF).toRadixString(36)}',
+          text: trimmed,
+          addedBy: cu.id,
+        ),
+      );
     });
   }
 
@@ -319,52 +373,99 @@ class _MessagesScreenState extends State<MessagesScreen> {
     final isGroup = _activeId == 'group';
 
     return SafeArea(
-      child: LayoutBuilder(builder: (context, c) {
-        final wide = c.maxWidth >= 700;
-        return wide
-            ? Row(children: [
-                SizedBox(width: 240, child: _convList(state, others)),
-                const VerticalDivider(width: 1),
-                Expanded(child: _chatColumn(state, messages, isGroup, cu, others)),
-              ])
-            : Column(children: [
-                SizedBox(
-                  height: 86,
-                  child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.all(8), children: [
-                    _convPill(name: 'House', active: isGroup, onTap: () => setState(() => _activeId = 'group')),
-                    for (final u in others)
-                      _convPill(name: u.name.split(' ').first, active: _activeId == u.id, onTap: () => setState(() => _activeId = u.id), avatar: u),
-                  ]),
-                ),
-                const Divider(height: 1),
-                Expanded(child: _chatColumn(state, messages, isGroup, cu, others)),
-              ]);
-      }),
+      child: FadeSlideIn(
+        child: LayoutBuilder(
+          builder: (context, c) {
+            final wide = c.maxWidth >= 700;
+            return wide
+                ? Row(
+                    children: [
+                      SizedBox(width: 240, child: _convList(state, others)),
+                      const VerticalDivider(width: 1),
+                      Expanded(
+                        child: _chatColumn(
+                          state,
+                          messages,
+                          isGroup,
+                          cu,
+                          others,
+                        ),
+                      ),
+                    ],
+                  )
+                : Column(
+                    children: [
+                      SizedBox(
+                        height: 86,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.all(8),
+                          children: [
+                            _convPill(
+                              name: 'House',
+                              active: isGroup,
+                              onTap: () => setState(() => _activeId = 'group'),
+                            ),
+                            for (final u in others)
+                              _convPill(
+                                name: u.name.split(' ').first,
+                                active: _activeId == u.id,
+                                onTap: () => setState(() => _activeId = u.id),
+                                avatar: u,
+                              ),
+                          ],
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      Expanded(
+                        child: _chatColumn(
+                          state,
+                          messages,
+                          isGroup,
+                          cu,
+                          others,
+                        ),
+                      ),
+                    ],
+                  );
+          },
+        ),
+      ),
     );
   }
 
   Widget _convList(HomiesState state, List<User> others) {
-    return ListView(children: [
-      ListTile(
-        title: const Text('House group', style: TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text('${state.activeHousemates.length} members'),
-        selected: _activeId == 'group',
-        selectedTileColor: HomiesColors.accentSoft,
-        onTap: () => setState(() => _activeId = 'group'),
-      ),
-      for (final u in others)
+    return ListView(
+      children: [
         ListTile(
-          leading: Avatar(user: u),
-          title: Text(u.name),
-          subtitle: Text(u.role),
-          selected: _activeId == u.id,
+          title: const Text(
+            'House group',
+            style: TextStyle(fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text('${state.activeHousemates.length} members'),
+          selected: _activeId == 'group',
           selectedTileColor: HomiesColors.accentSoft,
-          onTap: () => setState(() => _activeId = u.id),
+          onTap: () => setState(() => _activeId = 'group'),
         ),
-    ]);
+        for (final u in others)
+          ListTile(
+            leading: Avatar(user: u),
+            title: Text(u.name),
+            subtitle: Text(u.role),
+            selected: _activeId == u.id,
+            selectedTileColor: HomiesColors.accentSoft,
+            onTap: () => setState(() => _activeId = u.id),
+          ),
+      ],
+    );
   }
 
-  Widget _convPill({required String name, required bool active, required VoidCallback onTap, User? avatar}) {
+  Widget _convPill({
+    required String name,
+    required bool active,
+    required VoidCallback onTap,
+    User? avatar,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: InkWell(
@@ -374,15 +475,31 @@ class _MessagesScreenState extends State<MessagesScreen> {
           width: 70,
           decoration: BoxDecoration(
             color: active ? HomiesColors.accentSoft : HomiesColors.surface,
-            border: Border.all(color: active ? HomiesColors.accent : HomiesColors.border),
+            border: Border.all(
+              color: active ? HomiesColors.accent : HomiesColors.border,
+            ),
             borderRadius: BorderRadius.circular(12),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            avatar != null ? Avatar(user: avatar, size: 30) : const Icon(Icons.group, size: 30, color: HomiesColors.accent),
-            const SizedBox(height: 4),
-            Text(name, style: const TextStyle(fontSize: 11), overflow: TextOverflow.ellipsis, maxLines: 1),
-          ]),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              avatar != null
+                  ? Avatar(user: avatar, size: 30)
+                  : const Icon(
+                      Icons.group,
+                      size: 30,
+                      color: HomiesColors.accent,
+                    ),
+              const SizedBox(height: 4),
+              Text(
+                name,
+                style: const TextStyle(fontSize: 11),
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -395,153 +512,269 @@ class _MessagesScreenState extends State<MessagesScreen> {
     final sMin = int.parse(sp[0]) * 60 + int.parse(sp[1]);
     final eMin = int.parse(ep[0]) * 60 + int.parse(ep[1]);
     final nMin = now.hour * 60 + now.minute;
-    return sMin > eMin ? (nMin >= sMin || nMin < eMin) : (nMin >= sMin && nMin < eMin);
+    return sMin > eMin
+        ? (nMin >= sMin || nMin < eMin)
+        : (nMin >= sMin && nMin < eMin);
   }
 
   void _togglePin(HomiesState state, Message m) {
     state.mutate(() => m.pinned = !m.pinned);
   }
 
-  Widget _chatColumn(HomiesState state, List<Message> messages, bool isGroup, User cu, List<User> others) {
-    final activeUser = isGroup ? null : others.firstWhere((u) => u.id == _activeId, orElse: () => cu);
+  Widget _chatColumn(
+    HomiesState state,
+    List<Message> messages,
+    bool isGroup,
+    User cu,
+    List<User> others,
+  ) {
+    final activeUser = isGroup
+        ? null
+        : others.firstWhere((u) => u.id == _activeId, orElse: () => cu);
     final isLeaseholder = cu.role == 'leaseholder';
     final terms = state.houseTerms;
-    final quietActive = isGroup && _isQuietHours(terms.quietHoursStart, terms.quietHoursEnd);
-    final pinnedMsgs = isGroup ? messages.where((m) => m.pinned && m.type == 'text').toList() : <Message>[];
+    final quietActive =
+        isGroup && _isQuietHours(terms.quietHoursStart, terms.quietHoursEnd);
+    final pinnedMsgs = isGroup
+        ? messages.where((m) => m.pinned && m.type == 'text').toList()
+        : <Message>[];
 
-    return Column(children: [
-      Container(
-        padding: const EdgeInsets.all(14),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: HomiesColors.border))),
-        child: Row(children: [
-          if (isGroup)
-            Container(
-              width: 38,
-              height: 38,
-              decoration: const BoxDecoration(color: HomiesColors.accentSoft, shape: BoxShape.circle),
-              child: const Icon(Icons.group, color: HomiesColors.accent, size: 20),
-            )
-          else
-            Avatar(user: activeUser),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(isGroup ? 'House group' : activeUser?.name ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
-              Row(children: [
-                Text(isGroup ? '${state.activeHousemates.length} living here' : 'Just the two of you',
-                    style: const TextStyle(color: HomiesColors.textDim, fontSize: 12)),
-                if (isGroup) ...[
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: quietActive ? const Color(0xFFFFF3CD) : HomiesColors.surface2,
-                      border: Border.all(color: quietActive ? const Color(0xFFE0A000) : HomiesColors.border),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.bedtime_outlined, size: 10,
-                          color: quietActive ? const Color(0xFFB07000) : HomiesColors.textFaint),
-                      const SizedBox(width: 3),
-                      Text(
-                        quietActive
-                            ? 'Quiet hours'
-                            : '${terms.quietHoursStart}–${terms.quietHoursEnd}',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: quietActive ? const Color(0xFFB07000) : HomiesColors.textFaint,
-                        ),
-                      ),
-                    ]),
-                  ),
-                ],
-              ]),
-            ]),
-          ),
-        ]),
-      ),
-      if (pinnedMsgs.isNotEmpty)
+    return Column(
+      children: [
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.all(14),
           decoration: const BoxDecoration(
-            color: Color(0xFFF5F0FF),
-            border: Border(bottom: BorderSide(color: Color(0xFFD0B8F0))),
+            border: Border(bottom: BorderSide(color: HomiesColors.border)),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              const Row(children: [
-                Icon(Icons.push_pin_rounded, size: 13, color: Color(0xFF7C4DCC)),
-                SizedBox(width: 4),
-                Text('Pinned', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF7C4DCC))),
-              ]),
-              const SizedBox(height: 4),
-              for (final m in pinnedMsgs)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 2),
-                  child: Row(children: [
-                    Expanded(
-                      child: Text(
-                        m.text,
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF3D2070)),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+              if (isGroup)
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: const BoxDecoration(
+                    color: HomiesColors.accentSoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.group,
+                    color: HomiesColors.accent,
+                    size: 20,
+                  ),
+                )
+              else
+                Avatar(user: activeUser),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isGroup ? 'House group' : activeUser?.name ?? '',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    if (isLeaseholder)
-                      GestureDetector(
-                        onTap: () => _togglePin(state, m),
-                        child: const Padding(
-                          padding: EdgeInsets.only(left: 8),
-                          child: Icon(Icons.close, size: 14, color: Color(0xFF9E6DCC)),
+                    Row(
+                      children: [
+                        Text(
+                          isGroup
+                              ? '${state.activeHousemates.length} living here'
+                              : 'Just the two of you',
+                          style: const TextStyle(
+                            color: HomiesColors.textDim,
+                            fontSize: 12,
+                          ),
                         ),
-                      ),
-                  ]),
+                        if (isGroup) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: quietActive
+                                  ? const Color(0xFFFFF3CD)
+                                  : HomiesColors.surface2,
+                              border: Border.all(
+                                color: quietActive
+                                    ? const Color(0xFFE0A000)
+                                    : HomiesColors.border,
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.bedtime_outlined,
+                                  size: 10,
+                                  color: quietActive
+                                      ? const Color(0xFFB07000)
+                                      : HomiesColors.textFaint,
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  quietActive
+                                      ? 'Quiet hours'
+                                      : '${terms.quietHoursStart}–${terms.quietHoursEnd}',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    color: quietActive
+                                        ? const Color(0xFFB07000)
+                                        : HomiesColors.textFaint,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
                 ),
+              ),
             ],
           ),
         ),
-      Expanded(
-        child: messages.isEmpty
-            ? Center(
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.forum_outlined, size: 40, color: HomiesColors.textFaint),
-                  const SizedBox(height: 8),
-                  const Text('No messages yet — say hi 👋', style: TextStyle(color: HomiesColors.textDim)),
-                ]),
-              )
-            : ListView.builder(
-                controller: _scrollCtrl,
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
-                itemCount: messages.length,
-                itemBuilder: (_, i) {
-                  final m = messages[i];
-                  final prev = i > 0 ? messages[i - 1] : null;
-                  final showDay = prev == null || fmtChatDay(prev.at) != fmtChatDay(m.at);
-                  return Column(children: [
-                    if (showDay) _dayDivider(fmtChatDay(m.at)),
-                    _messageRow(state, m, cu, canPin: isGroup && isLeaseholder && m.type == 'text'),
-                  ]);
-                },
-              ),
-      ),
-      _composer(state),
-    ]);
+        if (pinnedMsgs.isNotEmpty)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: const BoxDecoration(
+              color: Color(0xFFF5F0FF),
+              border: Border(bottom: BorderSide(color: Color(0xFFD0B8F0))),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.push_pin_rounded,
+                      size: 13,
+                      color: Color(0xFF7C4DCC),
+                    ),
+                    SizedBox(width: 4),
+                    Text(
+                      'Pinned',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF7C4DCC),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                for (final m in pinnedMsgs)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            m.text,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF3D2070),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (isLeaseholder)
+                          GestureDetector(
+                            onTap: () => _togglePin(state, m),
+                            child: const Padding(
+                              padding: EdgeInsets.only(left: 8),
+                              child: Icon(
+                                Icons.close,
+                                size: 14,
+                                color: Color(0xFF9E6DCC),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        Expanded(
+          child: messages.isEmpty
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.forum_outlined,
+                        size: 40,
+                        color: HomiesColors.textFaint,
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'No messages yet — say hi',
+                        style: TextStyle(color: HomiesColors.textDim),
+                      ),
+                    ],
+                  ),
+                )
+              : ListView.builder(
+                  controller: _scrollCtrl,
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+                  itemCount: messages.length,
+                  itemBuilder: (_, i) {
+                    final m = messages[i];
+                    final prev = i > 0 ? messages[i - 1] : null;
+                    final showDay =
+                        prev == null || fmtChatDay(prev.at) != fmtChatDay(m.at);
+                    return Column(
+                      children: [
+                        if (showDay) _dayDivider(fmtChatDay(m.at)),
+                        _messageRow(
+                          state,
+                          m,
+                          cu,
+                          canPin: isGroup && isLeaseholder && m.type == 'text',
+                        ),
+                      ],
+                    );
+                  },
+                ),
+        ),
+        _composer(state),
+      ],
+    );
   }
 
   Widget _dayDivider(String label) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Center(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-            decoration: BoxDecoration(color: HomiesColors.surface2, borderRadius: BorderRadius.circular(10), border: Border.all(color: HomiesColors.border)),
-            child: Text(label, style: const TextStyle(fontSize: 11, color: HomiesColors.textDim, fontWeight: FontWeight.w600)),
+    padding: const EdgeInsets.symmetric(vertical: 10),
+    child: Center(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(
+          color: HomiesColors.surface2,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: HomiesColors.border),
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11,
+            color: HomiesColors.textDim,
+            fontWeight: FontWeight.w600,
           ),
         ),
-      );
+      ),
+    ),
+  );
 
-  Widget _messageRow(HomiesState state, Message m, User cu, {bool canPin = false}) {
+  Widget _messageRow(
+    HomiesState state,
+    Message m,
+    User cu, {
+    bool canPin = false,
+  }) {
     final mine = m.from == cu.id;
     final sender = state.findUser(m.from);
     final isMedia = m.type == 'image' || m.type == 'video' || m.type == 'voice';
@@ -570,7 +803,13 @@ class _MessagesScreenState extends State<MessagesScreen> {
       } else if (m.type == 'voice' && media != null) {
         content = ChatVoiceBubble(media: media, mine: mine);
       } else {
-        content = Text(m.text, style: TextStyle(color: mine ? const Color(0xFF1E2A3A) : HomiesColors.text, fontSize: 14));
+        content = Text(
+          m.text,
+          style: TextStyle(
+            color: mine ? const Color(0xFF1E2A3A) : HomiesColors.text,
+            fontSize: 14,
+          ),
+        );
       }
       bubble = Container(
         padding: m.type == 'image' || m.type == 'video'
@@ -593,36 +832,59 @@ class _MessagesScreenState extends State<MessagesScreen> {
           ),
           border: mine ? null : Border.all(color: HomiesColors.border),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          if (!mine && !isMedia)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 2),
-              child: Text(sender?.name.split(' ').first ?? '—',
-                  style: const TextStyle(fontSize: 11, color: HomiesColors.accentStrong, fontWeight: FontWeight.w600)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!mine && !isMedia)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(
+                  sender?.name.split(' ').first ?? '—',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: HomiesColors.accentStrong,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            content,
+            const SizedBox(height: 3),
+            Text(
+              fmtTime(m.at),
+              style: TextStyle(
+                fontSize: 10,
+                color: mine ? const Color(0xFF4A5E78) : HomiesColors.textFaint,
+              ),
             ),
-          content,
-          const SizedBox(height: 3),
-          Text(fmtTime(m.at),
-              style: TextStyle(fontSize: 10, color: mine ? const Color(0xFF4A5E78) : HomiesColors.textFaint)),
-        ]),
+          ],
+        ),
       );
     }
 
     final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
-        mainAxisAlignment: mine ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment: mine
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!mine) Avatar.sm(sender),
           if (!mine) const SizedBox(width: 6),
           ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.of(context).size.width * 0.78,
+            ),
             child: bubble,
           ),
           if (m.pinned) ...[
             const SizedBox(width: 4),
-            const Icon(Icons.push_pin_rounded, size: 12, color: Color(0xFF9E6DCC)),
+            const Icon(
+              Icons.push_pin_rounded,
+              size: 12,
+              color: Color(0xFF9E6DCC),
+            ),
           ],
         ],
       ),
@@ -633,19 +895,22 @@ class _MessagesScreenState extends State<MessagesScreen> {
       onLongPress: () => showModalBottomSheet(
         context: context,
         builder: (_) => SafeArea(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            ListTile(
-              leading: Icon(
-                m.pinned ? Icons.push_pin_outlined : Icons.push_pin_rounded,
-                color: const Color(0xFF7C4DCC),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: Icon(
+                  m.pinned ? Icons.push_pin_outlined : Icons.push_pin_rounded,
+                  color: const Color(0xFF7C4DCC),
+                ),
+                title: Text(m.pinned ? 'Unpin message' : 'Pin message'),
+                onTap: () {
+                  _togglePin(state, m);
+                  Navigator.pop(context);
+                },
               ),
-              title: Text(m.pinned ? 'Unpin message' : 'Pin message'),
-              onTap: () {
-                _togglePin(state, m);
-                Navigator.pop(context);
-              },
-            ),
-          ]),
+            ],
+          ),
         ),
       ),
       child: row,
@@ -657,74 +922,118 @@ class _MessagesScreenState extends State<MessagesScreen> {
     final hasText = _draftCtrl.text.trim().isNotEmpty;
     return Container(
       padding: const EdgeInsets.fromLTRB(6, 8, 8, 8),
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: HomiesColors.border))),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: HomiesColors.border)),
+      ),
       child: SafeArea(
         top: false,
-        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          IconButton(
-            tooltip: 'Share photo, video or poll',
-            icon: const Icon(Icons.add_circle_outline, color: HomiesColors.accent),
-            onPressed: _busy ? null : () => _openAttachSheet(state),
-          ),
-          Expanded(
-            child: TextField(
-              controller: _draftCtrl,
-              minLines: 1,
-              maxLines: 5,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                hintText: 'Message…',
-                isDense: true,
-                filled: true,
-                fillColor: HomiesColors.surface2,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: const BorderSide(color: HomiesColors.border)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: const BorderSide(color: HomiesColors.accent, width: 1.5)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            IconButton(
+              tooltip: 'Share photo, video or poll',
+              icon: const Icon(
+                Icons.add_circle_outline,
+                color: HomiesColors.accent,
               ),
-              onSubmitted: (_) => _send(state),
+              onPressed: _busy ? null : () => _openAttachSheet(state),
             ),
-          ),
-          const SizedBox(width: 6),
-          hasText
-              ? _circleButton(Icons.send_rounded, () => _send(state))
-              : _circleButton(Icons.mic, _busy ? null : _startRecording),
-        ]),
+            Expanded(
+              child: TextField(
+                controller: _draftCtrl,
+                minLines: 1,
+                maxLines: 5,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  hintText: 'Message…',
+                  isDense: true,
+                  filled: true,
+                  fillColor: HomiesColors.surface2,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(22),
+                    borderSide: BorderSide.none,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(22),
+                    borderSide: const BorderSide(color: HomiesColors.border),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(22),
+                    borderSide: const BorderSide(
+                      color: HomiesColors.accent,
+                      width: 1.5,
+                    ),
+                  ),
+                ),
+                onSubmitted: (_) => _send(state),
+              ),
+            ),
+            const SizedBox(width: 6),
+            hasText
+                ? _circleButton(Icons.send_rounded, () => _send(state))
+                : _circleButton(Icons.mic, _busy ? null : _startRecording),
+          ],
+        ),
       ),
     );
   }
 
   Widget _circleButton(IconData icon, VoidCallback? onTap) => Material(
-        color: onTap == null ? HomiesColors.textFaint : HomiesColors.accent,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: Padding(padding: const EdgeInsets.all(10), child: Icon(icon, color: Colors.white, size: 22)),
-        ),
-      );
+    color: onTap == null ? HomiesColors.textFaint : HomiesColors.accent,
+    shape: const CircleBorder(),
+    child: InkWell(
+      customBorder: const CircleBorder(),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Icon(icon, color: Colors.white, size: 22),
+      ),
+    ),
+  );
 
   Widget _recordingBar(HomiesState state) {
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: HomiesColors.border))),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: HomiesColors.border)),
+      ),
       child: SafeArea(
         top: false,
-        child: Row(children: [
-          IconButton(
-            tooltip: 'Cancel',
-            icon: const Icon(Icons.delete_outline, color: HomiesColors.danger),
-            onPressed: _cancelRecording,
-          ),
-          const _RecordingDot(),
-          const SizedBox(width: 8),
-          Text(fmtDuration(_recordElapsed.inMilliseconds),
-              style: const TextStyle(fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()])),
-          const Spacer(),
-          const Text('Recording…', style: TextStyle(color: HomiesColors.textDim, fontSize: 13)),
-          const SizedBox(width: 8),
-          _circleButton(Icons.send_rounded, () => _stopAndSendRecording(state)),
-        ]),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: 'Cancel',
+              icon: const Icon(
+                Icons.delete_outline,
+                color: HomiesColors.danger,
+              ),
+              onPressed: _cancelRecording,
+            ),
+            const _RecordingDot(),
+            const SizedBox(width: 8),
+            Text(
+              fmtDuration(_recordElapsed.inMilliseconds),
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+            const Spacer(),
+            const Text(
+              'Recording…',
+              style: TextStyle(color: HomiesColors.textDim, fontSize: 13),
+            ),
+            const SizedBox(width: 8),
+            _circleButton(
+              Icons.send_rounded,
+              () => _stopAndSendRecording(state),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -737,9 +1046,12 @@ class _RecordingDot extends StatefulWidget {
   State<_RecordingDot> createState() => _RecordingDotState();
 }
 
-class _RecordingDotState extends State<_RecordingDot> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 700))..repeat(reverse: true);
+class _RecordingDotState extends State<_RecordingDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  )..repeat(reverse: true);
 
   @override
   void dispose() {
@@ -751,7 +1063,14 @@ class _RecordingDotState extends State<_RecordingDot> with SingleTickerProviderS
   Widget build(BuildContext context) {
     return FadeTransition(
       opacity: Tween(begin: 0.3, end: 1.0).animate(_c),
-      child: Container(width: 12, height: 12, decoration: const BoxDecoration(color: HomiesColors.danger, shape: BoxShape.circle)),
+      child: Container(
+        width: 12,
+        height: 12,
+        decoration: const BoxDecoration(
+          color: HomiesColors.danger,
+          shape: BoxShape.circle,
+        ),
+      ),
     );
   }
 }
@@ -799,7 +1118,10 @@ class _PollBubbleState extends State<_PollBubble> {
     final poll = widget.message.poll!;
     final mine = widget.mine;
     final isCreator = widget.message.from == widget.currentUserId;
-    final totalVotes = poll.votes.values.fold<int>(0, (sum, v) => sum + v.length);
+    final totalVotes = poll.votes.values.fold<int>(
+      0,
+      (sum, v) => sum + v.length,
+    );
     final fg = mine ? const Color(0xFF1E2A3A) : HomiesColors.text;
     final subFg = mine ? const Color(0xFF4A5E78) : HomiesColors.textDim;
 
@@ -816,73 +1138,125 @@ class _PollBubbleState extends State<_PollBubble> {
         color: mine ? null : HomiesColors.surface2,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        if (!mine && widget.senderName != null)
-          Text(widget.senderName!,
-              style: const TextStyle(fontSize: 11, color: HomiesColors.textDim, fontWeight: FontWeight.w600)),
-        Text('📊 ${poll.question}',
-            style: TextStyle(color: fg, fontSize: 14, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 4),
-        Text(
-          [
-            poll.multi ? 'Multiple choice' : 'Single choice',
-            if (poll.closed) 'closed',
-            if (totalVotes > 0) '$totalVotes vote${totalVotes == 1 ? '' : 's'}',
-          ].join(' · '),
-          style: TextStyle(color: subFg, fontSize: 11),
-        ),
-        const SizedBox(height: 8),
-        for (final opt in poll.options)
-          _PollOptionRow(
-            option: opt,
-            voters: poll.votes[opt.id] ?? const [],
-            totalVotes: totalVotes,
-            voted: (poll.votes[opt.id] ?? const []).contains(widget.currentUserId),
-            mine: mine,
-            disabled: poll.closed,
-            onTap: () => widget.onVote(opt.id),
-          ),
-        if (!poll.closed) ...[
-          const SizedBox(height: 8),
-          Row(children: [
-            Expanded(
-              child: TextField(
-                controller: _newOptionCtrl,
-                style: TextStyle(color: fg, fontSize: 13),
-                decoration: InputDecoration(
-                  hintText: '+ Add option',
-                  hintStyle: TextStyle(color: subFg, fontSize: 13),
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: mine ? const Color(0xFF4A5E78).withValues(alpha: 0.35) : HomiesColors.border),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: mine ? const Color(0xFF4A5E78).withValues(alpha: 0.35) : HomiesColors.border),
-                  ),
-                ),
-                onSubmitted: (_) => _submitOption(),
-                onChanged: (_) => setState(() {}),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!mine && widget.senderName != null)
+            Text(
+              widget.senderName!,
+              style: const TextStyle(
+                fontSize: 11,
+                color: HomiesColors.textDim,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(width: 6),
-            TextButton(
-              onPressed: _newOptionCtrl.text.trim().isEmpty ? null : _submitOption,
-              child: Text('Add', style: TextStyle(color: mine ? const Color(0xFF1E2A3A) : HomiesColors.accent)),
-            ),
-          ]),
-        ],
-        if (isCreator && !poll.closed)
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: widget.onClose,
-              child: Text('Close poll', style: TextStyle(color: subFg, fontSize: 12)),
-            ),
+          Row(
+            children: [
+              Icon(Icons.poll_outlined, size: 15, color: fg),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  poll.question,
+                  style: TextStyle(
+                    color: fg,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
           ),
-      ]),
+          const SizedBox(height: 4),
+          Text(
+            [
+              poll.multi ? 'Multiple choice' : 'Single choice',
+              if (poll.closed) 'closed',
+              if (totalVotes > 0)
+                '$totalVotes vote${totalVotes == 1 ? '' : 's'}',
+            ].join(' · '),
+            style: TextStyle(color: subFg, fontSize: 11),
+          ),
+          const SizedBox(height: 8),
+          for (final opt in poll.options)
+            _PollOptionRow(
+              option: opt,
+              voters: poll.votes[opt.id] ?? const [],
+              totalVotes: totalVotes,
+              voted: (poll.votes[opt.id] ?? const []).contains(
+                widget.currentUserId,
+              ),
+              mine: mine,
+              disabled: poll.closed,
+              onTap: () => widget.onVote(opt.id),
+            ),
+          if (!poll.closed) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _newOptionCtrl,
+                    style: TextStyle(color: fg, fontSize: 13),
+                    decoration: InputDecoration(
+                      hintText: '+ Add option',
+                      hintStyle: TextStyle(color: subFg, fontSize: 13),
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(
+                          color: mine
+                              ? const Color(0xFF4A5E78).withValues(alpha: 0.35)
+                              : HomiesColors.border,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(
+                          color: mine
+                              ? const Color(0xFF4A5E78).withValues(alpha: 0.35)
+                              : HomiesColors.border,
+                        ),
+                      ),
+                    ),
+                    onSubmitted: (_) => _submitOption(),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                TextButton(
+                  onPressed: _newOptionCtrl.text.trim().isEmpty
+                      ? null
+                      : _submitOption,
+                  child: Text(
+                    'Add',
+                    style: TextStyle(
+                      color: mine
+                          ? const Color(0xFF1E2A3A)
+                          : HomiesColors.accent,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (isCreator && !poll.closed)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: widget.onClose,
+                child: Text(
+                  'Close poll',
+                  style: TextStyle(color: subFg, fontSize: 12),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -909,9 +1283,15 @@ class _PollOptionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final pct = totalVotes > 0 ? (voters.length / totalVotes) : 0.0;
     final fg = mine ? const Color(0xFF1E2A3A) : HomiesColors.text;
-    final borderColor = mine ? const Color(0xFF4A5E78).withValues(alpha: 0.35) : HomiesColors.borderStrong;
-    final fillColor = mine ? const Color(0xFF1E2A3A).withValues(alpha: 0.12) : HomiesColors.accentSoft;
-    final bgColor = mine ? const Color(0xFF1E2A3A).withValues(alpha: 0.05) : HomiesColors.surface;
+    final borderColor = mine
+        ? const Color(0xFF4A5E78).withValues(alpha: 0.35)
+        : HomiesColors.borderStrong;
+    final fillColor = mine
+        ? const Color(0xFF1E2A3A).withValues(alpha: 0.12)
+        : HomiesColors.accentSoft;
+    final bgColor = mine
+        ? const Color(0xFF1E2A3A).withValues(alpha: 0.05)
+        : HomiesColors.surface;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Material(
@@ -919,48 +1299,78 @@ class _PollOptionRow extends StatelessWidget {
         child: InkWell(
           onTap: disabled ? null : onTap,
           borderRadius: BorderRadius.circular(10),
-          child: Stack(children: [
-            Container(
-              decoration: BoxDecoration(
-                color: bgColor,
-                border: Border.all(color: borderColor),
-                borderRadius: BorderRadius.circular(10),
+          child: Stack(
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  border: Border.all(color: borderColor),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: LayoutBuilder(
+                  builder: (context, c) {
+                    return Stack(
+                      children: [
+                        Positioned(
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          child: FractionallySizedBox(
+                            heightFactor: 1,
+                            widthFactor: 1,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: SizedBox(
+                                width: c.maxWidth * pct,
+                                child: ColoredBox(color: fillColor),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                          child: Row(
+                            children: [
+                              if (voted) ...[
+                                Icon(
+                                  Icons.check_circle_rounded,
+                                  size: 14,
+                                  color: fg,
+                                ),
+                                const SizedBox(width: 5),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  option.text,
+                                  style: TextStyle(
+                                    color: fg,
+                                    fontSize: 13,
+                                    fontWeight: voted
+                                        ? FontWeight.w600
+                                        : FontWeight.normal,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                '${voters.length} · ${(pct * 100).round()}%',
+                                style: TextStyle(
+                                  color: fg.withValues(alpha: 0.85),
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
-              child: LayoutBuilder(builder: (context, c) {
-                return Stack(children: [
-                  Positioned(
-                    left: 0,
-                    top: 0,
-                    bottom: 0,
-                    child: FractionallySizedBox(
-                      heightFactor: 1,
-                      widthFactor: 1,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: SizedBox(
-                          width: c.maxWidth * pct,
-                          child: ColoredBox(color: fillColor),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    child: Row(children: [
-                      Expanded(
-                        child: Text(
-                          '${voted ? '✓ ' : ''}${option.text}',
-                          style: TextStyle(color: fg, fontSize: 13, fontWeight: voted ? FontWeight.w600 : FontWeight.normal),
-                        ),
-                      ),
-                      Text('${voters.length} · ${(pct * 100).round()}%',
-                          style: TextStyle(color: fg.withValues(alpha: 0.85), fontSize: 11)),
-                    ]),
-                  ),
-                ]);
-              }),
-            ),
-          ]),
+            ],
+          ),
         ),
       ),
     );
@@ -971,7 +1381,11 @@ class _PollDraft {
   final String question;
   final List<String> options;
   final bool multi;
-  const _PollDraft({required this.question, required this.options, required this.multi});
+  const _PollDraft({
+    required this.question,
+    required this.options,
+    required this.multi,
+  });
 }
 
 class _NewPollModal extends StatefulWidget {
@@ -982,7 +1396,10 @@ class _NewPollModal extends StatefulWidget {
 
 class _NewPollModalState extends State<_NewPollModal> {
   final _questionCtrl = TextEditingController();
-  final List<TextEditingController> _optionCtrls = [TextEditingController(), TextEditingController()];
+  final List<TextEditingController> _optionCtrls = [
+    TextEditingController(),
+    TextEditingController(),
+  ];
   bool _multi = false;
 
   @override
@@ -1006,80 +1423,104 @@ class _NewPollModalState extends State<_NewPollModal> {
 
   @override
   Widget build(BuildContext context) {
-    final trimmedOptions = _optionCtrls.map((c) => c.text.trim()).where((s) => s.isNotEmpty).toList();
-    final canCreate = _questionCtrl.text.trim().isNotEmpty && trimmedOptions.length >= 2;
+    final trimmedOptions = _optionCtrls
+        .map((c) => c.text.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+    final canCreate =
+        _questionCtrl.text.trim().isNotEmpty && trimmedOptions.length >= 2;
 
     return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.85,
+          ),
           child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Text('New poll', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 4),
-              const Text('Anyone in this chat can vote and add more options.',
-                  style: TextStyle(color: HomiesColors.textDim, fontSize: 12)),
-              const SizedBox(height: 12),
-              const FieldLabel('Question'),
-              TextField(
-                controller: _questionCtrl,
-                autofocus: true,
-                decoration: const InputDecoration(hintText: 'Pizza or Thai tonight?'),
-                onChanged: (_) => setState(() {}),
-              ),
-              const SizedBox(height: 10),
-              const FieldLabel('Options'),
-              for (var i = 0; i < _optionCtrls.length; i++)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Row(children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _optionCtrls[i],
-                        decoration: InputDecoration(hintText: 'Option ${i + 1}'),
-                        onChanged: (_) => setState(() {}),
-                      ),
-                    ),
-                    if (_optionCtrls.length > 2)
-                      IconButton(icon: const Icon(Icons.close), onPressed: () => _removeOption(i)),
-                  ]),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'New poll',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
                 ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: _addOption,
-                  icon: const Icon(Icons.add, size: 16),
-                  label: const Text('Add option'),
+                const SizedBox(height: 4),
+                const Text(
+                  'Anyone in this chat can vote and add more options.',
+                  style: TextStyle(color: HomiesColors.textDim, fontSize: 12),
                 ),
-              ),
-              const SizedBox(height: 6),
-              SwitchListTile(
-                value: _multi,
-                onChanged: (v) => setState(() => _multi = v),
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Allow multiple votes per person', style: TextStyle(fontSize: 13)),
-              ),
-              const SizedBox(height: 8),
-              Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: canCreate
-                      ? () => Navigator.pop(
-                            context,
-                            _PollDraft(
-                              question: _questionCtrl.text.trim(),
-                              options: trimmedOptions,
-                              multi: _multi,
+                const SizedBox(height: 12),
+                const FieldLabel('Question'),
+                TextField(
+                  controller: _questionCtrl,
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    hintText: 'Pizza or Thai tonight?',
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: 10),
+                const FieldLabel('Options'),
+                for (var i = 0; i < _optionCtrls.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _optionCtrls[i],
+                            decoration: InputDecoration(
+                              hintText: 'Option ${i + 1}',
                             ),
-                          )
-                      : null,
-                  child: const Text('Send poll'),
+                            onChanged: (_) => setState(() {}),
+                          ),
+                        ),
+                        if (_optionCtrls.length > 2)
+                          IconButton(
+                            icon: const Icon(Icons.close),
+                            onPressed: () => _removeOption(i),
+                          ),
+                      ],
+                    ),
+                  ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _addOption,
+                    icon: const Icon(Icons.add, size: 16),
+                    label: const Text('Add option'),
+                  ),
                 ),
-              ]),
-            ]),
+                const SizedBox(height: 6),
+                SwitchListTile(
+                  value: _multi,
+                  onChanged: (v) => setState(() => _multi = v),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text(
+                    'Allow multiple votes per person',
+                    style: TextStyle(fontSize: 13),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                DialogActions(
+                  onCancel: () => Navigator.pop(context),
+                  confirmLabel: 'Send poll',
+                  onConfirm: canCreate
+                      ? () => Navigator.pop(
+                          context,
+                          _PollDraft(
+                            question: _questionCtrl.text.trim(),
+                            options: trimmedOptions,
+                            multi: _multi,
+                          ),
+                        )
+                      : null,
+                ),
+              ],
+            ),
           ),
         ),
       ),

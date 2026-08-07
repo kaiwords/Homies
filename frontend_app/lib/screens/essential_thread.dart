@@ -10,6 +10,7 @@ import '../util/format.dart';
 import '../util/media.dart';
 import '../widgets/avatar.dart';
 import '../widgets/media_viewer.dart';
+import '../widgets/ui_kit.dart';
 import 'post_thread.dart' show threadMessages;
 
 String _pid(String prefix) =>
@@ -108,7 +109,11 @@ class _EssentialThreadScreenState extends State<EssentialThreadScreen> {
       'webp' => 'image/webp',
       _ => 'image/jpeg',
     };
-    final attachment = await uploadPickedBytes(bytes: f.bytes!, fileName: f.name, mime: type);
+    final attachment = await uploadPickedBytes(
+      bytes: f.bytes!,
+      fileName: f.name,
+      mime: type,
+    );
     if (!mounted) return;
     setState(() => _pendingPhoto = attachment);
   }
@@ -164,111 +169,113 @@ class _EssentialThreadScreenState extends State<EssentialThreadScreen> {
         ),
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            _EssentialContextBar(listing: widget.listing),
-            Expanded(
-              child: messages.isEmpty
-                  ? const Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.chat_bubble_outline,
-                            size: 32,
-                            color: HomiesColors.textFaint,
-                          ),
-                          SizedBox(height: 8),
-                          Text(
-                            'No messages yet — say hi 👋',
-                            style: TextStyle(color: HomiesColors.textDim),
-                          ),
-                        ],
-                      ),
-                    )
-                  : ListView.builder(
-                      controller: _scrollCtrl,
-                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                      itemCount: messages.length,
-                      itemBuilder: (_, i) => _MessageRow(
-                        message: messages[i],
-                        currentUser: cu,
-                        sender: state.findUser(messages[i].from),
-                      ),
-                    ),
-            ),
-            Container(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-              decoration: const BoxDecoration(
-                color: HomiesColors.surface,
-                border: Border(top: BorderSide(color: HomiesColors.border)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_pendingPhoto != null)
-                    _PendingPhotoPreview(
-                      attachment: _pendingPhoto!,
-                      onRemove: () => setState(() => _pendingPhoto = null),
-                    ),
-                  Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(
-                          Icons.photo_outlined,
-                          size: 22,
-                          color: HomiesColors.textDim,
+        child: FadeSlideIn(
+          child: Column(
+            children: [
+              _EssentialContextBar(listing: widget.listing),
+              Expanded(
+                child: messages.isEmpty
+                    ? const Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.chat_bubble_outline,
+                              size: 32,
+                              color: HomiesColors.textFaint,
+                            ),
+                            SizedBox(height: 8),
+                            Text(
+                              'No messages yet — say hi',
+                              style: TextStyle(color: HomiesColors.textDim),
+                            ),
+                          ],
                         ),
-                        tooltip: 'Send photo',
-                        visualDensity: VisualDensity.compact,
+                      )
+                    : ListView.builder(
+                        controller: _scrollCtrl,
+                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                        itemCount: messages.length,
+                        itemBuilder: (_, i) => _MessageRow(
+                          message: messages[i],
+                          currentUser: cu,
+                          sender: state.findUser(messages[i].from),
+                        ),
+                      ),
+              ),
+              Container(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                decoration: const BoxDecoration(
+                  color: HomiesColors.surface,
+                  border: Border(top: BorderSide(color: HomiesColors.border)),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_pendingPhoto != null)
+                      _PendingPhotoPreview(
+                        attachment: _pendingPhoto!,
+                        onRemove: () => setState(() => _pendingPhoto = null),
+                      ),
+                    Row(
+                      children: [
+                        IconButton(
+                          icon: const Icon(
+                            Icons.photo_outlined,
+                            size: 22,
+                            color: HomiesColors.textDim,
+                          ),
+                          tooltip: 'Send photo',
+                          visualDensity: VisualDensity.compact,
 
-                        onPressed: _pickPhoto,
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: TextField(
-                          controller: _draftCtrl,
-                          textInputAction: TextInputAction.send,
-                          decoration: InputDecoration(
-                            hintText: 'Type a message…',
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
-                            ),
-                            filled: true,
-                            fillColor: HomiesColors.surface2,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(24),
-                              borderSide: BorderSide.none,
-                            ),
-                          ),
-                          onSubmitted: (_) => _send(state, otherId),
+                          onPressed: _pickPhoto,
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Material(
-                        color: HomiesColors.accent,
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () => _send(state, otherId),
-                          child: const Padding(
-                            padding: EdgeInsets.all(10),
-                            child: Icon(
-                              Icons.send_rounded,
-                              size: 20,
-                              color: Colors.white,
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: TextField(
+                            controller: _draftCtrl,
+                            textInputAction: TextInputAction.send,
+                            decoration: InputDecoration(
+                              hintText: 'Type a message…',
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              filled: true,
+                              fillColor: HomiesColors.surface2,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(24),
+                                borderSide: BorderSide.none,
+                              ),
                             ),
+                            onSubmitted: (_) => _send(state, otherId),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                        const SizedBox(width: 8),
+                        Material(
+                          color: HomiesColors.accent,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => _send(state, otherId),
+                            child: const Padding(
+                              padding: EdgeInsets.all(10),
+                              child: Icon(
+                                Icons.send_rounded,
+                                size: 20,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -499,7 +506,8 @@ class _PhotoMessage extends StatelessWidget {
               : () => Navigator.of(context).push(
                   MaterialPageRoute(
                     fullscreenDialog: true,
-                    builder: (_) => FullscreenImageViewer(attachment: attachment),
+                    builder: (_) =>
+                        FullscreenImageViewer(attachment: attachment),
                   ),
                 ),
           child: ClipRRect(

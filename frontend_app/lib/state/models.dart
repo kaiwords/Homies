@@ -2111,9 +2111,9 @@ class LeaseholderReview {
       );
 }
 
-// A rating left on a Marketplace (GoodsListing) or Essentials (EssentialListing)
-// post, for either direction: a buyer/consumer rating the seller/business, or
-// the seller/business rating a specific buyer/consumer back. Mirrors
+// A rating left on an Essentials (EssentialListing) post, for either
+// direction: a consumer rating the business, or the business rating a
+// specific consumer back. Mirrors
 // [LeaseholderReview]'s shape (1-5 stars + optional body + optional
 // anonymity) — [listingId] scopes it to the post the interaction happened on,
 // [targetUserId] is whoever is being reviewed.
@@ -2663,80 +2663,5 @@ class EssentialBooking {
         createdAt: (j['createdAt'] ?? '') as String,
         updatedAt: (j['updatedAt'] ?? '') as String,
         frequency: j['frequency'] as String?,
-      );
-}
-
-// ─── GoodsListing ─────────────────────────────────────────────────────────────
-
-class GoodsListing {
-  String id;
-  String postedBy;
-  String title;
-  String description;
-  double price;
-  String category; // furniture | electronics | appliances | kitchenware | books | clothing | sports | other
-  String condition; // new | like_new | good | fair | used
-  String? location;
-  List<Attachment> photos; // max 3, enforced in the post-item UI
-  String status; // 'available' | 'sold'
-  String postedAt;
-  // When `status` last flipped to 'sold' — null while available. Lets chat
-  // analytics stop counting conversation activity that happened after the
-  // sale (see inquiriesForListing/ListingAnalyticsScreen).
-  String? soldAt;
-  // Distinct viewer user IDs, deduped so repeat views by the same person
-  // don't inflate the count. Drives the business owner's "views" analytics.
-  List<String> viewedBy;
-
-  GoodsListing({
-    required this.id,
-    required this.postedBy,
-    required this.title,
-    required this.description,
-    required this.price,
-    required this.category,
-    this.condition = 'good',
-    this.location,
-    List<Attachment>? photos,
-    this.status = 'available',
-    required this.postedAt,
-    this.soldAt,
-    List<String>? viewedBy,
-  })  : photos = photos ?? [],
-        viewedBy = viewedBy ?? [];
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'postedBy': postedBy,
-        'title': title,
-        'description': description,
-        'price': price,
-        'category': category,
-        'condition': condition,
-        'location': location,
-        'photos': photos.map((p) => p.toJson()).toList(),
-        'status': status,
-        'postedAt': postedAt,
-        'soldAt': soldAt,
-        'viewedBy': viewedBy,
-      };
-
-  factory GoodsListing.fromJson(Map<String, dynamic> j) => GoodsListing(
-        id: (j['id'] ?? '') as String,
-        postedBy: (j['postedBy'] ?? '') as String,
-        title: (j['title'] ?? '') as String,
-        description: (j['description'] ?? '') as String,
-        price: ((j['price'] ?? 0) as num).toDouble(),
-        category: (j['category'] ?? 'other') as String,
-        condition: (j['condition'] ?? 'good') as String,
-        location: j['location'] as String?,
-        photos: ((j['photos'] as List?) ?? [])
-            .map((e) => Attachment.fromJson(e as Map<String, dynamic>?))
-            .whereType<Attachment>()
-            .toList(),
-        status: (j['status'] ?? 'available') as String,
-        postedAt: (j['postedAt'] ?? '') as String,
-        soldAt: j['soldAt'] as String?,
-        viewedBy: List<String>.from((j['viewedBy'] as List?) ?? []),
       );
 }

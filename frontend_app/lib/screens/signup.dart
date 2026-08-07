@@ -12,7 +12,13 @@ class InviteHandoff {
   final String? phone;
   final String role;
   final String houseId;
-  const InviteHandoff({required this.code, required this.email, this.phone, required this.role, required this.houseId});
+  const InviteHandoff({
+    required this.code,
+    required this.email,
+    this.phone,
+    required this.role,
+    required this.houseId,
+  });
 }
 
 class SignupScreen extends StatefulWidget {
@@ -105,7 +111,11 @@ class _SignupScreenState extends State<SignupScreen> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text("Joined, but couldn't finish linking your account to the house — you may need to ask for a fresh invite. ($e)")),
+            SnackBar(
+              content: Text(
+                "Joined, but couldn't finish linking your account to the house — you may need to ask for a fresh invite. ($e)",
+              ),
+            ),
           );
         }
       }
@@ -121,12 +131,17 @@ class _SignupScreenState extends State<SignupScreen> {
       // Browsers skip house onboarding, but get a quick (skippable) prompt
       // to fill in their profile before landing in the marketplace — it's
       // what leaseholders see when this person later applies for a room.
-      await Navigator.push(context, MaterialPageRoute(builder: (_) => const BrowserProfilePromptScreen()));
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const BrowserProfilePromptScreen()),
+      );
       if (!mounted) return;
       context.go('/app/listings');
       return;
     }
-    context.go(_role == 'leaseholder' ? '/onboarding/leaseholder' : '/onboarding/tenant');
+    context.go(
+      _role == 'leaseholder' ? '/onboarding/leaseholder' : '/onboarding/tenant',
+    );
   }
 
   void _showError(String msg) {
@@ -143,8 +158,10 @@ class _SignupScreenState extends State<SignupScreen> {
             constraints: const BoxConstraints(maxWidth: 460),
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
-              child: HomiesCard(
-                child: _step == 'role' ? _roleView() : _detailsView(state),
+              child: FadeSlideIn(
+                child: HomiesCard(
+                  child: _step == 'role' ? _roleView() : _detailsView(state),
+                ),
               ),
             ),
           ),
@@ -154,149 +171,202 @@ class _SignupScreenState extends State<SignupScreen> {
   }
 
   Widget _roleView() {
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: const [
-        Icon(Icons.circle, size: 12, color: HomiesColors.accent),
-        SizedBox(width: 8),
-        Text('Create account', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
-      ]),
-      const SizedBox(height: 6),
-      const Text("First — what's your role in the property?", style: TextStyle(color: HomiesColors.textDim)),
-      const SizedBox(height: 14),
-      _RoleCard(
-        icon: '🔑',
-        title: 'Leaseholder',
-        body: "I hold the lease (alone or with co-leaseholders). I'll set up the property, invite tenants, and manage bond, bills, and rules.",
-        onTap: () => setState(() {
-          _role = 'leaseholder';
-          _step = 'details';
-        }),
-      ),
-      const SizedBox(height: 10),
-      _RoleCard(
-        icon: '🛋️',
-        title: 'Looking for a room',
-        body: "Browse rooms and message leaseholders. You'll get full house access once a leaseholder invites you in.",
-        onTap: () => setState(() {
-          _role = 'tenant';
-          _step = 'details';
-        }),
-      ),
-      const SizedBox(height: 10),
-      _RoleCard(
-        icon: '🏪',
-        title: 'Business',
-        body: "I run a business and want to post services or items for sale. No house features here — just your listings and analytics.",
-        onTap: () => setState(() {
-          _role = 'business';
-          _step = 'details';
-        }),
-      ),
-      const SizedBox(height: 12),
-      TextButton(onPressed: () => context.push('/login'), child: const Text('Already have an account? Sign in')),
-      TextButton(onPressed: () => context.go('/'), child: const Text('Back')),
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: const [
+            Icon(Icons.circle, size: 12, color: HomiesColors.accent),
+            SizedBox(width: 8),
+            Text(
+              'Create account',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          "First — what's your role in the property?",
+          style: TextStyle(color: HomiesColors.textDim),
+        ),
+        const SizedBox(height: 14),
+        _RoleCard(
+          icon: Icons.key_outlined,
+          title: 'Leaseholder',
+          body:
+              "I hold the lease (alone or with co-leaseholders). I'll set up the property, invite tenants, and manage bond, bills, and rules.",
+          onTap: () => setState(() {
+            _role = 'leaseholder';
+            _step = 'details';
+          }),
+        ),
+        const SizedBox(height: 10),
+        _RoleCard(
+          icon: Icons.chair_outlined,
+          title: 'Looking for a room',
+          body:
+              "Browse rooms and message leaseholders. You'll get full house access once a leaseholder invites you in.",
+          onTap: () => setState(() {
+            _role = 'tenant';
+            _step = 'details';
+          }),
+        ),
+        const SizedBox(height: 10),
+        _RoleCard(
+          icon: Icons.storefront_outlined,
+          title: 'Business',
+          body:
+              "I run a business and want to post services or items for sale. No house features here — just your listings and analytics.",
+          onTap: () => setState(() {
+            _role = 'business';
+            _step = 'details';
+          }),
+        ),
+        const SizedBox(height: 12),
+        TextButton(
+          onPressed: () => context.push('/login'),
+          child: const Text('Already have an account? Sign in'),
+        ),
+        TextButton(onPressed: () => context.go('/'), child: const Text('Back')),
+      ],
+    );
   }
 
   Widget _detailsView(HomiesState state) {
     final invite = widget.invite;
     final isBusiness = _role == 'business';
     final isBrowser = invite == null && _role == 'tenant';
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
           isBusiness
               ? 'Business signup'
               : isBrowser
-                  ? 'Create your account'
-                  : '${_role == 'leaseholder' ? 'Leaseholder' : 'Tenant'} signup',
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
-      const SizedBox(height: 6),
-      Text(
+              ? 'Create your account'
+              : '${_role == 'leaseholder' ? 'Leaseholder' : 'Tenant'} signup',
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 6),
+        Text(
           isBusiness
               ? "Set up your seller account to post services or items for sale — no house features here, just your listings and analytics."
               : isBrowser
-                  ? 'Browse rooms and message leaseholders straight away. A leaseholder can invite you into their house anytime.'
-                  : "Create your account. You'll add property and lease details next.",
-          style: const TextStyle(color: HomiesColors.textDim)),
-      if (invite != null) ...[
-        const SizedBox(height: 10),
-        HomiesCard(
-          color: HomiesColors.surface2,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Joining by invite',
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: HomiesColors.textDim)),
-            Text('Code ${invite.code} · role locked to ${invite.role}',
-                style: const TextStyle(fontSize: 12)),
-          ]),
+              ? 'Browse rooms and message leaseholders straight away. A leaseholder can invite you into their house anytime.'
+              : "Create your account. You'll add property and lease details next.",
+          style: const TextStyle(color: HomiesColors.textDim),
         ),
-      ],
-      const SizedBox(height: 14),
-      if (isBusiness) ...[
-        const FieldLabel('Business name'),
+        if (invite != null) ...[
+          const SizedBox(height: 10),
+          HomiesCard(
+            color: HomiesColors.surface2,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Joining by invite',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                    color: HomiesColors.textDim,
+                  ),
+                ),
+                Text(
+                  'Code ${invite.code} · role locked to ${invite.role}',
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 14),
+        if (isBusiness) ...[
+          const FieldLabel('Business name'),
+          TextField(
+            controller: _businessNameCtrl,
+            decoration: const InputDecoration(
+              hintText: "e.g. Sam's Cleaning Co.",
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        const FieldLabel('Full name'),
+        TextField(controller: _nameCtrl),
+        const SizedBox(height: 12),
+        const FieldLabel('Email'),
         TextField(
-          controller: _businessNameCtrl,
-          decoration: const InputDecoration(hintText: "e.g. Sam's Cleaning Co."),
+          controller: _emailCtrl,
+          keyboardType: TextInputType.emailAddress,
+          readOnly: invite != null && invite.email.isNotEmpty,
+          decoration: const InputDecoration(hintText: 'you@example.com'),
+        ),
+        if (invite != null && invite.email.isNotEmpty)
+          const Hint('Use the email the invite was sent to.'),
+        const SizedBox(height: 12),
+        const FieldLabel('Mobile number (optional)'),
+        TextField(
+          controller: _phoneCtrl,
+          keyboardType: TextInputType.phone,
+          decoration: const InputDecoration(hintText: '+61 4XX XXX XXX'),
         ),
         const SizedBox(height: 12),
-      ],
-      const FieldLabel('Full name'),
-      TextField(controller: _nameCtrl),
-      const SizedBox(height: 12),
-      const FieldLabel('Email'),
-      TextField(
-        controller: _emailCtrl,
-        keyboardType: TextInputType.emailAddress,
-        readOnly: invite != null && invite.email.isNotEmpty,
-        decoration: const InputDecoration(hintText: 'you@example.com'),
-      ),
-      if (invite != null && invite.email.isNotEmpty) const Hint('Use the email the invite was sent to.'),
-      const SizedBox(height: 12),
-      const FieldLabel('Mobile number (optional)'),
-      TextField(
-        controller: _phoneCtrl,
-        keyboardType: TextInputType.phone,
-        decoration: const InputDecoration(hintText: '+61 4XX XXX XXX'),
-      ),
-      const SizedBox(height: 12),
-      const FieldLabel('Password'),
-      TextField(controller: _passCtrl, obscureText: true),
-      const Hint('At least 6 characters.'),
-      const SizedBox(height: 16),
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        invite != null
-            ? TextButton(onPressed: () => context.go('/'), child: const Text('← Back'))
-            : TextButton(
-                onPressed: _submitting ? null : () => setState(() => _step = 'role'),
-                child: const Text('← Change role'),
-              ),
-        ElevatedButton(
-          onPressed: _submitting ? null : () => _submit(state),
-          child: _submitting
-              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Create account →'),
+        const FieldLabel('Password'),
+        TextField(controller: _passCtrl, obscureText: true),
+        const Hint('At least 6 characters.'),
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            invite != null
+                ? TextButton(
+                    onPressed: () => context.go('/'),
+                    child: const Text('← Back'),
+                  )
+                : TextButton(
+                    onPressed: _submitting
+                        ? null
+                        : () => setState(() => _step = 'role'),
+                    child: const Text('← Change role'),
+                  ),
+            ElevatedButton(
+              onPressed: _submitting ? null : () => _submit(state),
+              child: _submitting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Create account →'),
+            ),
+          ],
         ),
-      ]),
-      const SizedBox(height: 8),
-      Center(
-        child: TextButton(
-          onPressed: () => context.push('/legal'),
-          child: const Text(
-            'By creating an account you agree to our Privacy Policy & Terms',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: HomiesColors.textDim),
+        const SizedBox(height: 8),
+        Center(
+          child: TextButton(
+            onPressed: () => context.push('/legal'),
+            child: const Text(
+              'By creating an account you agree to our Privacy Policy & Terms',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: HomiesColors.textDim),
+            ),
           ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }
 
 class _RoleCard extends StatelessWidget {
-  final String icon;
+  final IconData icon;
   final String title;
   final String body;
   final VoidCallback? onTap;
-  const _RoleCard({required this.icon, required this.title, required this.body, required this.onTap});
+  const _RoleCard({
+    required this.icon,
+    required this.title,
+    required this.body,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -308,24 +378,56 @@ class _RoleCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(border: Border.all(color: HomiesColors.border), borderRadius: BorderRadius.circular(12)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(icon, style: const TextStyle(fontSize: 26)),
-            const SizedBox(height: 6),
-            Row(children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
-              if (disabled) ...[
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(color: HomiesColors.surface2, borderRadius: BorderRadius.circular(10)),
-                  child: const Text('invite only', style: TextStyle(fontSize: 10, color: HomiesColors.textDim)),
+          decoration: BoxDecoration(
+            border: Border.all(color: HomiesColors.border),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, size: 24, color: HomiesColors.accentStrong),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                    ),
+                  ),
+                  if (disabled) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: HomiesColors.surface2,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Text(
+                        'invite only',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: HomiesColors.textDim,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                body,
+                style: const TextStyle(
+                  color: HomiesColors.textDim,
+                  fontSize: 12,
                 ),
-              ],
-            ]),
-            const SizedBox(height: 4),
-            Text(body, style: const TextStyle(color: HomiesColors.textDim, fontSize: 12)),
-          ]),
+              ),
+            ],
+          ),
         ),
       ),
     );

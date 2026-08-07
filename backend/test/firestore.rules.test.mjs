@@ -75,11 +75,7 @@ test('listings: any signed-in user reads, but only the owner can modify', async 
   await assertFails(deleteDoc(doc(db('carol'), 'listings', 'l1')));
 });
 
-test('goodsListings / essentials / listingReviews: only owner writes', async () => {
-  await seed('goodsListings', 'g1', { postedBy: 'alice' });
-  await assertFails(updateDoc(doc(db('carol'), 'goodsListings', 'g1'), { title: 'x' }));
-  await assertSucceeds(updateDoc(doc(db('alice'), 'goodsListings', 'g1'), { title: 'x' }));
-
+test('essentials / listingReviews: only owner writes', async () => {
   await seed('essentials', 'e1', { postedBy: 'bob' });
   await assertFails(updateDoc(doc(db('carol'), 'essentials', 'e1'), { hours: 'x' }));
   await assertSucceeds(updateDoc(doc(db('bob'), 'essentials', 'e1'), { hours: 'x' }));

@@ -33,7 +33,10 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     setState(() => _submitting = true);
-    final result = await state.signInWithEmail(email: email, password: password);
+    final result = await state.signInWithEmail(
+      email: email,
+      password: password,
+    );
     if (!mounted) return;
     setState(() => _submitting = false);
     if (!result.ok) {
@@ -57,50 +60,84 @@ class _LoginScreenState extends State<LoginScreen> {
             constraints: const BoxConstraints(maxWidth: 420),
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
-              child: HomiesCard(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Row(children: const [
-                    Icon(Icons.circle, size: 12, color: HomiesColors.accent),
-                    SizedBox(width: 8),
-                    Text('Sign in', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
-                  ]),
-                  const SizedBox(height: 6),
-                  const Text('Welcome back.', style: TextStyle(color: HomiesColors.textDim)),
-                  const SizedBox(height: 14),
-                  const FieldLabel('Email'),
-                  TextField(
-                    controller: _emailCtrl,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(hintText: 'you@example.com'),
-                    onChanged: (_) => setState(() {}),
+              child: FadeSlideIn(
+                child: HomiesCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: const [
+                          Icon(
+                            Icons.circle,
+                            size: 12,
+                            color: HomiesColors.accent,
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Sign in',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Welcome back.',
+                        style: TextStyle(color: HomiesColors.textDim),
+                      ),
+                      const SizedBox(height: 14),
+                      const FieldLabel('Email'),
+                      TextField(
+                        controller: _emailCtrl,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: const InputDecoration(
+                          hintText: 'you@example.com',
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      const SizedBox(height: 12),
+                      const FieldLabel('Password'),
+                      TextField(
+                        controller: _passCtrl,
+                        obscureText: true,
+                        onSubmitted: (_) => _submit(state),
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton(
+                        onPressed: _submitting ? null : () => _submit(state),
+                        child: _submitting
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text('Sign in'),
+                      ),
+                      const SizedBox(height: 10),
+                      TextButton(
+                        onPressed: () => context.push('/signup'),
+                        child: const Text('New here? Create an account'),
+                      ),
+                      // Demo accounts are a debug-only convenience — compiled out of release builds.
+                      if (kDebugMode) ...[
+                        const Divider(height: 24),
+                        OutlinedButton.icon(
+                          onPressed: () => context.push('/demo'),
+                          icon: const Icon(Icons.bolt_rounded, size: 18),
+                          label: const Text('Try demo accounts'),
+                        ),
+                      ],
+                      TextButton(
+                        onPressed: () => context.go('/'),
+                        child: const Text('Back'),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  const FieldLabel('Password'),
-                  TextField(
-                    controller: _passCtrl,
-                    obscureText: true,
-                    onSubmitted: (_) => _submit(state),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: _submitting ? null : () => _submit(state),
-                    child: _submitting
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Text('Sign in'),
-                  ),
-                  const SizedBox(height: 10),
-                  TextButton(onPressed: () => context.push('/signup'), child: const Text('New here? Create an account')),
-                  // Demo accounts are a debug-only convenience — compiled out of release builds.
-                  if (kDebugMode) ...[
-                    const Divider(height: 24),
-                    OutlinedButton.icon(
-                      onPressed: () => context.push('/demo'),
-                      icon: const Icon(Icons.bolt_rounded, size: 18),
-                      label: const Text('Try demo accounts'),
-                    ),
-                  ],
-                  TextButton(onPressed: () => context.go('/'), child: const Text('Back')),
-                ]),
+                ),
               ),
             ),
           ),
