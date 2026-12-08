@@ -14,8 +14,8 @@
   --ok-soft: rgba(47, 133, 90, 0.1);
   --warn: #b7791f;
   --warn-soft: rgba(183, 121, 31, 0.12);
-  --danger: #c53030;
-  --danger-soft: rgba(197, 48, 48, 0.1);
+  --danger: #8b5cf6;
+  --danger-soft: rgba(139, 92, 246, 0.1);
   --info: #2c5282;
   --info-soft: rgba(44, 82, 130, 0.1);
   --shadow-sm: 0 1px 2px rgba(20, 18, 25, 0.04), 0 1px 1px rgba(20, 18, 25, 0.06);
@@ -285,7 +285,7 @@ input, select, textarea {
   background: var(--danger);
   border-color: var(--danger);
 }
-.btn.danger:hover { background: #9c2424; border-color: #9c2424; }
+.btn.danger:hover { background: #7c3aed; border-color: #7c3aed; }
 
 .btn.small { padding: 5px 10px; font-size: 13px; }
 

@@ -78,11 +78,6 @@ export function Landing() {
           <a className="lp-brand" href="#top">
             <span className="lp-brand-dot" /> homies
           </a>
-          <nav className="lp-nav-links">
-            <a href="#features">Features</a>
-            <a href="#how">How it works</a>
-            <a href="#get">Get the app</a>
-          </nav>
         </div>
       </header>
 
@@ -93,7 +88,7 @@ export function Landing() {
             <span className="lp-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <Apple size={14} /> Now on the App Store
             </span>
-            <h1>Run a sharehouse without the spreadsheets.</h1>
+            <h1>Run a sharehouse without the <span className="lp-gradient-text">spreadsheets</span>.</h1>
             <p className="lp-lead">
               Bills, bond, chores, groceries, parties, complaints — one place,
               fair splits, less drama. Homies keeps your whole house on the
@@ -112,22 +107,22 @@ export function Landing() {
                 </div>
                 <div className="lp-screen-card">
                   <div className="lp-screen-row">
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Zap size={14} /> Electricity</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--lp-4)' }}><Zap size={14} /> Electricity</span>
                     <strong>$42.50</strong>
                   </div>
-                  <div className="lp-screen-bar"><span style={{ width: '75%' }} /></div>
+                  <div className="lp-screen-bar"><span style={{ width: '75%', background: 'var(--lp-4)' }} /></div>
                   <div className="lp-screen-meta">3 of 4 housemates paid</div>
                 </div>
                 <div className="lp-screen-card">
                   <div className="lp-screen-row">
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Sparkles size={14} /> Kitchen clean</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--lp-2)' }}><Sparkles size={14} /> Kitchen clean</span>
                     <span className="lp-screen-chip">Due today</span>
                   </div>
                   <div className="lp-screen-meta">Assigned to Alex</div>
                 </div>
                 <div className="lp-screen-card">
                   <div className="lp-screen-row">
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><ShoppingCart size={14} /> Groceries</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--lp-3)' }}><ShoppingCart size={14} /> Groceries</span>
                     <strong>$18.20</strong>
                   </div>
                   <div className="lp-screen-meta">Split 4 ways</div>
@@ -142,13 +137,13 @@ export function Landing() {
       <section className="lp-features" id="features">
         <div className="lp-container">
           <div className="lp-section-head">
-            <h2>Everything a sharehouse needs</h2>
+            <h2><span className="lp-gradient-text">Everything</span> a sharehouse needs</h2>
             <p>One app for the money, the mess and the messages.</p>
           </div>
           <div className="lp-feature-grid">
-            {FEATURES.map((f) => (
-              <div className="lp-feature" key={f.title}>
-                <div className="lp-feature-icon"><f.icon size={22} strokeWidth={1.8} /></div>
+            {FEATURES.map((f, i) => (
+              <div className={`lp-feature lp-c${(i % 6) + 1}`} key={f.title}>
+                <div className={`lp-feature-icon lp-c${(i % 6) + 1}`}><f.icon size={22} strokeWidth={1.8} /></div>
                 <h3>{f.title}</h3>
                 <p>{f.body}</p>
               </div>
@@ -161,13 +156,13 @@ export function Landing() {
       <section className="lp-how" id="how">
         <div className="lp-container">
           <div className="lp-section-head">
-            <h2>Up and running in minutes</h2>
+            <h2>Up and running in <span className="lp-gradient-text">minutes</span></h2>
             <p>No setup headaches — just download and go.</p>
           </div>
           <div className="lp-steps">
-            {STEPS.map((s) => (
+            {STEPS.map((s, i) => (
               <div className="lp-step" key={s.n}>
-                <div className="lp-step-num">{s.n}</div>
+                <div className={`lp-step-num lp-c${(i % 6) + 1}`}>{s.n}</div>
                 <h3>{s.title}</h3>
                 <p>{s.body}</p>
               </div>
@@ -179,7 +174,7 @@ export function Landing() {
       {/* ── Final CTA ── */}
       <section className="lp-cta" id="get">
         <div className="lp-container lp-cta-inner">
-          <h2>Get Homies on your phone</h2>
+          <h2>Get Homies on your <span className="lp-gradient-text">phone</span></h2>
           <p>Download free on iOS and bring calm to your sharehouse today.</p>
           <AppStoreBadge />
         </div>
@@ -192,8 +187,9 @@ export function Landing() {
             <span className="lp-brand-dot" /> homies
           </span>
           <nav className="lp-footer-links">
-            <a href="mailto:support@homiesapp.com">Contact</a>
+            <a href="/support">Support</a>
             <a href="/privacy">Privacy policy</a>
+            <a href="/delete-account">Delete account</a>
           </nav>
           <span className="lp-footer-copy">
             © {new Date().getFullYear()} Homies. All rights reserved.

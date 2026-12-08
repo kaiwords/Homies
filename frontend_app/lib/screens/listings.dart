@@ -587,7 +587,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
     latest.forEach((listingId, byOther) {
       final listing = listingsById[listingId];
       if (listing == null)
-        return; // not a room listing (e.g. an essentials business), or deleted
+        return; // not a room listing, or deleted
       byOther.forEach(
         (otherId, last) => out.add((
           listing: listing,

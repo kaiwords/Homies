@@ -25,12 +25,14 @@ class HomiesColors {
   static const border       = Color(0xFFE5DFD8);
   static const borderStrong = Color(0xFFCEC8BF);
 
-  // ── Accent: muted sage-forest green ───────────────────────────────────────
-  // Earthy and grounded — the opposite of a random AI colour pick.
-  static const accent       = Color(0xFF496B58);
-  static const accentSoft   = Color(0x16496B58);
-  static const accentBorder = Color(0x44496B58);
-  static const accentStrong = Color(0xFF324D3F);
+  // ── Accent: terracotta coral ────────────────────────────────────────────────
+  // Matches the marketing site's brand color exactly (frontend_web
+  // index.css --accent/--accent-strong) so the app and the landing page
+  // read as the same product instead of two different palettes.
+  static const accent       = Color(0xFFE85A4F);
+  static const accentSoft   = Color(0x1AE85A4F);
+  static const accentBorder = Color(0x44E85A4F);
+  static const accentStrong = Color(0xFFC8473D);
 
   // ── OK / success: vivid forest (distinct shade from accent) ───────────────
   static const ok       = Color(0xFF27784B);
@@ -42,10 +44,38 @@ class HomiesColors {
   static const warnSoft   = Color(0x16A07320);
   static const warnBorder = Color(0x44A07320);
 
-  // ── Danger: muted brick red (still clearly danger, not fire-engine red) ───
-  static const danger       = Color(0xFFB54444);
-  static const dangerSoft   = Color(0x16B54444);
-  static const dangerBorder = Color(0x44B54444);
+  // ── Danger: purple (was muted brick red — swapped app-wide on request) ────
+  // Same hue as the decorative `purple` below, used deliberately so danger
+  // and web-brand purple read as one consistent color rather than two.
+  static const danger       = Color(0xFF8B5CF6);
+  static const dangerSoft   = Color(0x168B5CF6);
+  static const dangerBorder = Color(0x448B5CF6);
+
+  // ── Decorative multi-color accents ─────────────────────────────────────────
+  // Same 6-color set as the marketing site's --lp-1..--lp-6 (Landing.css):
+  // lp-1 is `accent` above (coral), the rest are named here. Used to tell
+  // sections/categories apart by color (Finance
+  // categories, Home dashboard modules) — ok/warn/danger stay reserved for
+  // actual status meaning, never repurposed for decoration.
+  static const teal       = Color(0xFF14B8A6); // lp-2
+  static const tealSoft   = Color(0x1614B8A6);
+  static const tealBorder = Color(0x4414B8A6);
+
+  static const purple       = Color(0xFF8B5CF6); // lp-3
+  static const purpleSoft   = Color(0x168B5CF6);
+  static const purpleBorder = Color(0x448B5CF6);
+
+  static const gold       = Color(0xFFF59E0B); // lp-4
+  static const goldSoft   = Color(0x16F59E0B);
+  static const goldBorder = Color(0x44F59E0B);
+
+  static const pink       = Color(0xFFEC4899); // lp-5
+  static const pinkSoft   = Color(0x16EC4899);
+  static const pinkBorder = Color(0x44EC4899);
+
+  static const blue       = Color(0xFF3B82F6); // lp-6
+  static const blueSoft   = Color(0x163B82F6);
+  static const blueBorder = Color(0x443B82F6);
 }
 
 ThemeData buildHomiesTheme() {
@@ -54,6 +84,14 @@ ThemeData buildHomiesTheme() {
     primary: HomiesColors.accent,
     surface: HomiesColors.surface,
     onSurface: HomiesColors.text,
+    // Material 3 otherwise derives its own `error` role from the seed color,
+    // ignoring HomiesColors.danger entirely — that default is a baked-in red
+    // regardless of seed, and it's what things like a TextField's error
+    // message color fall back to unless pinned here.
+    error: HomiesColors.danger,
+    onError: Colors.white,
+    errorContainer: HomiesColors.dangerSoft,
+    onErrorContainer: HomiesColors.danger,
     brightness: Brightness.light,
   );
 
@@ -207,6 +245,12 @@ ThemeData buildHomiesDarkTheme() {
     primary: HomiesColors.accent,
     surface: HomiesColors.surfaceDark,
     onSurface: HomiesColors.textDark,
+    // Same override as the light theme — pin Material's auto-derived error
+    // role to our purple danger color instead of its default red.
+    error: HomiesColors.danger,
+    onError: Colors.white,
+    errorContainer: HomiesColors.dangerSoft,
+    onErrorContainer: HomiesColors.danger,
     brightness: Brightness.dark,
   );
 

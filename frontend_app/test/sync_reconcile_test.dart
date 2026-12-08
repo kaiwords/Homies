@@ -181,19 +181,6 @@ void main() {
       expect((ins['participants'] as List).toSet(), {'r', 't'});
     });
 
-    test('EssentialBooking participants = [requestedBy, businessOwnerId]', () {
-      final b = EssentialBooking(
-        id: 'b1',
-        listingId: 'l1',
-        requestedBy: 'client',
-        businessOwnerId: 'owner',
-        date: 'x',
-        createdAt: 'x',
-        updatedAt: 'x',
-      ).toJson();
-      expect((b['participants'] as List).toSet(), {'client', 'owner'});
-    });
-
     test('participants is write-only: fromJson ignores it and round-trips', () {
       final original = ListingInterest(id: 'i1', listingId: 'l1', from: 'u1', to: 'u2', createdAt: 'x');
       final decoded = ListingInterest.fromJson(jsonDecode(jsonEncode(original.toJson())) as Map<String, dynamic>);

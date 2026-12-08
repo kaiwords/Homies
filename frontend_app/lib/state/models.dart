@@ -304,7 +304,7 @@ class User {
   String id;
   String name;
   String initials;
-  String role; // 'admin' | 'leaseholder' | 'tenant' | 'business'
+  String role; // 'admin' | 'leaseholder' | 'tenant'
   String email;
   String phone;
   String? moveInDate;
@@ -339,9 +339,6 @@ class User {
   // Firestore sync. Null for browsers, demo accounts, and pre-onboarding
   // leaseholders.
   String? houseId;
-  // Business-only: their seller display name, shown on Essentials/Marketplace
-  // listings. Null for every other role.
-  String? businessName;
 
   User({
     required this.id,
@@ -371,12 +368,10 @@ class User {
     this.leaseholderUserId,
     this.leaseholderName,
     this.houseId,
-    this.businessName,
   });
 
   bool get isAdmin => role == 'admin';
   bool get isLeaseholder => role == 'leaseholder';
-  bool get isBusiness => role == 'business';
   String get leaseStatus => leaseVerification?.status ?? 'none';
 
   /// Everyone must answer the lifestyle questions and add an emergency contact.
@@ -410,7 +405,6 @@ class User {
         'leaseholderUserId': leaseholderUserId,
         'leaseholderName': leaseholderName,
         'houseId': houseId,
-        'businessName': businessName,
       };
 
   factory User.fromJson(Map<String, dynamic> j) => User(
@@ -441,7 +435,6 @@ class User {
         leaseholderUserId: j['leaseholderUserId'] as String?,
         leaseholderName: j['leaseholderName'] as String?,
         houseId: j['houseId'] as String?,
-        businessName: j['businessName'] as String?,
       );
 
   /// Builds a User from a `users/{uid}` Firestore doc, where the id lives in
@@ -467,7 +460,6 @@ class User {
         shareEmergency: (data['shareEmergency'] as bool?) ?? false,
         houseId: data['houseId'] as String?,
         leaseVerification: LeaseVerification.fromJson(data['leaseVerification'] as Map<String, dynamic>?),
-        businessName: data['businessName'] as String?,
       );
 }
 
@@ -1720,7 +1712,6 @@ class NotificationPrefs {
   bool parties;
   int hour; // hour of day to fire reminders (0–23)
   bool darkMode;
-  bool essentialServices;
 
   NotificationPrefs({
     this.rent = true,
@@ -1729,7 +1720,6 @@ class NotificationPrefs {
     this.parties = true,
     this.hour = 8,
     this.darkMode = false,
-    this.essentialServices = true,
   });
 
   Map<String, dynamic> toJson() => {
@@ -1739,7 +1729,6 @@ class NotificationPrefs {
         'parties': parties,
         'hour': hour,
         'darkMode': darkMode,
-        'essentialServices': essentialServices,
       };
 
   factory NotificationPrefs.fromJson(Map<String, dynamic> j) => NotificationPrefs(
@@ -1749,7 +1738,6 @@ class NotificationPrefs {
         parties: (j['parties'] ?? true) as bool,
         hour: ((j['hour'] ?? 8) as num).toInt(),
         darkMode: (j['darkMode'] ?? false) as bool,
-        essentialServices: (j['essentialServices'] ?? true) as bool,
       );
 }
 
@@ -2102,64 +2090,6 @@ class LeaseholderReview {
   factory LeaseholderReview.fromJson(Map<String, dynamic> j) => LeaseholderReview(
         id: (j['id'] ?? '') as String,
         leaseholderId: (j['leaseholderId'] ?? '') as String,
-        fromUserId: (j['fromUserId'] ?? '') as String,
-        fromUserName: (j['fromUserName'] ?? '') as String,
-        anonymous: (j['anonymous'] ?? false) as bool,
-        rating: ((j['rating'] ?? 3) as num).toInt(),
-        body: (j['body'] ?? '') as String,
-        date: (j['date'] ?? '') as String,
-      );
-}
-
-// A rating left on an Essentials (EssentialListing) post, for either
-// direction: a consumer rating the business, or the business rating a
-// specific consumer back. Mirrors
-// [LeaseholderReview]'s shape (1-5 stars + optional body + optional
-// anonymity) — [listingId] scopes it to the post the interaction happened on,
-// [targetUserId] is whoever is being reviewed.
-class ListingReview {
-  String id;
-  String listingId;
-  String targetUserId;
-  String targetUserName;
-  String fromUserId;
-  String fromUserName;
-  bool anonymous;
-  int rating; // 1–5
-  String body;
-  String date; // ISO date
-
-  ListingReview({
-    required this.id,
-    required this.listingId,
-    required this.targetUserId,
-    required this.targetUserName,
-    required this.fromUserId,
-    required this.fromUserName,
-    this.anonymous = false,
-    required this.rating,
-    required this.body,
-    required this.date,
-  });
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'listingId': listingId,
-        'targetUserId': targetUserId,
-        'targetUserName': targetUserName,
-        'fromUserId': fromUserId,
-        'fromUserName': fromUserName,
-        'anonymous': anonymous,
-        'rating': rating,
-        'body': body,
-        'date': date,
-      };
-
-  factory ListingReview.fromJson(Map<String, dynamic> j) => ListingReview(
-        id: (j['id'] ?? '') as String,
-        listingId: (j['listingId'] ?? '') as String,
-        targetUserId: (j['targetUserId'] ?? '') as String,
-        targetUserName: (j['targetUserName'] ?? '') as String,
         fromUserId: (j['fromUserId'] ?? '') as String,
         fromUserName: (j['fromUserName'] ?? '') as String,
         anonymous: (j['anonymous'] ?? false) as bool,
@@ -2534,134 +2464,5 @@ class ParkingBooking {
         date: (j['date'] ?? '') as String,
         note: j['note'] as String?,
         createdAt: (j['createdAt'] ?? '') as String,
-      );
-}
-
-// ─── EssentialListing ─────────────────────────────────────────────────────────
-
-class EssentialListing {
-  String id;
-  String postedBy;
-  String businessName;
-  String category; // removal | haircut | cleaning | agency | driving | other
-  String description;
-  String? phone;
-  String? website;
-  String? hours; // free text, e.g. "Mon-Fri 9am-5pm"
-  String? address; // free text, e.g. "12 Smith St, Parramatta"
-  String postedAt;
-  List<String> likes;
-  // Distinct viewer user IDs, deduped so repeat views by the same person
-  // don't inflate the count. Drives the business owner's "views" analytics.
-  List<String> viewedBy;
-
-  EssentialListing({
-    required this.id,
-    required this.postedBy,
-    required this.businessName,
-    required this.category,
-    required this.description,
-    this.phone,
-    this.website,
-    this.hours,
-    this.address,
-    required this.postedAt,
-    List<String>? likes,
-    List<String>? viewedBy,
-  })  : likes = likes ?? [],
-        viewedBy = viewedBy ?? [];
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'postedBy': postedBy,
-        'businessName': businessName,
-        'category': category,
-        'description': description,
-        if (phone != null) 'phone': phone,
-        if (website != null) 'website': website,
-        if (hours != null) 'hours': hours,
-        if (address != null) 'address': address,
-        'postedAt': postedAt,
-        'likes': likes,
-        'viewedBy': viewedBy,
-      };
-
-  factory EssentialListing.fromJson(Map<String, dynamic> j) => EssentialListing(
-        id: (j['id'] ?? '') as String,
-        postedBy: (j['postedBy'] as String?) ?? '',
-        businessName: (j['businessName'] as String?) ?? '',
-        category: (j['category'] as String?) ?? 'other',
-        description: (j['description'] as String?) ?? '',
-        phone: j['phone'] as String?,
-        website: j['website'] as String?,
-        hours: j['hours'] as String?,
-        address: j['address'] as String?,
-        postedAt: (j['postedAt'] as String?) ?? '',
-        likes: List<String>.from((j['likes'] as List?) ?? []),
-        viewedBy: List<String>.from((j['viewedBy'] as List?) ?? []),
-      );
-}
-
-// ─── EssentialBooking ─────────────────────────────────────────────────────────
-
-class EssentialBooking {
-  String id;
-  String listingId; // EssentialListing.id
-  String requestedBy; // client user id
-  String businessOwnerId; // EssentialListing.postedBy at time of request
-  String date; // ISO date YYYY-MM-DD
-  String slot; // time, e.g. '10:00 am'
-  String note;
-  String status; // 'pending' | 'confirmed' | 'declined' | 'cancelled'
-  String createdAt;
-  String updatedAt;
-  // If set, the client wants this appointment to repeat — 'weekly' |
-  // 'fortnightly' | 'monthly' (same cadence vocabulary as Property.rentCadence).
-  // Null means a one-off appointment (the default).
-  String? frequency;
-
-  EssentialBooking({
-    required this.id,
-    required this.listingId,
-    required this.requestedBy,
-    required this.businessOwnerId,
-    required this.date,
-    this.slot = '',
-    this.note = '',
-    this.status = 'pending',
-    required this.createdAt,
-    required this.updatedAt,
-    this.frequency,
-  });
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'listingId': listingId,
-        'requestedBy': requestedBy,
-        'businessOwnerId': businessOwnerId,
-        'date': date,
-        'slot': slot,
-        'note': note,
-        'status': status,
-        'createdAt': createdAt,
-        'updatedAt': updatedAt,
-        'frequency': frequency,
-        // Write-only derived index for `where('participants', arrayContains:)`.
-        // Ignored by fromJson — recomputed from `requestedBy`/`businessOwnerId`.
-        'participants': [requestedBy, businessOwnerId].where((x) => x.isNotEmpty).toSet().toList(),
-      };
-
-  factory EssentialBooking.fromJson(Map<String, dynamic> j) => EssentialBooking(
-        id: (j['id'] ?? '') as String,
-        listingId: (j['listingId'] ?? '') as String,
-        requestedBy: (j['requestedBy'] ?? '') as String,
-        businessOwnerId: (j['businessOwnerId'] ?? '') as String,
-        date: (j['date'] ?? '') as String,
-        slot: (j['slot'] ?? '') as String,
-        note: (j['note'] ?? '') as String,
-        status: (j['status'] ?? 'pending') as String,
-        createdAt: (j['createdAt'] ?? '') as String,
-        updatedAt: (j['updatedAt'] ?? '') as String,
-        frequency: j['frequency'] as String?,
       );
 }

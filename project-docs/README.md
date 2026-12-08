@@ -13,6 +13,11 @@ Homies is a shared-living / co-tenancy management platform. It helps leaseholder
 | [03-data-model.md](03-data-model.md) | All data entities and their fields |
 | [04-requirements.md](04-requirements.md) | What you need to build, run, and deploy the apps |
 | [05-navigation.md](05-navigation.md) | All routes / screens and the navigation structure |
+| [out-of-scope/](out-of-scope/) | Deferred features: Essentials, business accounts and the second-hand marketplace; paid/premium features; monetization |
+
+## Launch scope
+
+The first release is for **tenants and leaseholders** only: house management plus a **room marketplace** (room available / room wanted). The Essentials services board, business accounts and the second-hand goods marketplace are out of scope and will be integrated later — see [out-of-scope/essentials-and-marketplace.md](out-of-scope/essentials-and-marketplace.md).
 
 ## At a glance
 

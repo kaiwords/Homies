@@ -44,6 +44,30 @@ IconData catIcon(String key) => essentialCats
     )
     .$3;
 
+// One color per category so the board (and a business's own listing) reads
+// as a set of distinct services at a glance instead of a wall of the same
+// green icon.
+const _catColors = <String, Color>{
+  'removal': HomiesColors.blue,
+  'haircut': HomiesColors.pink,
+  'cleaning': HomiesColors.teal,
+  'agency': HomiesColors.purple,
+  'driving': HomiesColors.gold,
+  'other': HomiesColors.accent,
+};
+
+const _catColorsSoft = <String, Color>{
+  'removal': HomiesColors.blueSoft,
+  'haircut': HomiesColors.pinkSoft,
+  'cleaning': HomiesColors.tealSoft,
+  'agency': HomiesColors.purpleSoft,
+  'driving': HomiesColors.goldSoft,
+  'other': HomiesColors.accentSoft,
+};
+
+Color catColor(String key) => _catColors[key] ?? HomiesColors.accent;
+Color catColorSoft(String key) => _catColorsSoft[key] ?? HomiesColors.accentSoft;
+
 /// Maps URL for a free-text business address — Apple Maps on iOS (matches
 /// platform convention, same as the tel:/sms: scheme choices elsewhere in
 /// this app), Google Maps everywhere else. Addresses aren't geocoded, so
@@ -481,7 +505,7 @@ class _EssentialsScreenState extends State<EssentialsScreen> {
                                 EssentialListingDetailScreen(listing: listing),
                           ),
                         ),
-                        child: _ListingCard(
+                        child: ListingCard(
                           listing: listing,
                           currentUserId: user.id,
                           onLike: () => _toggleLike(state, listing, user.id),
@@ -900,14 +924,17 @@ class _PostSheetState extends State<_PostSheet> {
 
 // ─── Listing card ─────────────────────────────────────────────────────────────
 
-class _ListingCard extends StatelessWidget {
+// Public so the favorites screen (favorites.dart) can reuse it verbatim for
+// starred listings instead of re-implementing the contact/chat/book UI.
+class ListingCard extends StatelessWidget {
   final EssentialListing listing;
   final String currentUserId;
   final VoidCallback onLike;
   final VoidCallback? onDelete;
   final VoidCallback? onChat;
   final VoidCallback? onBook;
-  const _ListingCard({
+  const ListingCard({
+    super.key,
     required this.listing,
     required this.currentUserId,
     required this.onLike,
@@ -950,13 +977,13 @@ class _ListingCard extends StatelessWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: HomiesColors.accentSoft,
+                  color: catColorSoft(listing.category),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
                   catIcon(listing.category),
                   size: 18,
-                  color: HomiesColors.accent,
+                  color: catColor(listing.category),
                 ),
               ),
               const SizedBox(width: 10),
@@ -1050,14 +1077,14 @@ class _ListingCard extends StatelessWidget {
                         const Icon(
                           Icons.phone_outlined,
                           size: 13,
-                          color: HomiesColors.textFaint,
+                          color: HomiesColors.ok,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           listing.phone!,
                           style: const TextStyle(
                             fontSize: 12,
-                            color: HomiesColors.accent,
+                            color: HomiesColors.ok,
                             decoration: TextDecoration.underline,
                           ),
                         ),
@@ -1073,14 +1100,14 @@ class _ListingCard extends StatelessWidget {
                         const Icon(
                           Icons.language_outlined,
                           size: 13,
-                          color: HomiesColors.textFaint,
+                          color: HomiesColors.blue,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           listing.website!,
                           style: const TextStyle(
                             fontSize: 12,
-                            color: HomiesColors.accent,
+                            color: HomiesColors.blue,
                             decoration: TextDecoration.underline,
                           ),
                           overflow: TextOverflow.ellipsis,
@@ -1106,14 +1133,14 @@ class _ListingCard extends StatelessWidget {
                       const Icon(
                         Icons.schedule_outlined,
                         size: 13,
-                        color: HomiesColors.textFaint,
+                        color: HomiesColors.gold,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         listing.hours!,
                         style: const TextStyle(
                           fontSize: 12,
-                          color: HomiesColors.textDim,
+                          color: HomiesColors.gold,
                         ),
                       ),
                     ],
@@ -1127,7 +1154,7 @@ class _ListingCard extends StatelessWidget {
                         const Icon(
                           Icons.place_outlined,
                           size: 13,
-                          color: HomiesColors.textFaint,
+                          color: HomiesColors.pink,
                         ),
                         const SizedBox(width: 4),
                         Flexible(
@@ -1135,7 +1162,7 @@ class _ListingCard extends StatelessWidget {
                             listing.address!,
                             style: const TextStyle(
                               fontSize: 12,
-                              color: HomiesColors.accent,
+                              color: HomiesColors.pink,
                               decoration: TextDecoration.underline,
                             ),
                             overflow: TextOverflow.ellipsis,

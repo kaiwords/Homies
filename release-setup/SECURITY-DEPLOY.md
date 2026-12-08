@@ -21,7 +21,7 @@ commands from `backend/` (it holds `firebase.json`).
 ## 0. Pre-flight (verify, no changes)
 
 ```bash
-# Rules unit tests (Firestore emulator) — expect 12 passing.
+# Rules unit tests (Firestore emulator) — expect 10 passing.
 cd backend/test && npm install && \
   firebase emulators:exec --only firestore --project demo-leasely "npm test"
 

@@ -9,7 +9,7 @@ import '../widgets/listing_review_section.dart';
 import '../widgets/ui_kit.dart';
 import 'essential_booking.dart';
 import 'essential_thread.dart';
-import 'essentials.dart' show catIcon, catLabel, mapsUriFor;
+import 'essentials.dart' show catColor, catColorSoft, catIcon, catLabel, mapsUriFor;
 
 /// Full detail view for a single Essentials (local business) post. The card
 /// in essentials.dart already shows the description inline, but this gives
@@ -110,14 +110,14 @@ class _EssentialListingDetailScreenState
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: HomiesColors.accentSoft,
+                      color: catColorSoft(listing.category),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     alignment: Alignment.center,
                     child: Icon(
                       catIcon(listing.category),
                       size: 22,
-                      color: HomiesColors.accent,
+                      color: catColor(listing.category),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -206,43 +206,52 @@ class _EssentialListingDetailScreenState
                   listing.hours != null ||
                   listing.address != null) ...[
                 const SizedBox(height: 12),
-                HomiesCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (listing.phone != null)
-                        _ContactRow(
-                          icon: Icons.phone_outlined,
-                          text: listing.phone!,
-                          onTap: () => _launch(
-                            'tel:${listing.phone!.replaceAll(RegExp(r'[^\d+]'), '')}',
-                          ),
-                        ),
-                      if (listing.website != null)
-                        _ContactRow(
-                          icon: Icons.language_outlined,
-                          text: listing.website!,
-                          onTap: () => _launch(
-                            listing.website!.startsWith('http')
-                                ? listing.website!
-                                : 'https://${listing.website!}',
-                          ),
-                        ),
-                      if (listing.hours != null)
-                        _ContactRow(
-                          icon: Icons.schedule_outlined,
-                          text: listing.hours!,
-                        ),
-                      if (listing.address != null)
-                        _ContactRow(
-                          icon: Icons.place_outlined,
-                          text: listing.address!,
-                          onTap: () =>
-                              _launch(mapsUriFor(listing.address!).toString()),
-                        ),
-                    ],
+                if (listing.phone != null)
+                  _ContactButton(
+                    icon: Icons.phone_outlined,
+                    label: 'Phone',
+                    value: listing.phone!,
+                    color: HomiesColors.ok,
+                    colorSoft: HomiesColors.okSoft,
+                    colorBorder: HomiesColors.okBorder,
+                    onTap: () => _launch(
+                      'tel:${listing.phone!.replaceAll(RegExp(r'[^\d+]'), '')}',
+                    ),
                   ),
-                ),
+                if (listing.website != null)
+                  _ContactButton(
+                    icon: Icons.language_outlined,
+                    label: 'Website',
+                    value: listing.website!,
+                    color: HomiesColors.blue,
+                    colorSoft: HomiesColors.blueSoft,
+                    colorBorder: HomiesColors.blueBorder,
+                    onTap: () => _launch(
+                      listing.website!.startsWith('http')
+                          ? listing.website!
+                          : 'https://${listing.website!}',
+                    ),
+                  ),
+                if (listing.hours != null)
+                  _ContactButton(
+                    icon: Icons.schedule_outlined,
+                    label: 'Hours',
+                    value: listing.hours!,
+                    color: HomiesColors.gold,
+                    colorSoft: HomiesColors.goldSoft,
+                    colorBorder: HomiesColors.goldBorder,
+                  ),
+                if (listing.address != null)
+                  _ContactButton(
+                    icon: Icons.place_outlined,
+                    label: 'Address',
+                    value: listing.address!,
+                    color: HomiesColors.pink,
+                    colorSoft: HomiesColors.pinkSoft,
+                    colorBorder: HomiesColors.pinkBorder,
+                    onTap: () =>
+                        _launch(mapsUriFor(listing.address!).toString()),
+                  ),
               ],
               const SizedBox(height: 12),
               HomiesCard(
@@ -338,35 +347,85 @@ class _EssentialListingDetailScreenState
   }
 }
 
-class _ContactRow extends StatelessWidget {
+/// One contact field (phone/website/hours/address) as its own full-width
+/// tappable row — a "button" per line rather than small inline text packed
+/// into a shared card, so each is an unmissable, colorful tap target.
+class _ContactButton extends StatelessWidget {
   final IconData icon;
-  final String text;
+  final String label;
+  final String value;
+  final Color color;
+  final Color colorSoft;
+  final Color colorBorder;
   final VoidCallback? onTap;
-  const _ContactRow({required this.icon, required this.text, this.onTap});
+  const _ContactButton({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.colorSoft,
+    required this.colorBorder,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final child = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Icon(icon, size: 15, color: HomiesColors.textFaint),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontSize: 13,
-                color: onTap != null
-                    ? HomiesColors.accent
-                    : HomiesColors.textDim,
-                decoration: onTap != null ? TextDecoration.underline : null,
-              ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: colorSoft,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: colorBorder),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                  alignment: Alignment.center,
+                  child: Icon(icon, size: 17, color: Colors.white),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label.toUpperCase(),
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.6,
+                          color: color,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        value,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: HomiesColors.text,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (onTap != null)
+                  Icon(Icons.chevron_right, size: 18, color: color),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
-    return onTap == null ? child : GestureDetector(onTap: onTap, child: child);
   }
 }

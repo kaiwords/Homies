@@ -28,6 +28,26 @@ IconData _billCategoryIcon(String category) {
   }
 }
 
+// One color per bill category so the Bills list isn't a wall of identical
+// grey icons.
+Color _billCategoryColor(String category) {
+  switch (category) {
+    case 'utility':
+      return HomiesColors.gold;
+    case 'internet':
+    case 'nbn':
+      return HomiesColors.blue;
+    case 'water':
+      return HomiesColors.teal;
+    case 'gas':
+      return HomiesColors.pink;
+    case 'maintenance':
+      return HomiesColors.purple;
+    default:
+      return HomiesColors.textDim;
+  }
+}
+
 class FinanceScreen extends StatefulWidget {
   const FinanceScreen({super.key});
 
@@ -124,7 +144,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
               ),
             ),
 
-            FadeSlideIn(child: _RentSummaryCard(perPersonRent: perPersonRent)),
+            FadeSlideIn(child: RentSummaryCard(perPersonRent: perPersonRent)),
 
             if (isEmpty)
               const EmptyState(title: 'No other shared expenses yet'),
@@ -135,6 +155,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                 for (final b in pendingBills)
                   _FinanceRow(
                     icon: _billCategoryIcon(b.category),
+                    color: _billCategoryColor(b.category),
                     title: b.title,
                     subtitle: 'Due ${fmtDate(b.dueDate)}',
                     amount: b.amount,
@@ -183,6 +204,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                 for (final s in state.subscriptions)
                   _FinanceRow(
                     icon: Icons.subscriptions_outlined,
+                    color: HomiesColors.purple,
                     title: s.name,
                     subtitle: '${fmtAUD(s.amount)} / ${s.cadence}',
                     amount: s.amount,
@@ -224,6 +246,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                 for (final g in sharedGroceries)
                   _FinanceRow(
                     icon: Icons.shopping_cart_outlined,
+                    color: HomiesColors.teal,
                     title: g.title,
                     subtitle:
                         '${fmtDate(g.date)} · paid by ${state.findUser(g.payer)?.name ?? '—'}',
@@ -266,6 +289,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                 for (final n in sharedNecessities)
                   _FinanceRow(
                     icon: Icons.cleaning_services_outlined,
+                    color: HomiesColors.gold,
                     title: n.item,
                     subtitle:
                         '${fmtDate(n.date)} · paid by ${state.findUser(n.payer)?.name ?? '—'}',
@@ -365,16 +389,23 @@ class _FinanceScreenState extends State<FinanceScreen> {
   }
 }
 
-class _RentSummaryCard extends StatefulWidget {
+/// Rent status, payments and history. Shown inside Finance and, expanded, as
+/// the body of the dedicated Rent screen (rent.dart).
+class RentSummaryCard extends StatefulWidget {
   final double perPersonRent;
-  const _RentSummaryCard({required this.perPersonRent});
+  final bool initiallyExpanded;
+  const RentSummaryCard({
+    super.key,
+    required this.perPersonRent,
+    this.initiallyExpanded = false,
+  });
 
   @override
-  State<_RentSummaryCard> createState() => _RentSummaryCardState();
+  State<RentSummaryCard> createState() => _RentSummaryCardState();
 }
 
-class _RentSummaryCardState extends State<_RentSummaryCard> {
-  bool _expanded = false;
+class _RentSummaryCardState extends State<RentSummaryCard> {
+  late bool _expanded = widget.initiallyExpanded;
 
   String? _nextDue(HomiesState state) {
     var d = state.property.rentStartDate;
@@ -426,14 +457,14 @@ class _RentSummaryCardState extends State<_RentSummaryCard> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: HomiesColors.accentSoft,
+                  color: HomiesColors.goldSoft,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 alignment: Alignment.center,
                 child: const Icon(
                   Icons.home_outlined,
                   size: 22,
-                  color: HomiesColors.accentStrong,
+                  color: HomiesColors.gold,
                 ),
               ),
               const SizedBox(width: 12),
@@ -1252,6 +1283,10 @@ class _FinanceRow extends StatelessWidget {
   final int paidCount;
   final int totalCount;
   final VoidCallback? onTap;
+  // Category color for the icon badge when the item isn't fully paid yet —
+  // once everything's paid the badge switches to ok-green regardless, since
+  // that's a functional "settled" signal and takes priority over decoration.
+  final Color color;
 
   const _FinanceRow({
     required this.icon,
@@ -1260,6 +1295,7 @@ class _FinanceRow extends StatelessWidget {
     required this.amount,
     required this.paidCount,
     required this.totalCount,
+    this.color = HomiesColors.textDim,
     this.onTap,
   });
 
@@ -1277,13 +1313,15 @@ class _FinanceRow extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: allPaid ? HomiesColors.okSoft : HomiesColors.surface2,
+                color: allPaid
+                    ? HomiesColors.okSoft
+                    : color.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
                 icon,
                 size: 20,
-                color: allPaid ? HomiesColors.ok : HomiesColors.textDim,
+                color: allPaid ? HomiesColors.ok : color,
               ),
             ),
             const SizedBox(width: 12),

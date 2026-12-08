@@ -5,12 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 
-// ─── Local neutral palette (welcome screen only) ──────────────────────────────
-// The rest of the app uses HomiesColors.accent (sage-forest green). This landing
-// screen is deliberately monochrome-warm: warm near-black, warm stone/greys and
-// warm off-white surfaces. No green accent is referenced anywhere below.
+// ─── Local palette (welcome screen) ────────────────────────────────────────────
+// Brand ink for text/logo, plus the same decorative multi-color set used on
+// Home/Finance (theme.dart) so this first screen doesn't read as
+// flat monochrome next to the rest of the colorful app.
 const _ink = HomiesColors.text; // warm near-black 0xFF1C1A16
-const _inkGrad = Color(0xFF2C2823); // warm charcoal (dark card gradient end)
 const _stone = HomiesColors.textDim; // warm stone 0xFF6B6258
 const _faint = HomiesColors.textFaint; // warm muted 0xFFACA49A
 const _surface = HomiesColors.surface; // warm white 0xFFFEFDF9
@@ -58,7 +57,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -68,7 +67,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     end: 0.40,
                     child: const _BrandBar(),
                   ),
-                  const SizedBox(height: 36),
+                  const SizedBox(height: 22),
                   _FadeSlideIn(
                     parent: _entrance,
                     start: 0.05,
@@ -76,7 +75,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     child: _Hero(signedIn: signedIn, state: state),
                   ),
                   if (!signedIn && kDebugMode) ...[
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 10),
                     _FadeSlideIn(
                       parent: _entrance,
                       start: 0.10,
@@ -84,23 +83,23 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                       child: _DemoBanner(onTap: () => context.push('/demo')),
                     ),
                   ],
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 24),
                   _FadeSlideIn(
                     parent: _entrance,
                     start: 0.15,
                     end: 0.55,
                     child: const _SectionLabel('EVERYTHING IN ONE PLACE'),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   _FeatureGrid(entrance: _entrance),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 18),
                   _FadeSlideIn(
                     parent: _entrance,
                     start: 0.55,
                     end: 0.90,
                     child: const _MarketplaceSection(),
                   ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 18),
                   _FadeSlideIn(
                     parent: _entrance,
                     start: 0.62,
@@ -108,7 +107,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     child: const _Reassurance(),
                   ),
                   if (!signedIn) ...[
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 20),
                     _FadeSlideIn(
                       parent: _entrance,
                       start: 0.70,
@@ -226,11 +225,11 @@ class _BrandBar extends StatelessWidget {
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            color: _ink,
+            color: HomiesColors.accent,
             borderRadius: BorderRadius.circular(11),
             boxShadow: [
               BoxShadow(
-                color: _ink.withValues(alpha: 0.22),
+                color: HomiesColors.accent.withValues(alpha: 0.28),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -276,6 +275,21 @@ class _BrandBar extends StatelessWidget {
 
 // ─── Hero ─────────────────────────────────────────────────────────────────────
 
+// Same trick as the marketing site's `.lp-gradient-text` — one word in the
+// headline painted with a gradient instead of the flat ink color, so the
+// hero on first launch echoes the landing page's signature move.
+TextSpan _gradientSpan(String text, TextStyle base) {
+  return TextSpan(
+    text: text,
+    style: base.copyWith(
+      foreground: Paint()
+        ..shader = const LinearGradient(
+          colors: [HomiesColors.purple, HomiesColors.accent, HomiesColors.gold],
+        ).createShader(const Rect.fromLTWH(0, 0, 240, 44)),
+    ),
+  );
+}
+
 class _Hero extends StatelessWidget {
   final bool signedIn;
   final HomiesState state;
@@ -284,9 +298,13 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final eyebrow = signedIn ? 'Welcome back' : 'No more spreadsheets';
-    final headline = signedIn
-        ? 'Good to see you\nagain, ${state.currentUser!.name}.'
-        : 'Run a sharehouse\nwithout the drama.';
+    const headlineStyle = TextStyle(
+      color: _ink,
+      fontSize: 36,
+      height: 1.08,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -1.0,
+    );
     final subtitle = signedIn
         ? 'Pick up where you left off — bills, chores, and everything your house is keeping track of.'
         : 'Bills, bond, chores, parties and complaints — all in one place, with fair splits and a shared record everyone can trust.';
@@ -298,28 +316,32 @@ class _Hero extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
           decoration: BoxDecoration(
-            color: _surface,
+            color: HomiesColors.accentSoft,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: _border),
           ),
           child: Text(
             eyebrow,
             style: const TextStyle(
-              color: _stone,
+              color: HomiesColors.accentStrong,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
           ),
         ),
         const SizedBox(height: 18),
-        Text(
-          headline,
-          style: const TextStyle(
-            color: _ink,
-            fontSize: 36,
-            height: 1.08,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -1.0,
+        Text.rich(
+          TextSpan(
+            style: headlineStyle,
+            children: signedIn
+                ? [
+                    const TextSpan(text: 'Good to see you\nagain, '),
+                    _gradientSpan('${state.currentUser!.name}.', headlineStyle),
+                  ]
+                : [
+                    const TextSpan(text: 'Run a sharehouse\nwithout the '),
+                    _gradientSpan('drama', headlineStyle),
+                    const TextSpan(text: '.'),
+                  ],
           ),
         ),
         const SizedBox(height: 14),
@@ -363,7 +385,7 @@ class _PrimaryButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: _ink,
+          backgroundColor: HomiesColors.accent,
           foregroundColor: Colors.white,
           elevation: 0,
           shadowColor: Colors.transparent,
@@ -442,12 +464,15 @@ class _DemoBanner extends StatelessWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: _surface2,
+                  color: HomiesColors.goldSoft,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: _border),
                 ),
                 alignment: Alignment.center,
-                child: const Icon(Icons.bolt_rounded, color: _ink, size: 20),
+                child: const Icon(
+                  Icons.bolt_rounded,
+                  color: HomiesColors.gold,
+                  size: 20,
+                ),
               ),
               const SizedBox(width: 12),
               const Expanded(
@@ -497,11 +522,11 @@ class _MarketplaceSection extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [_ink, _inkGrad],
+          colors: [HomiesColors.purple, HomiesColors.pink],
         ),
         boxShadow: [
           BoxShadow(
-            color: _ink.withValues(alpha: 0.18),
+            color: HomiesColors.purple.withValues(alpha: 0.28),
             blurRadius: 24,
             offset: const Offset(0, 12),
           ),
@@ -633,21 +658,25 @@ class _FeatureGrid extends StatelessWidget {
       Icons.bolt_outlined,
       'Bills & bond',
       'Split utilities, track who paid, prorate by move-in date.',
+      HomiesColors.gold,
     ),
     _FeatureData(
       Icons.cleaning_services_outlined,
       'Chores',
       'A fair roster with photo proof and a paper trail.',
+      HomiesColors.teal,
     ),
     _FeatureData(
       Icons.celebration_outlined,
       'Parties & rules',
       'Plan events, RSVP, and keep house rules clear.',
+      HomiesColors.purple,
     ),
     _FeatureData(
       Icons.door_back_door_outlined,
       'Move out clean',
       '2-week notice, bond release, deductions explained.',
+      HomiesColors.pink,
     ),
   ];
 
@@ -686,7 +715,8 @@ class _FeatureData {
   final IconData icon;
   final String title;
   final String body;
-  const _FeatureData(this.icon, this.title, this.body);
+  final Color color;
+  const _FeatureData(this.icon, this.title, this.body, this.color);
 }
 
 class _FeatureCard extends StatelessWidget {
@@ -699,7 +729,12 @@ class _FeatureCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: _surface,
-        border: Border.all(color: _border),
+        border: Border(
+          left: BorderSide(color: _border),
+          right: BorderSide(color: _border),
+          bottom: BorderSide(color: _border),
+          top: BorderSide(color: data.color, width: 3),
+        ),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -709,12 +744,11 @@ class _FeatureCard extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: _surface2,
+              color: data.color.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _border),
             ),
             alignment: Alignment.center,
-            child: Icon(data.icon, size: 20, color: _ink),
+            child: Icon(data.icon, size: 20, color: data.color),
           ),
           const SizedBox(height: 12),
           Text(
@@ -792,14 +826,13 @@ class _Reassurance extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: _surface,
+              color: HomiesColors.tealSoft,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: _border),
             ),
             alignment: Alignment.center,
             child: const Icon(
               Icons.verified_user_rounded,
-              color: _ink,
+              color: HomiesColors.teal,
               size: 20,
             ),
           ),

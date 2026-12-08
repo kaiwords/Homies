@@ -366,309 +366,285 @@ class DashboardScreen extends StatelessWidget {
                       value:
                           '${active.length} / ${state.property.maxOccupants}',
                       sub: '${state.invites.length} invite(s) sent',
+                      onTap: () => context.go('/app/housemates'),
                     ),
                     StatTile(
                       label: 'Lease ends',
                       valueFontSize: 16,
                       value: fmtDate(state.property.leaseEnd),
                       sub: fmtRelative(state.property.leaseEnd),
+                      onTap: () => context.go('/app/property'),
                     ),
                   ],
                 ),
 
-                // Rent
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: HomiesColors.accentBorder,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.home_outlined,
-                        size: 20,
-                        color: HomiesColors.accentStrong,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                '${fmtAUD(state.property.rentAmount)} ',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 18,
-                                ),
-                              ),
-                              HomiesChip(
-                                cadenceLabel(state.property.rentCadence),
-                                tone: ChipTone.accent,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Rent · your share ≈ ${fmtAUD(perPersonRent)}'
-                            '${nextRent != null ? ' · next ${fmtRelative(nextRent)}' : ''}',
-                            style: const TextStyle(
-                              color: HomiesColors.textDim,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (user.role == 'leaseholder')
-                      IconButton(
-                        icon: const Icon(
-                          Icons.edit_outlined,
-                          size: 18,
-                          color: HomiesColors.textDim,
+                // Rent → Rent screen
+                _link(
+                  context,
+                  '/app/rent',
+                  Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: HomiesColors.goldBorder,
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        tooltip: 'Edit rent',
-                        onPressed: () => _editRent(context, state),
-                      )
-                    else
-                      OutlinedButton(
-                        onPressed: () => context.go('/app/property'),
-                        child: const Text('Lease'),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.home_outlined,
+                          size: 20,
+                          color: HomiesColors.gold,
+                        ),
                       ),
-                  ],
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  '${fmtAUD(state.property.rentAmount)} ',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 18,
+                                  ),
+                                ),
+                                HomiesChip(
+                                  cadenceLabel(state.property.rentCadence),
+                                  tone: ChipTone.accent,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Rent · your share ≈ ${fmtAUD(perPersonRent)}'
+                              '${nextRent != null ? ' · next ${fmtRelative(nextRent)}' : ''}',
+                              style: const TextStyle(
+                                color: HomiesColors.textDim,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (user.role == 'leaseholder')
+                        IconButton(
+                          icon: const Icon(
+                            Icons.edit_outlined,
+                            size: 18,
+                            color: HomiesColors.textDim,
+                          ),
+                          tooltip: 'Edit rent',
+                          onPressed: () => _editRent(context, state),
+                        ),
+                      const Icon(
+                        Icons.chevron_right,
+                        color: HomiesColors.textFaint,
+                      ),
+                    ],
+                  ),
                 ),
 
                 // Upcoming parties
                 if (upcomingParties.isNotEmpty)
+                  _link(
+                    context,
+                    '/app/parties',
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _sectionTitle('Upcoming parties'),
+                        const SizedBox(height: 10),
+                        for (final p in upcomingParties.take(3))
+                          _PartyRow(party: p),
+                      ],
+                    ),
+                  ),
+
+                // Cleaning schedule → Cleaning screen
+                _link(
+                  context,
+                  '/app/cleaning',
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: Text(
-                              'Upcoming parties',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          OutlinedButton(
-                            onPressed: () => context.go('/app/parties'),
-                            child: const Text('All'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      for (final p in upcomingParties.take(3))
-                        _PartyRow(party: p),
-                    ],
-                  ),
-
-                // Cleaning schedule
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Your cleaning',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        HomiesChip(
+                      _sectionTitle(
+                        'Your cleaning',
+                        trailing: HomiesChip(
                           cadenceLabel(cadence),
                           tone: ChipTone.accent,
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    if (myRoster.isEmpty && myTasks.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8),
-                        child: Text(
-                          "You're all clear — nothing assigned to you right now.",
-                          style: TextStyle(
-                            color: HomiesColors.textDim,
-                            fontSize: 13,
+                      ),
+                      const SizedBox(height: 10),
+                      if (myRoster.isEmpty && myTasks.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            "You're all clear — nothing assigned to you right now.",
+                            style: TextStyle(
+                              color: HomiesColors.textDim,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
-                      ),
-                    for (final r in myRoster)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 7),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: HomiesColors.accentBorder,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                r.day,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 12,
-                                  color: HomiesColors.accentStrong,
+                      for (final r in myRoster)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 7),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: HomiesColors.tealBorder,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  r.day,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                    color: HomiesColors.teal,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    r.area.isNotEmpty
-                                        ? r.area
-                                        : 'General clean',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                  if (showNextDates)
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
                                     Text(
-                                      'Next: ${fmtDate(_nextWeekday(r.day).toIso8601String())}',
+                                      r.area.isNotEmpty
+                                          ? r.area
+                                          : 'General clean',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                    if (showNextDates)
+                                      Text(
+                                        'Next: ${fmtDate(_nextWeekday(r.day).toIso8601String())}',
+                                        style: const TextStyle(
+                                          color: HomiesColors.textDim,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      for (final t in myTasks)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 7),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.cleaning_services_outlined,
+                                size: 16,
+                                color: HomiesColors.teal,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      t.task,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Due ${fmtRelative(t.dueDate)}',
                                       style: const TextStyle(
                                         color: HomiesColors.textDim,
                                         fontSize: 11,
                                       ),
                                     ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    for (final t in myTasks)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 7),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.cleaning_services_outlined,
-                              size: 16,
-                              color: HomiesColors.textDim,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    t.task,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                  Text(
-                                    'Due ${fmtRelative(t.dueDate)}',
-                                    style: const TextStyle(
-                                      color: HomiesColors.textDim,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    if (myRoster.isNotEmpty || myTasks.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: OutlinedButton(
-                            onPressed: () => context.go('/app/cleaning'),
-                            child: const Text('Open cleaning'),
+                            ],
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
 
                 // Bills due
                 if (myUnpaidBills.isNotEmpty)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Text(
-                        'Bills due',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      for (final b in myUnpaidBills.take(3))
-                        _row(
-                          context,
-                          Icons.bolt_outlined,
-                          b.title,
-                          'Due ${fmtRelative(b.dueDate)} · your share ${fmtAUD(b.shares[user.id] ?? 0)}',
-                          '/app/bills',
-                        ),
-                      if (myUnpaidBills.length > 3)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            '+${myUnpaidBills.length - 3} more — open Finance to view all',
-                            style: const TextStyle(
-                              color: HomiesColors.textDim,
-                              fontSize: 12,
+                  _link(
+                    context,
+                    '/app/bills',
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _sectionTitle('Bills due'),
+                        const SizedBox(height: 10),
+                        for (final b in myUnpaidBills.take(3))
+                          _row(
+                            Icons.bolt_outlined,
+                            b.title,
+                            'Due ${fmtRelative(b.dueDate)} · your share ${fmtAUD(b.shares[user.id] ?? 0)}',
+                          ),
+                        if (myUnpaidBills.length > 3)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              '+${myUnpaidBills.length - 3} more — open Bills to view all',
+                              style: const TextStyle(
+                                color: HomiesColors.textDim,
+                                fontSize: 12,
+                              ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
               ]),
 
               // Open complaints
               if (openComplaints.isNotEmpty)
-                HomiesCard(
-                  borderColor: HomiesColors.dangerBorder,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Open complaints',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: HomiesColors.danger,
+                _link(
+                  context,
+                  '/app/complaints',
+                  HomiesCard(
+                    borderColor: HomiesColors.dangerBorder,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Open complaints',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: HomiesColors.danger,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'There ${openComplaints.length == 1 ? 'is' : 'are'} ${openComplaints.length} unresolved.',
-                        style: const TextStyle(
-                          color: HomiesColors.textDim,
-                          fontSize: 12,
+                        const SizedBox(height: 8),
+                        Text(
+                          'There ${openComplaints.length == 1 ? 'is' : 'are'} ${openComplaints.length} unresolved.',
+                          style: const TextStyle(
+                            color: HomiesColors.textDim,
+                            fontSize: 12,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      OutlinedButton(
-                        onPressed: () => context.go('/app/complaints'),
-                        child: const Text('Review'),
-                      ),
-                    ],
+                        const SizedBox(height: 12),
+                        OutlinedButton(
+                          onPressed: () => context.go('/app/complaints'),
+                          child: const Text('Review'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
             ],
@@ -696,18 +672,36 @@ class DashboardScreen extends StatelessWidget {
     ],
   );
 
-  Widget _row(
-    BuildContext context,
-    IconData icon,
-    String title,
-    String sub,
-    String path,
-  ) {
+  /// Makes a whole dashboard section open its own screen. Buttons inside the
+  /// section (e.g. "Edit rent") still win the tap.
+  Widget _link(BuildContext context, String path, Widget child) => Semantics(
+    button: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => context.go(path),
+      child: child,
+    ),
+  );
+
+  Widget _sectionTitle(String title, {Widget? trailing}) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          title,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+      ),
+      ?trailing,
+      const Icon(Icons.chevron_right, color: HomiesColors.textFaint),
+    ],
+  );
+
+  Widget _row(IconData icon, String title, String sub) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: HomiesColors.textDim),
+          Icon(icon, size: 20, color: HomiesColors.pink),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -726,10 +720,6 @@ class DashboardScreen extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-          OutlinedButton(
-            onPressed: () => context.go(path),
-            child: const Text('Open'),
           ),
         ],
       ),
@@ -859,7 +849,7 @@ class _PartyRow extends StatelessWidget {
             width: 46,
             padding: const EdgeInsets.symmetric(vertical: 6),
             decoration: BoxDecoration(
-              color: HomiesColors.accentBorder,
+              color: HomiesColors.purpleBorder,
               borderRadius: BorderRadius.circular(10),
             ),
             alignment: Alignment.center,
@@ -871,7 +861,7 @@ class _PartyRow extends StatelessWidget {
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 11,
-                    color: HomiesColors.accentStrong,
+                    color: HomiesColors.purple,
                   ),
                 ),
                 Text(
@@ -879,7 +869,7 @@ class _PartyRow extends StatelessWidget {
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 20,
-                    color: HomiesColors.accentStrong,
+                    color: HomiesColors.purple,
                   ),
                 ),
               ],

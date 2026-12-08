@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useState, useCallback, useMemo, useRef } from 'react'
 import {
   onAuthStateChanged,
   createUserWithEmailAndPassword,
@@ -71,8 +71,12 @@ function buildProfileFromFirestore(fbUser, data) {
 
 export function HomiesProvider({ children }) {
   const [state, setState] = useState(() => loadState())
+  // Latest state for the long-lived auth listener below (which must not
+  // re-subscribe on every state change). Synced after render, not during it.
   const stateRef = useRef(state)
-  stateRef.current = state
+  useLayoutEffect(() => {
+    stateRef.current = state
+  }, [state])
 
   useEffect(() => {
     try {

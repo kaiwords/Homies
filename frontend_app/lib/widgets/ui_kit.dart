@@ -583,16 +583,31 @@ class StatTile extends StatelessWidget {
   final String value;
   final String? sub;
   final double valueFontSize;
+  final VoidCallback? onTap;
   const StatTile({
     super.key,
     required this.label,
     required this.value,
     this.sub,
     this.valueFontSize = 22,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final tile = _tile();
+    if (onTap == null) return tile;
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: tile,
+      ),
+    );
+  }
+
+  Widget _tile() {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(

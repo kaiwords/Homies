@@ -75,23 +75,6 @@ test('listings: any signed-in user reads, but only the owner can modify', async 
   await assertFails(deleteDoc(doc(db('carol'), 'listings', 'l1')));
 });
 
-test('essentials / listingReviews: only owner writes', async () => {
-  await seed('essentials', 'e1', { postedBy: 'bob' });
-  await assertFails(updateDoc(doc(db('carol'), 'essentials', 'e1'), { hours: 'x' }));
-  await assertSucceeds(updateDoc(doc(db('bob'), 'essentials', 'e1'), { hours: 'x' }));
-
-  await seed('listingReviews', 'r1', { fromUserId: 'alice', rating: 5 });
-  await assertFails(updateDoc(doc(db('carol'), 'listingReviews', 'r1'), { rating: 1 }));
-  await assertSucceeds(updateDoc(doc(db('alice'), 'listingReviews', 'r1'), { rating: 4 }));
-});
-
-test('essentialBookings: only the client and the business owner can see a booking', async () => {
-  await seed('essentialBookings', 'b1', { requestedBy: 'alice', businessOwnerId: 'bob', participants: ['alice', 'bob'] });
-  await assertFails(getDoc(doc(db('carol'), 'essentialBookings', 'b1')));
-  await assertSucceeds(getDoc(doc(db('alice'), 'essentialBookings', 'b1')));
-  await assertSucceeds(getDoc(doc(db('bob'), 'essentialBookings', 'b1')));
-});
-
 test('inspections: only the requester and the poster can see an inspection', async () => {
   await seed('inspections', 'ins1', { requestedBy: 'alice', to: 'bob', participants: ['alice', 'bob'] });
   await assertFails(getDoc(doc(db('carol'), 'inspections', 'ins1')));

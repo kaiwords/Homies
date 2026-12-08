@@ -5,8 +5,15 @@ import { Avatar } from '../components/Avatar.jsx'
 import { fmtAUD, fmtDate, fmtRelative, equalSplit } from '../lib/format.js'
 
 export function Termination() {
-  const { state, update, currentUser } = useHomies()
+  const { currentUser } = useHomies()
   if (currentUser?.role !== 'leaseholder') return <Navigate to="/app" replace />
+  return <TerminationPlanner />
+}
+
+// Split out so its hooks always run in the same order: the role check above
+// returns early, which React forbids before a hook call in one component.
+function TerminationPlanner() {
+  const { state, update } = useHomies()
   const isLeaseholder = true
   const housemates = state.users.filter((u) => !u.pending && !u.moveOutDate)
   const totalBond = housemates.reduce((s, u) => s + (u.bondAmount || 0), 0)

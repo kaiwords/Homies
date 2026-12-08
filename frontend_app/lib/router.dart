@@ -7,13 +7,12 @@ import 'package:go_router/go_router.dart';
 import 'state/app_state.dart';
 import 'screens/accept_invite.dart';
 import 'screens/admin_verifications.dart';
-import 'screens/business_dashboard.dart';
 import 'screens/finance.dart';
+import 'screens/rent.dart';
 import 'screens/bills.dart';
 import 'screens/cleaning.dart';
 import 'screens/complaints.dart';
 import 'screens/dashboard.dart';
-import 'screens/essentials.dart';
 import 'screens/demo_login.dart';
 import 'screens/groceries.dart';
 import 'screens/house_rules.dart';
@@ -129,17 +128,9 @@ GoRouter buildRouter(HomiesState state) {
       if (!inApp) return null;
       // Not signed in — bounce protected routes to login.
       if (user == null) return '/login';
-      // Signed in but not invited into a house — restricted to a small set of
-      // pages. Business accounts have no house/lease features at all, so they
-      // get their own seller-focused pages instead of the room marketplace.
-      if (!user.member) {
-        final allowed = user.role == 'business'
-            ? const {'/app/essentials', '/app/business'}
-            : const {'/app/listings'};
-        if (!allowed.contains(loc)) {
-          return user.role == 'business' ? '/app/essentials' : '/app/listings';
-        }
-      }
+      // Signed in but not invited into a house — limited to the room
+      // marketplace until a leaseholder invites them in.
+      if (!user.member && loc != '/app/listings') return '/app/listings';
       return null;
     },
     routes: [
@@ -183,7 +174,7 @@ GoRouter buildRouter(HomiesState state) {
           // screen are simultaneously partially visible/animating in the same
           // body area -- what reads as "the previous screen lingers before the
           // next one appears" when tapping between tabs (e.g. Home <->
-          // Essentials). `NoTransitionPage` makes the swap instant (matching
+          // Finance). `NoTransitionPage` makes the swap instant (matching
           // how a tab bar is expected to behave) and removes that window
           // entirely. Drill-down navigation from within a screen (e.g. opening
           // a listing's detail page) is unaffected -- those go through plain
@@ -207,6 +198,7 @@ GoRouter buildRouter(HomiesState state) {
           GoRoute(path: '/app/issues', pageBuilder: (_, _) => const NoTransitionPage(child: IssuesScreen())),
           GoRoute(path: '/app/complaints', pageBuilder: (_, _) => const NoTransitionPage(child: ComplaintsScreen())),
           GoRoute(path: '/app/finance', pageBuilder: (_, _) => const NoTransitionPage(child: FinanceScreen())),
+          GoRoute(path: '/app/rent', pageBuilder: (_, _) => const NoTransitionPage(child: RentScreen())),
           GoRoute(path: '/app/my-spending', pageBuilder: (_, _) => const NoTransitionPage(child: MySpendingScreen())),
           GoRoute(path: '/app/shopping', pageBuilder: (_, s) => const NoTransitionPage(child: ShoppingListScreen())),
           GoRoute(path: '/app/notifications', pageBuilder: (_, s) => const NoTransitionPage(child: NotificationsScreen())),
@@ -216,8 +208,6 @@ GoRouter buildRouter(HomiesState state) {
           GoRoute(path: '/app/welcome-guide', pageBuilder: (_, _) => const NoTransitionPage(child: WelcomeGuideScreen())),
           GoRoute(path: '/app/leaving', pageBuilder: (_, _) => const NoTransitionPage(child: LeavingScreen())),
           GoRoute(path: '/app/terms', pageBuilder: (_, _) => const NoTransitionPage(child: TermsScreen())),
-          GoRoute(path: '/app/essentials', pageBuilder: (_, _) => const NoTransitionPage(child: EssentialsScreen())),
-          GoRoute(path: '/app/business', pageBuilder: (_, _) => const NoTransitionPage(child: BusinessDashboardScreen())),
         ],
       ),
       ShellRoute(

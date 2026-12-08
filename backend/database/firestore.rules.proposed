@@ -8,15 +8,12 @@ rules_version = '2';
 // Client contract (Phase 2 must produce data in these shapes):
 //  - Public, read-by-all / write-by-owner:
 //      listings        owner field: `by`
-//      essentials      owner field: `postedBy`
-//      listingReviews  owner field: `fromUserId`
 //  - Private, scoped to a `participants` array of uids (client queries these
 //    with `where('participants', arrayContains: myUid)` so the listen is
 //    provably within the rules — "rules are not filters"):
 //      listingInterests   participants: [from, to]
 //      postMessages       participants: [from, to]
 //      inspections        participants: [requestedBy, to]
-//      essentialBookings  participants: [requestedBy, businessOwnerId]
 //  - appNotifications: recipient field `forUserId` (client queries
 //      `where('forUserId', isEqualTo: myUid)`).
 //  - House membership is added ONLY by the `redeemInvite` Cloud Function
@@ -45,7 +42,7 @@ service cloud.firestore {
       allow get: if isSignedIn() && (uid() == userId || isAdmin());
       allow list: if isAdmin();
       allow create: if isSignedIn() && (
-        (uid() == userId && request.resource.data.role in ['tenant', 'leaseholder', 'business'])
+        (uid() == userId && request.resource.data.role in ['tenant', 'leaseholder'])
         || isAdmin()
       );
       // A user may edit their own profile but never self-change the two real
@@ -90,20 +87,10 @@ service cloud.firestore {
       allow create: if isSignedIn() && request.resource.data.by == uid();
       allow update, delete: if isSignedIn() && resource.data.by == uid();
     }
-    match /essentials/{id} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() && request.resource.data.postedBy == uid();
-      allow update, delete: if isSignedIn() && resource.data.postedBy == uid();
-    }
-    match /listingReviews/{id} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() && request.resource.data.fromUserId == uid();
-      allow update, delete: if isSignedIn() && resource.data.fromUserId == uid();
-    }
 
     // ── Private, participant-scoped collections ────────────────────────────
     // Applications (lifestyle answers + emergency contacts), DM threads,
-    // inspection requests and service bookings. Only the uids listed in
+    // and inspection requests. Only the uids listed in
     // `participants` can read or write; clients query with array-contains.
     match /listingInterests/{id} {
       allow read, update: if isParticipant();
@@ -119,11 +106,6 @@ service cloud.firestore {
       allow read, update: if isParticipant();
       allow create: if willBeParticipant();
       allow delete: if isParticipant();
-    }
-    match /essentialBookings/{id} {
-      allow read, update: if isParticipant();
-      allow create: if willBeParticipant();
-      allow delete: if false;
     }
 
     // ── Notifications ──────────────────────────────────────────────────────

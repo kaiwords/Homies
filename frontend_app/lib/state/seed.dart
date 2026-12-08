@@ -9,8 +9,8 @@ class SeedData {
         id: 'p1',
         address: '12 Marrickville Road, Marrickville NSW 2204',
         type: 'House',
-        bedrooms: 4,
-        bathrooms: 2,
+        bedrooms: 6,
+        bathrooms: 3,
         features: {
           'parking': true,
           'laundry': true,
@@ -27,11 +27,11 @@ class SeedData {
         rentStartDate: '2025-09-01',
         bondWeeks: 4,
         advanceWeeks: 2,
-        maxOccupants: 5,
+        maxOccupants: 6,
         setupComplete: true,
       );
 
-  // 1 platform admin + 2 leaseholders + 3 tenants.
+  // 1 platform admin + 2 leaseholders + 4 tenants (+ 1 pending applicant).
   static List<User> users() => [
         User(
           id: 'u0',
@@ -187,132 +187,120 @@ class SeedData {
           advanceRentPaid: false,
           pending: true,
         ),
-        // Standalone business account — no house features, just Essentials
-        // listings + analytics. Demonstrates the business signup path
-        // without needing to sign up for real.
+        // Two more active tenants, bringing the house to 2 leaseholders + 4
+        // tenants (Aisha above stays pending, i.e. a 5th applicant, not yet
+        // moved in).
         User(
-          id: 'u6',
-          name: 'Sam Nguyen',
-          initials: 'SN',
-          role: 'business',
-          email: 'sam@marrickvilleclean.example.com',
-          phone: '0400 552 118',
-          member: false,
-          pending: false,
-          businessName: 'Marrickville Clean Co.',
+          id: 'u7',
+          name: 'Ben Carter',
+          initials: 'BC',
+          role: 'tenant',
+          email: 'ben.carter@example.com',
+          phone: '0447 812 390',
+          moveInDate: '2025-10-15',
+          bondPaid: true,
+          bondAmount: 784,
+          docVerified: true,
+          advanceRentPaid: true,
+          acceptedRulesAt: '2025-10-14T17:20:00.000',
+          lifestyle: Lifestyle(
+            smoking: 'non-smoker',
+            alcohol: 'social',
+            drugs: 'no',
+            relationship: 'single',
+            pets: 'none',
+            schedule: 'flexible',
+            guests: 'sometimes',
+            cleanliness: 'tidy',
+            diet: 'none',
+            occupation: 'Graphic designer',
+          ),
+          emergency: EmergencyContact(name: 'Rosa Carter', relationship: 'Mother', phone: '0447 220 118'),
+          leaseholderUserId: 'u1',
+          leaseholderName: 'Maya Chen',
         ),
-      ];
-
-  // Essentials listings — the demo business account posts a couple of
-  // services, and (since posting isn't role-gated) a couple of housemates
-  // post their own side-hustles too. Pre-seeded with "views" (viewedBy) so
-  // analytics dashboards show non-zero numbers the moment you sign in.
-  static List<EssentialListing> essentials() => [
-        EssentialListing(
-          id: 'es-demo1',
-          postedBy: 'u6',
-          businessName: 'Marrickville Clean Co.',
-          category: 'cleaning',
-          description: 'End-of-lease and regular house cleans, servicing the Inner West.',
-          phone: '0400 552 118',
-          hours: 'Mon-Sat 8am-5pm',
-          postedAt: '2026-06-01T09:00:00.000',
-          viewedBy: ['u3', 'u4'],
-        ),
-        EssentialListing(
-          id: 'es-demo2',
-          postedBy: 'u6',
-          businessName: 'Marrickville Clean Co.',
-          category: 'removal',
-          description: 'Small-load removals and furniture pickup/drop-off — same team as our cleans.',
-          phone: '0400 552 118',
-          hours: 'Mon-Sat 8am-5pm',
-          postedAt: '2026-06-08T10:30:00.000',
-          viewedBy: ['u5'],
-        ),
-        EssentialListing(
-          id: 'es-demo3',
-          postedBy: 'u4',
-          businessName: 'Tom\'s Driving Lessons',
-          category: 'driving',
-          description: 'Patient, uni-student instructor — weekend lessons around the Inner West, own dual-control car.',
-          phone: '0438 145 770',
-          hours: 'Sat-Sun 9am-4pm',
-          postedAt: '2026-06-12T15:00:00.000',
-          viewedBy: ['u3', 'u5'],
-        ),
-        EssentialListing(
-          id: 'es-demo4',
-          postedBy: 'u3',
-          businessName: 'Priya\'s Tutoring',
-          category: 'other',
-          description: 'Science & maths tutoring, high school level. Evenings after my nursing shifts.',
-          phone: '0431 902 564',
-          postedAt: '2026-06-14T18:20:00.000',
-          viewedBy: ['u1'],
-        ),
-      ];
-
-  // A couple of demo Essentials bookings, so essential_bookings.dart and the
-  // business dashboard's "your consumers" list aren't empty.
-  static List<EssentialBooking> essentialBookings() => [
-        EssentialBooking(
-          id: 'eb-demo1',
-          listingId: 'es-demo1',
-          requestedBy: 'u3', // Priya
-          businessOwnerId: 'u6', // Sam
-          date: '2026-06-20',
-          slot: '10:00 am',
-          note: 'Fortnightly clean, 4-bedroom house.',
-          status: 'confirmed',
-          createdAt: '2026-06-10T14:20:00.000',
-          updatedAt: '2026-06-10T16:00:00.000',
-          frequency: 'fortnightly',
-        ),
-        EssentialBooking(
-          id: 'eb-demo2',
-          listingId: 'es-demo3',
-          requestedBy: 'u5', // Aisha
-          businessOwnerId: 'u4', // Tom
-          date: '2026-06-21',
-          slot: '9:00 am',
-          note: 'First lesson — complete beginner.',
-          status: 'pending',
-          createdAt: '2026-06-15T09:00:00.000',
-          updatedAt: '2026-06-15T09:00:00.000',
-        ),
-      ];
-
-  // A few demo ratings on Essentials posts, both directions, so the review
-  // sections on essential_detail.dart and the business dashboard show real
-  // stars instead of "No reviews yet."
-  static List<ListingReview> listingReviews() => [
-        ListingReview(
-          id: 'lr-demo1',
-          listingId: 'es-demo1',
-          targetUserId: 'u6',
-          targetUserName: 'Sam Nguyen',
-          fromUserId: 'u3',
-          fromUserName: 'Priya Sharma',
-          rating: 5,
-          body: 'Sam was fantastic — very thorough clean, right on time.',
-          date: '2026-06-21',
-        ),
-        ListingReview(
-          id: 'lr-demo2',
-          listingId: 'es-demo1',
-          targetUserId: 'u3',
-          targetUserName: 'Priya Sharma',
-          fromUserId: 'u6',
-          fromUserName: 'Sam Nguyen',
-          rating: 5,
-          body: 'Great client — responsive and the house was easy to work in.',
-          date: '2026-06-21',
+        User(
+          id: 'u8',
+          name: 'Zoe Whitfield',
+          initials: 'ZW',
+          role: 'tenant',
+          email: 'zoe.whitfield@example.com',
+          phone: '0412 664 902',
+          moveInDate: '2025-11-01',
+          bondPaid: true,
+          bondAmount: 784,
+          docVerified: true,
+          advanceRentPaid: true,
+          acceptedRulesAt: '2025-10-30T09:15:00.000',
+          lifestyle: Lifestyle(
+            smoking: 'non-smoker',
+            alcohol: 'none',
+            drugs: 'no',
+            relationship: 'relationship',
+            pets: 'none',
+            schedule: 'early-bird',
+            guests: 'rarely',
+            cleanliness: 'very-tidy',
+            diet: 'vegan',
+            occupation: 'Physiotherapist',
+          ),
+          emergency: EmergencyContact(name: 'Mark Whitfield', relationship: 'Father', phone: '0412 550 774'),
+          leaseholderUserId: 'u2',
+          leaseholderName: 'Daniel Okafor',
         ),
       ];
 
   static List<Invite> invites() => [];
-  static List<HouseRule> rules() => [];
+  static List<HouseRule> rules() => [
+        HouseRule(
+          id: 'r1',
+          text: 'No smoking inside — vaping and smoking on the balcony only.',
+          addedBy: 'u1',
+          addedAt: '2025-08-28',
+        ),
+        HouseRule(
+          id: 'r2',
+          text: 'Quiet hours are 10pm–7am on weeknights, 11pm–8am on weekends.',
+          addedBy: 'u1',
+          addedAt: '2025-08-28',
+        ),
+        HouseRule(
+          id: 'r3',
+          text: 'Give the house at least 2 days notice before having guests stay over.',
+          addedBy: 'u1',
+          addedAt: '2025-08-29',
+        ),
+        HouseRule(
+          id: 'r4',
+          text: 'Parties need sign-off from everyone at least a week ahead — see the Parties tab.',
+          addedBy: 'u1',
+          addedAt: '2025-08-29',
+        ),
+        HouseRule(
+          id: 'r5',
+          text: 'Clean up shared spaces (kitchen, bathroom) the same day you use them.',
+          addedBy: 'u1',
+          addedAt: '2025-08-30',
+        ),
+        HouseRule(
+          id: 'r6',
+          text: 'Label your food in the fridge — anything unlabelled after a week may be tossed.',
+          addedBy: 'u1',
+          addedAt: '2025-09-02',
+        ),
+        HouseRule(
+          id: 'r7',
+          text: 'No pets without agreement from all housemates first.',
+          addedBy: 'u1',
+          addedAt: '2025-09-02',
+        ),
+        HouseRule(
+          id: 'r8',
+          text: 'Pay your share of bills within 3 days of the reminder going out.',
+          addedBy: 'u1',
+          addedAt: '2025-09-05',
+        ),
+      ];
 
   // A few demo bills, including saved payment records (by name + date) so the
   // "who paid, and when" history is visible the moment the demo loads.
@@ -491,6 +479,72 @@ class SeedData {
               'Final-year engineering student, mostly on campus during the week. Tidy, love to cook, keen to find a sociable but laid-back house.',
           createdAt: '2026-05-22',
         ),
+        Listing(
+          id: 'l5',
+          type: 'tenant-wanted',
+          by: 'u1', // Maya (leaseholder)
+          title: 'Spacious single room near the light rail',
+          suburb: 'Dulwich Hill',
+          rent: 260,
+          availableFrom: '2026-08-01',
+          description:
+              'Bright single room in a well-kept 4-bed sharehouse. Off-street parking, bills included, and a 5 minute walk to the light rail. Looking for someone tidy and easy-going.',
+          createdAt: '2026-06-02',
+          billsIncluded: true,
+          hasParking: true,
+        ),
+        Listing(
+          id: 'l6',
+          type: 'room-wanted',
+          by: 'u5', // Aisha (tenant)
+          title: 'Friendly professional seeking a room close to transport',
+          suburb: 'Inner West',
+          budget: 300,
+          availableFrom: '2026-07-15',
+          description:
+              'Working full-time in the city, home most evenings and weekends. Non-smoker, quiet and respectful, happy to share references.',
+          createdAt: '2026-06-04',
+        ),
+        Listing(
+          id: 'l7',
+          type: 'tenant-wanted',
+          by: 'u2', // Daniel (leaseholder)
+          title: 'Bright room with backyard access',
+          suburb: 'Marrickville',
+          rent: 275,
+          availableFrom: '2026-07-20',
+          description:
+              'Sunny room opening onto a shared backyard. Dishwasher, fast wifi, and a relaxed household that keeps to itself on weeknights. Any gender welcome.',
+          createdAt: '2026-06-06',
+          genderPref: 'any',
+        ),
+        Listing(
+          id: 'l8',
+          type: 'room-wanted',
+          by: 'u3', // Priya (tenant)
+          title: 'Nurse looking for a second housemate spot nearby',
+          suburb: 'Marrickville / Dulwich Hill',
+          budget: 310,
+          availableFrom: '2026-08-15',
+          description:
+              'A friend and I are both after rooms in the same house if possible. Clean, quiet, happy to provide references from my current leaseholder.',
+          createdAt: '2026-07-30',
+        ),
+        Listing(
+          id: 'l9',
+          type: 'tenant-wanted',
+          by: 'u1', // Maya (leaseholder)
+          title: 'Double room, pet-friendly household',
+          suburb: 'Marrickville',
+          rent: 300,
+          availableFrom: '2026-09-01',
+          description:
+              'Large double room in a relaxed, pet-friendly house. Backyard, dishwasher and a 10 minute walk to the station. Happy to consider couples.',
+          createdAt: '2026-08-02',
+          billsIncluded: true,
+          hasPool: false,
+          hasParking: true,
+        ),
       ];
 
   static List<ListingInterest> listingInterests() => [];
@@ -499,185 +553,6 @@ class SeedData {
   // Demo in-post conversations across all four listings — leaseholders,
   // tenants, and a newcomer, including performance requests and shares.
   static List<PostMessage> postMessages() => [
-        // ── es-demo1 (Marrickville Clean Co.) × Priya ────────────────────────
-        PostMessage(
-          id: 'pm-demo1',
-          listingId: 'es-demo1',
-          from: 'u3', // Priya
-          to: 'u6', // Sam (business)
-          text: 'Hi! Do you do fortnightly cleans for a 4-bedroom share house?',
-          at: '2026-06-10T14:00:00.000',
-        ),
-        PostMessage(
-          id: 'pm-demo1b',
-          listingId: 'es-demo1',
-          from: 'u6',
-          to: 'u3',
-          text: 'Hi Priya! Yes, fortnightly is our most common booking for a 4-bed. Sent you a booking request for the 20th at 10am 🙂',
-          at: '2026-06-10T14:20:00.000',
-        ),
-        // ── es-demo2 (Marrickville Clean Co. removals) × Aisha ───────────────
-        PostMessage(
-          id: 'pm-es2a',
-          listingId: 'es-demo2',
-          from: 'u5', // Aisha
-          to: 'u6',
-          text: 'Hey, do you handle single-item pickups? Just need a couch moved across suburbs.',
-          at: '2026-06-09T11:00:00.000',
-        ),
-        PostMessage(
-          id: 'pm-es2b',
-          listingId: 'es-demo2',
-          from: 'u6',
-          to: 'u5',
-          text: 'Yep, single items are fine! Flat callout fee plus \$40 for the move. Send me the two addresses whenever suits.',
-          at: '2026-06-09T11:35:00.000',
-        ),
-        // ── es-demo3 (Tom's driving lessons) × Priya ──────────────────────────
-        PostMessage(
-          id: 'pm-es3a',
-          listingId: 'es-demo3',
-          from: 'u3', // Priya
-          to: 'u4', // Tom
-          text: 'Hi Tom, are you taking new students at the moment? Never driven before, complete beginner 😅',
-          at: '2026-06-13T09:00:00.000',
-        ),
-        PostMessage(
-          id: 'pm-es3b',
-          listingId: 'es-demo3',
-          from: 'u4',
-          to: 'u3',
-          text: 'Always room for one more! Beginners are honestly my favourite — no bad habits to unlearn yet. Weekend slots work best for me.',
-          at: '2026-06-13T09:20:00.000',
-        ),
-        // ── es-demo3 (Tom's driving lessons) × Aisha (booking thread) ─────────
-        PostMessage(
-          id: 'pm-es3c',
-          listingId: 'es-demo3',
-          from: 'u5', // Aisha
-          to: 'u4',
-          text: 'Booked a lesson for the 21st — let me know if 9am works, thank you!',
-          at: '2026-06-15T09:00:00.000',
-        ),
-        PostMessage(
-          id: 'pm-es3d',
-          listingId: 'es-demo3',
-          from: 'u4',
-          to: 'u5',
-          text: 'Got it, just need to double check my calendar — will confirm tonight.',
-          at: '2026-06-15T09:10:00.000',
-        ),
-        // ── es-demo4 (Priya's tutoring) × Maya ────────────────────────────────
-        PostMessage(
-          id: 'pm-es4a',
-          listingId: 'es-demo4',
-          from: 'u1', // Maya
-          to: 'u3',
-          text: 'My cousin\'s struggling with year 11 chemistry — do you tutor high schoolers outside the inner west too?',
-          at: '2026-06-15T19:00:00.000',
-        ),
-        PostMessage(
-          id: 'pm-es4b',
-          listingId: 'es-demo4',
-          from: 'u3',
-          to: 'u1',
-          text: 'I can do online sessions for anyone outside the area! Happy to do a free 15-min intro call first.',
-          at: '2026-06-15T19:30:00.000',
-        ),
-        // ── gd-demo1 (Sam's vacuum cleaner) × Maya ─────────────────────────────
-        PostMessage(
-          id: 'pm-gd1a',
-          listingId: 'gd-demo1',
-          from: 'u1', // Maya
-          to: 'u6', // Sam (business)
-          text: 'Hey, is this still available? Would be perfect for our share house.',
-          at: '2026-06-07T10:00:00.000',
-        ),
-        PostMessage(
-          id: 'pm-gd1b',
-          listingId: 'gd-demo1',
-          from: 'u6',
-          to: 'u1',
-          text: 'Yep, still have it! Barely used it before we upgraded — happy to drop it round if you\'re nearby.',
-          at: '2026-06-07T10:20:00.000',
-        ),
-        // ── gd-demo2 (Maya's desk) × Tom ───────────────────────────────────────
-        PostMessage(
-          id: 'pm-gd2a',
-          listingId: 'gd-demo2',
-          from: 'u4', // Tom
-          to: 'u1', // Maya
-          text: 'Is the desk still available? Would love to grab it this week if so.',
-          at: '2026-06-10T08:00:00.000',
-        ),
-        PostMessage(
-          id: 'pm-gd2b',
-          listingId: 'gd-demo2',
-          from: 'u1',
-          to: 'u4',
-          text: 'Yep still going! You\'re in the house already so pickup\'s easy — just grab it from my room whenever works 🙂',
-          at: '2026-06-10T08:15:00.000',
-        ),
-        // ── gd-demo3 (Tom's PS5) × Daniel ─────────────────────────────────────
-        PostMessage(
-          id: 'pm-gd3a',
-          listingId: 'gd-demo3',
-          from: 'u2', // Daniel
-          to: 'u4', // Tom
-          text: 'Interested in the PS5 — does the price include the games listed?',
-          at: '2026-06-12T20:00:00.000',
-        ),
-        PostMessage(
-          id: 'pm-gd3b',
-          listingId: 'gd-demo3',
-          from: 'u4',
-          to: 'u2',
-          text: 'Yep, all 3 games included. Can do \$460 if you can pick up this weekend.',
-          at: '2026-06-12T20:25:00.000',
-        ),
-        // ── gd-demo3 (Tom's PS5) × Aisha (also interested) ────────────────────
-        PostMessage(
-          id: 'pm-gd3c',
-          listingId: 'gd-demo3',
-          from: 'u5', // Aisha
-          to: 'u4',
-          text: 'Ah just saw someone\'s already asking — I\'ll keep an eye out if it falls through!',
-          at: '2026-06-13T10:00:00.000',
-        ),
-        // ── gd-demo4 (Priya's textbooks) × Aisha ───────────────────────────────
-        PostMessage(
-          id: 'pm-gd4a',
-          listingId: 'gd-demo4',
-          from: 'u5', // Aisha
-          to: 'u3', // Priya
-          text: 'Would you split the bundle? Only need the anatomy & pharmacology ones.',
-          at: '2026-06-14T12:00:00.000',
-        ),
-        PostMessage(
-          id: 'pm-gd4b',
-          listingId: 'gd-demo4',
-          from: 'u3',
-          to: 'u5',
-          text: 'Sure, \$25 for those two together works for me!',
-          at: '2026-06-14T12:40:00.000',
-        ),
-        // ── gd-demo5 (Daniel's bike, sold) × Maya ──────────────────────────────
-        PostMessage(
-          id: 'pm-gd5a',
-          listingId: 'gd-demo5',
-          from: 'u1', // Maya
-          to: 'u2', // Daniel
-          text: 'Still going? I\'ve been after a road bike for my commute.',
-          at: '2026-05-20T18:00:00.000',
-        ),
-        PostMessage(
-          id: 'pm-gd5b',
-          listingId: 'gd-demo5',
-          from: 'u2',
-          to: 'u1',
-          text: 'All yours — you\'re just downstairs so no need to even arrange pickup, ha. \$350 works?',
-          at: '2026-05-20T18:20:00.000',
-        ),
         // ── l1 (Maya's room) × Priya ────────────────────────────────────────
         PostMessage(
           id: 'pm1',
@@ -1373,6 +1248,64 @@ class SeedData {
           title: 'Personal toiletries',
           amount: 32.80,
           date: '2026-05-29',
+        ),
+        // More recent entries — keeps the default "This Month"/"This Week"
+        // views populated instead of only showing up under "This Year".
+        PersonalExpense(
+          id: 'pe6',
+          userId: 'u1',
+          category: 'eating_out',
+          title: 'Thai takeaway with housemates',
+          amount: 34.90,
+          date: '2026-08-16',
+        ),
+        PersonalExpense(
+          id: 'pe7',
+          userId: 'u1',
+          category: 'transport',
+          title: 'Opal top-up',
+          amount: 40.00,
+          date: '2026-08-14',
+        ),
+        PersonalExpense(
+          id: 'pe8',
+          userId: 'u1',
+          category: 'entertainment',
+          title: 'Cinema tickets',
+          amount: 22.00,
+          date: '2026-08-10',
+        ),
+        PersonalExpense(
+          id: 'pe9',
+          userId: 'u1',
+          category: 'going_out',
+          title: 'Drinks at The Warren',
+          amount: 28.50,
+          date: '2026-08-09',
+        ),
+        PersonalExpense(
+          id: 'pe10',
+          userId: 'u1',
+          category: 'clothing',
+          title: 'New running shoes',
+          amount: 89.95,
+          date: '2026-08-03',
+        ),
+        PersonalExpense(
+          id: 'pe11',
+          userId: 'u1',
+          category: 'health',
+          title: 'Pharmacy — vitamins & pain relief',
+          amount: 26.40,
+          date: '2026-08-13',
+        ),
+        PersonalExpense(
+          id: 'pe12',
+          userId: 'u1',
+          category: 'personal_care',
+          title: 'Haircut',
+          amount: 55.00,
+          date: '2026-08-06',
         ),
       ];
 

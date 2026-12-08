@@ -21,16 +21,18 @@ import '../widgets/ui_kit.dart';
 /// Public URL where the hosted Privacy Policy lives. Store metadata (App Store
 /// Connect / Google Play Console) requires a reachable privacy-policy URL — set
 /// this to the real hosted address before submission.
-// TODO: Host the privacy policy publicly and replace this placeholder.
-const String privacyPolicyUrl = 'TODO_HOST_THIS';
+/// Hosted by the marketing site (frontend_web/src/pages/Privacy.jsx), whose
+/// text mirrors this screen. Update both together.
+const String privacyPolicyUrl = 'https://frontendweb-ochre.vercel.app/privacy';
 
 /// Contact address surfaced in the policy text. Replace with a monitored inbox.
-// TODO: Replace with the app owner's real contact email.
-const String _contactEmail = 'TODO_HOST_THIS (e.g. privacy@yourdomain.example)';
+// TODO(before store submission): replace with a monitored inbox — must match
+// CONTACT_EMAIL in frontend_web/src/lib/site.js.
+const String _contactEmail = 'REPLACE-WITH-CONTACT-EMAIL';
 
 /// Last time the drafted policy text was materially updated. Keep in sync when
 /// the owner edits the finalised copy.
-const String _lastUpdated = '18 July 2026';
+const String _lastUpdated = '8 December 2026';
 
 /// Combined Privacy Policy + Terms of Service screen. Reachable from the signup
 /// screen and the settings sheet via the top-level `/legal` route, so it works
@@ -128,8 +130,10 @@ class LegalScreen extends StatelessWidget {
                     'We keep your information for as long as your account is active. '
                     'Household content you contribute (for example messages or shared '
                     'bills) may remain visible to other members of that household even '
-                    'after you leave it. When you delete your account we remove your '
-                    'profile record and Firebase login as described below.',
+                    'after you leave it. Room listings you '
+                    'post are visible to other signed-in users. When you delete your '
+                    'account we remove your profile record and Firebase login as '
+                    'described below.',
                   ),
 
                   _Heading('Your rights and choices'),
@@ -156,7 +160,8 @@ class LegalScreen extends StatelessWidget {
                   _Heading('Contact'),
                   _Body(
                     'Questions about this policy or your data? Contact us at '
-                    '$_contactEmail.',
+                    '$_contactEmail. The full policy is also published at '
+                    '$privacyPolicyUrl.',
                   ),
 
                   SizedBox(height: 28),

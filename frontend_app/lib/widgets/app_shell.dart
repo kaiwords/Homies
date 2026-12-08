@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../screens/essentials.dart' show showEssentialPostSheet;
 import '../services/notification_service.dart';
 import '../state/app_state.dart';
 import '../state/models.dart';
@@ -21,7 +20,7 @@ class NavSection {
 
 // Priority order: highest-use features first within each group.
 const navSections = <NavSection>[
-  // ── Core — daily essentials, no group label ─────────────────────────────────
+  // ── Core — daily use, no group label ─────────────────────────────────
   NavSection('/app',            'Dashboard',   Icons.home_outlined,                   'core'),
   NavSection('/app/finance',    'Finance',     Icons.account_balance_wallet_outlined,  'core'),
   NavSection('/app/bills',      'Bills',       Icons.receipt_long_outlined,            'core'),
@@ -35,6 +34,7 @@ const navSections = <NavSection>[
   NavSection('/app/maintenance',  'Maintenance contacts', Icons.contact_phone_outlined,   'house'),
 
   // ── Money ─────────────────────────────────────────────────────────────────────
+  NavSection('/app/rent',          'Rent',          Icons.home_work_outlined,      'money'),
   NavSection('/app/subscriptions', 'Subscriptions', Icons.subscriptions_outlined,  'money'),
   NavSection('/app/groceries',     'Groceries',     Icons.shopping_cart_outlined,   'money'),
   NavSection('/app/necessities',   'Necessities',   Icons.soap_outlined,            'money'),
@@ -46,11 +46,6 @@ const navSections = <NavSection>[
 
   // ── Community ─────────────────────────────────────────────────────────────────
   NavSection('/app/listings',    'Rooms & housemates', Icons.storefront_outlined,           'marketplace'),
-  NavSection('/app/essentials',  'Essentials',         Icons.local_mall_outlined,            'marketplace'),
-  // Views/inquiries on anything this person has posted to Essentials — open
-  // to every member (tenant or leaseholder), not just business accounts,
-  // since anyone can post there.
-  NavSection('/app/business',    'My listings & analytics', Icons.insights_outlined,         'marketplace'),
 
   // ── Account ───────────────────────────────────────────────────────────────────
   NavSection('/app/profile',      'Your profile',     Icons.badge_outlined,      'account'),
@@ -69,7 +64,7 @@ const groupLabels = {
   'account':     'Account',
 };
 
-const bottomNavPaths = ['/app', '/app/finance', '/app/essentials'];
+const bottomNavPaths = ['/app', '/app/finance'];
 
 class AppShell extends StatefulWidget {
   final Widget child;
@@ -191,7 +186,7 @@ class _AppShellState extends State<AppShell> {
     }
     if (currentLocation.startsWith('/app/finance')) return 1;
     if (currentLocation.startsWith('/app/bills')) return 1;
-    if (currentLocation.startsWith('/app/essentials')) return 2;
+    if (currentLocation.startsWith('/app/rent')) return 1;
     return 0;
   }
 
@@ -202,7 +197,7 @@ class _AppShellState extends State<AppShell> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (!user.member) {
-      return _MarketplaceOnlyShell(currentLocation: widget.currentLocation, user: user, child: widget.child);
+      return _MarketplaceOnlyShell(user: user, child: widget.child);
     }
 
     final activeCount = _activeCount;
@@ -211,16 +206,28 @@ class _AppShellState extends State<AppShell> {
     final notifCount = _notifCount;
     final unreadAppNotifs = _unreadAppNotifs;
 
-    // Address + notification bell + settings gear only belong on the home
-    // dashboard. On every other tab/screen the section's own content (most
-    // already have a PageHead) carries the title, so the bar collapses to
-    // just its bottom hairline + the auto-inserted drawer button — no
-    // duplicate/misleading chrome floating above an unrelated screen.
-    final onHome = widget.currentLocation == '/app';
+    // Address + notification bell + settings gear + hamburger belong on the
+    // home dashboard and Finance (both act as "home base" screens users
+    // land on and expect full chrome from).
+    final currentLocation = widget.currentLocation;
+    final showFullChrome = currentLocation == '/app' || currentLocation == '/app/finance';
+    // Every other screen (Settings, Bills, Cleaning, ...) renders
+    // its own header inside its own SafeArea — a Scaffold AppBar above it
+    // would just be an empty strip pushing that header down with a gap none
+    // of them are designed for, so it's dropped entirely rather than left
+    // collapsed to a bare hairline.
+    final noAppBar = !showFullChrome;
 
     return Scaffold(
-      appBar: AppBar(
-        title: onHome
+      appBar: noAppBar
+          ? null
+          : AppBar(
+        // The drawer button (hamburger) only belongs on screens with full
+        // chrome — every other screen is reached via the drawer itself or
+        // the bottom nav, so a hamburger floating above an unrelated screen
+        // just invites a confusing "where does this go" tap.
+        automaticallyImplyLeading: showFullChrome,
+        title: showFullChrome
             ? Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,7 +248,7 @@ class _AppShellState extends State<AppShell> {
           preferredSize: const Size.fromHeight(1),
           child: Container(height: 1, color: HomiesColors.border),
         ),
-        actions: !onHome
+        actions: !showFullChrome
             ? const []
             : [
                 // Notification bell with activity badge
@@ -393,7 +400,6 @@ class _AppShellState extends State<AppShell> {
           items: const [
             BottomNavigationBarItem(icon: Icon(Icons.home_outlined),                    activeIcon: Icon(Icons.home_rounded),                    label: 'Home'),
             BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet_outlined),  activeIcon: Icon(Icons.account_balance_wallet_rounded),  label: 'Finance'),
-            BottomNavigationBarItem(icon: Icon(Icons.local_mall_outlined),              activeIcon: Icon(Icons.local_mall_rounded),              label: 'Essentials'),
           ],
         ),
       ),
@@ -501,15 +507,6 @@ class SettingsScreen extends StatelessWidget {
             value: state.notifPrefs.parties,
             onChanged: (v) {
               state.mutate(() => state.notifPrefs.parties = v);
-              NotificationService.scheduleFromState(state);
-            },
-          ),
-          _RemindToggle(
-            icon: Icons.event_repeat_outlined,
-            label: 'Recurring service reminders',
-            value: state.notifPrefs.essentialServices,
-            onChanged: (v) {
-              state.mutate(() => state.notifPrefs.essentialServices = v);
               NotificationService.scheduleFromState(state);
             },
           ),
@@ -775,39 +772,29 @@ class _RemindToggle extends StatelessWidget {
 }
 
 // ─── Marketplace-only shell (non-member) ─────────────────────────────────────
+// Signed-in users who aren't in a house yet only see the room marketplace.
 
-const _businessNavPaths = ['/app/essentials', '/app/business'];
-
-/// Opens the business account's profile sheet — pulled out to a top-level
-/// function so it can be triggered both from this shell's app bar (pending-
-/// tenant browsing case) and from [BusinessAvatarButton], which the business
-/// screens (Essentials/Analytics) embed inline next to their own title
-/// instead of a separate top app bar.
-void showBusinessProfileSheet(BuildContext context, User user) {
+void showProfileSheet(BuildContext context, User user) {
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     // Match the linen page background (HomiesColors.bg) instead of the
-    // default sheet white (HomiesColors.surface) — this sheet is a profile
-    // page, not a floating card, so it should read as one continuous surface
-    // with the listing/post pages it links to.
+    // default sheet white — this sheet reads as a profile page, not a card.
     backgroundColor: HomiesColors.bg,
-    builder: (_) => MarketplaceProfileSheet(user: user, isBusiness: user.role == 'business'),
+    builder: (_) => MarketplaceProfileSheet(user: user),
   );
 }
 
-/// Avatar button that opens the profile sheet — embedded directly in each
-/// business screen's title row (see essentials.dart/business_dashboard.dart)
-/// since business accounts have no separate app bar.
-class BusinessAvatarButton extends StatelessWidget {
+/// Avatar in the marketplace-only app bar that opens [showProfileSheet].
+class ProfileAvatarButton extends StatelessWidget {
   final User user;
-  const BusinessAvatarButton({super.key, required this.user});
+  const ProfileAvatarButton({super.key, required this.user});
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       borderRadius: BorderRadius.circular(20),
-      onTap: () => showBusinessProfileSheet(context, user),
+      onTap: () => showProfileSheet(context, user),
       child: Padding(
         padding: const EdgeInsets.all(4),
         child: Avatar.sm(user),
@@ -817,113 +804,23 @@ class BusinessAvatarButton extends StatelessWidget {
 }
 
 class _MarketplaceOnlyShell extends StatelessWidget {
-  final String currentLocation;
   final User user;
   final Widget child;
-  const _MarketplaceOnlyShell({required this.currentLocation, required this.user, required this.child});
+  const _MarketplaceOnlyShell({required this.user, required this.child});
 
   @override
   Widget build(BuildContext context) {
-    final isBusiness = user.role == 'business';
-
     return Scaffold(
-      // Business accounts get their profile avatar inline in each screen's own
-      // title row instead (BusinessAvatarButton) — a separate app bar here was
-      // just a near-empty strip above it. Non-business, non-member users (e.g.
-      // a pending tenant browsing /app/listings) have no such inline avatar, so
-      // they keep this bar.
-      appBar: isBusiness
-          ? null
-          : AppBar(
-              bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(1),
-                child: Container(height: 1, color: HomiesColors.border),
-              ),
-              actions: [
-                Padding(padding: const EdgeInsets.only(right: 12), child: BusinessAvatarButton(user: user)),
-              ],
-            ),
-      body: child,
-      bottomNavigationBar: isBusiness
-          ? Container(
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: HomiesColors.border)),
-                color: HomiesColors.surface,
-              ),
-              child: Row(children: [
-                Expanded(
-                  child: _NavTab(
-                    icon: Icons.local_mall_outlined,
-                    activeIcon: Icons.local_mall_rounded,
-                    label: 'Essentials',
-                    selected: currentLocation == _businessNavPaths[0],
-                    onTap: () => context.go(_businessNavPaths[0]),
-                  ),
-                ),
-                // "+" sits inline as a regular tab (not floating/docked) —
-                // same row, same height, just styled distinctly since it
-                // opens the post sheet instead of navigating.
-                Expanded(
-                  child: _NavTab(
-                    icon: Icons.add_circle_rounded,
-                    activeIcon: Icons.add_circle_rounded,
-                    label: 'Post',
-                    iconColor: HomiesColors.accent,
-                    selected: false,
-                    onTap: () => showEssentialPostSheet(context, HomiesScope.of(context), user),
-                  ),
-                ),
-                Expanded(
-                  child: _NavTab(
-                    icon: Icons.insights_outlined,
-                    activeIcon: Icons.insights_rounded,
-                    label: 'Analytics',
-                    selected: currentLocation == _businessNavPaths[1],
-                    onTap: () => context.go(_businessNavPaths[1]),
-                  ),
-                ),
-              ]),
-            )
-          : null,
-    );
-  }
-}
-
-// A single tab in the business BottomAppBar — hand-rolled (rather than
-// BottomNavigationBar) so the docked "+" FAB's notch sits between real nav
-// items instead of behind an oversized invisible spacer item.
-class _NavTab extends StatelessWidget {
-  final IconData icon;
-  final IconData activeIcon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  // Fixed color override for tabs that aren't a route destination (the "+"
-  // post action) — they're never "selected" but shouldn't read as an inactive
-  // greyed-out tab either.
-  final Color? iconColor;
-  const _NavTab({
-    required this.icon,
-    required this.activeIcon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.iconColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = iconColor ?? (selected ? HomiesColors.accent : HomiesColors.textFaint);
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(selected ? activeIcon : icon, size: 24, color: color),
-          const SizedBox(height: 3),
-          Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: color)),
-        ]),
+      appBar: AppBar(
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: HomiesColors.border),
+        ),
+        actions: [
+          Padding(padding: const EdgeInsets.only(right: 12), child: ProfileAvatarButton(user: user)),
+        ],
       ),
+      body: child,
     );
   }
 }
@@ -935,13 +832,12 @@ class _NavTab extends StatelessWidget {
 
 class MarketplaceProfileSheet extends StatelessWidget {
   final User user;
-  final bool isBusiness;
-  const MarketplaceProfileSheet({super.key, required this.user, required this.isBusiness});
+  const MarketplaceProfileSheet({super.key, required this.user});
 
   @override
   Widget build(BuildContext context) {
     final state = HomiesScope.of(context);
-    final subtitle = isBusiness && (user.businessName ?? '').isNotEmpty ? user.businessName! : 'Browsing';
+    const subtitle = 'Browsing';
 
     return SafeArea(
       top: false,
@@ -993,15 +889,6 @@ class MarketplaceProfileSheet extends StatelessWidget {
               style: const TextStyle(fontSize: 10, color: HomiesColors.textFaint, letterSpacing: 1.0, fontWeight: FontWeight.w700),
             ),
           ),
-          if (isBusiness)
-            SettingsTile(
-              icon: Icons.insights_outlined,
-              label: 'Listings & analytics',
-              onTap: () {
-                Navigator.pop(context);
-                context.go('/app/business');
-              },
-            ),
           // Demo account switching is a debug-only convenience — compiled out of release builds.
           if (kDebugMode)
             SettingsTile(

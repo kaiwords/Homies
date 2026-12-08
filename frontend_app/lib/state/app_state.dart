@@ -16,7 +16,11 @@ import 'models.dart';
 import 'seed.dart';
 import 'sync_reconcile.dart';
 
-const _storageKey = 'homies-mobile-v2';
+// v3: earlier caches were initialised from demo seed data; bumping the key
+// discards them so a real account never re-persists that demo content. Real
+// house/marketplace data re-syncs from Firestore on sign-in.
+const _storageKey = 'homies-mobile-v3';
+const _legacyStorageKeys = ['homies-mobile-v2'];
 
 class AuthResult {
   final bool ok;
@@ -26,40 +30,40 @@ class AuthResult {
 }
 
 class HomiesState extends ChangeNotifier {
-  Session session = SeedData.session();
-  Property property = SeedData.property();
-  List<User> users = SeedData.users();
-  List<Invite> invites = SeedData.invites();
-  List<HouseRule> houseRules = SeedData.rules();
-  List<Bill> bills = SeedData.bills();
-  List<BillSchedule> billSchedules = SeedData.schedules();
-  List<Subscription> subscriptions = SeedData.subscriptions();
-  List<Necessity> necessities = SeedData.necessities();
-  List<Grocery> groceries = SeedData.groceries();
-  List<CleaningRosterEntry> cleaningRoster = SeedData.roster();
-  List<CleaningTask> cleaningTasks = SeedData.tasks();
+  // Every field starts EMPTY: a real account must never inherit demo data
+  // (createHouse() copies local state into Firestore). Demo content is
+  // loaded explicitly via [loadDemoData] from the debug-only demo picker.
+  Session session = Session();
+  Property property = Property(id: 'p1', address: '');
+  List<User> users = [];
+  List<Invite> invites = [];
+  List<HouseRule> houseRules = [];
+  List<Bill> bills = [];
+  List<BillSchedule> billSchedules = [];
+  List<Subscription> subscriptions = [];
+  List<Necessity> necessities = [];
+  List<Grocery> groceries = [];
+  List<CleaningRosterEntry> cleaningRoster = [];
+  List<CleaningTask> cleaningTasks = [];
   List<CleaningDayAvailability> cleaningAvailability = [];
-  List<ChoreSwapRequest> choreSwaps = SeedData.choreSwaps();
+  List<ChoreSwapRequest> choreSwaps = [];
   List<RentShare> rentShares = [];
-  List<RentPayment> rentPayments = SeedData.rentPayments();
-  List<Party> parties = SeedData.parties();
-  Messages messages = SeedData.messages();
-  List<Complaint> complaints = SeedData.complaints();
-  List<Issue> issues = SeedData.issues();
+  List<RentPayment> rentPayments = [];
+  List<Party> parties = [];
+  Messages messages = Messages(group: [], dms: {});
+  List<Complaint> complaints = [];
+  List<Issue> issues = [];
   List<Notice> notices = [];
   TerminationPlan? termination;
-  List<Listing> listings = SeedData.listings();
-  List<ListingInterest> listingInterests = SeedData.listingInterests();
-  List<Inspection> inspections = SeedData.inspections();
-  List<PostMessage> postMessages = SeedData.postMessages();
-  List<PersonalExpense> personalExpenses = SeedData.personalExpenses();
-  List<MaintenanceContact> maintenanceContacts = SeedData.maintenanceContacts();
-  List<ShoppingItem> shoppingList = SeedData.shoppingList();
-  WelcomeGuide welcomeGuide = SeedData.welcomeGuide();
+  List<Listing> listings = [];
+  List<ListingInterest> listingInterests = [];
+  List<Inspection> inspections = [];
+  List<PostMessage> postMessages = [];
+  List<PersonalExpense> personalExpenses = [];
+  List<MaintenanceContact> maintenanceContacts = [];
+  List<ShoppingItem> shoppingList = [];
+  WelcomeGuide welcomeGuide = WelcomeGuide();
   NotificationPrefs notifPrefs = NotificationPrefs();
-  // Which essentials categories this device's user wants to browse. Empty
-  // means "no preference set yet" — show all categories (unchanged default).
-  List<String> essentialCategoryPrefs = [];
   List<CalendarNote> calendarNotes = [];
   List<AppNotification> appNotifications = [];
   List<LeaseholderReview> lhReviews = [];
@@ -67,9 +71,6 @@ class HomiesState extends ChangeNotifier {
   List<ConditionCheck> conditionChecks = [];
   List<ApplianceBooking> applianceBookings = [];
   List<ParkingBooking> parkingBookings = [];
-  List<EssentialListing> essentials = SeedData.essentials();
-  List<EssentialBooking> essentialBookings = SeedData.essentialBookings();
-  List<ListingReview> listingReviews = SeedData.listingReviews();
 
   StreamSubscription<fb.User?>? _authSub;
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _houseSub;
@@ -81,7 +82,7 @@ class HomiesState extends ChangeNotifier {
   // the real house doc with local data before ever seeing it.
   bool _houseSnapshotApplied = false;
   // ── Community sync (per-record top-level collections) ───────────────────
-  // The marketplace/essentials data used to live in one world-readable/
+  // The marketplace data used to live in one world-readable/
   // writable community/global document. It's now split into per-record
   // top-level collections, each with its own listener, so the Firestore rules
   // can enforce ownership (public: owner-writes) and participant scoping
@@ -119,6 +120,9 @@ class HomiesState extends ChangeNotifier {
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
+    for (final k in _legacyStorageKeys) {
+      await prefs.remove(k);
+    }
     final raw = prefs.getString(_storageKey);
     if (raw != null) {
       try {
@@ -170,7 +174,7 @@ class HomiesState extends ChangeNotifier {
     notices = ((j['notices'] as List?) ?? []).map((e) => Notice.fromJson(e as Map<String, dynamic>)).toList();
     termination = j['termination'] != null ? TerminationPlan.fromJson(j['termination'] as Map<String, dynamic>) : null;
     personalExpenses = ((j['personalExpenses'] as List?) ?? []).map((e) => PersonalExpense.fromJson(e as Map<String, dynamic>)).toList();
-    maintenanceContacts = ((j['maintenanceContacts'] as List?) ?? SeedData.maintenanceContacts().map((c) => c.toJson()).toList()).map((e) => MaintenanceContact.fromJson(e as Map<String, dynamic>)).toList();
+    maintenanceContacts = ((j['maintenanceContacts'] as List?) ?? []).map((e) => MaintenanceContact.fromJson(e as Map<String, dynamic>)).toList();
     shoppingList = ((j['shoppingList'] as List?) ?? []).map((e) => ShoppingItem.fromJson(e as Map<String, dynamic>)).toList();
     calendarNotes = ((j['calendarNotes'] as List?) ?? []).map((e) => CalendarNote.fromJson(e as Map<String, dynamic>)).toList();
     lhReviews = ((j['lhReviews'] as List?) ?? []).map((e) => LeaseholderReview.fromJson(e as Map<String, dynamic>)).toList();
@@ -181,33 +185,14 @@ class HomiesState extends ChangeNotifier {
   }
 
   // ── Community-wide (global, syncs to community/global) fields ───────────
-  // Marketplace/essentials data — visible across all houses and to browsers
+  // Marketplace data — visible across all houses and to browsers
   // with no house yet, so it can't live inside a single house's document.
   void _applyGlobalFieldsFromJson(Map<String, dynamic> j) {
-    // Listings — merge persisted with seed so new seed entries always appear.
-    final loadedListings = ((j['listings'] as List?) ?? []).map((e) => Listing.fromJson(e as Map<String, dynamic>)).toList();
-    final listingIds = loadedListings.map((l) => l.id).toSet();
-    listings = [...loadedListings, ...SeedData.listings().where((l) => !listingIds.contains(l.id))];
+    listings = ((j['listings'] as List?) ?? []).map((e) => Listing.fromJson(e as Map<String, dynamic>)).toList();
     listingInterests = ((j['listingInterests'] as List?) ?? []).map((e) => ListingInterest.fromJson(e as Map<String, dynamic>)).toList();
     inspections = ((j['inspections'] as List?) ?? []).map((e) => Inspection.fromJson(e as Map<String, dynamic>)).toList();
-    // PostMessages — merge persisted with seed so demo conversations always load.
-    final loadedPMs = ((j['postMessages'] as List?) ?? []).map((e) => PostMessage.fromJson(e as Map<String, dynamic>)).toList();
-    final pmIds = loadedPMs.map((m) => m.id).toSet();
-    postMessages = [...loadedPMs, ...SeedData.postMessages().where((m) => !pmIds.contains(m.id))];
-    // Essentials, bookings, and reviews — same merge-with-seed treatment as
-    // listings/postMessages above, so newly added demo listings/chats/
-    // bookings/reviews always show up even on a device with older persisted
-    // state.
-    final loadedEssentials = ((j['essentials'] as List?) ?? []).map((e) => EssentialListing.fromJson(e as Map<String, dynamic>)).toList();
-    final essentialIds = loadedEssentials.map((e) => e.id).toSet();
-    essentials = [...loadedEssentials, ...SeedData.essentials().where((e) => !essentialIds.contains(e.id))];
-    final loadedBookings = ((j['essentialBookings'] as List?) ?? []).map((e) => EssentialBooking.fromJson(e as Map<String, dynamic>)).toList();
-    final bookingIds = loadedBookings.map((b) => b.id).toSet();
-    essentialBookings = [...loadedBookings, ...SeedData.essentialBookings().where((b) => !bookingIds.contains(b.id))];
+    postMessages = ((j['postMessages'] as List?) ?? []).map((e) => PostMessage.fromJson(e as Map<String, dynamic>)).toList();
     appNotifications = ((j['appNotifications'] as List?) ?? []).map((e) => AppNotification.fromJson(e as Map<String, dynamic>)).toList();
-    final loadedReviews = ((j['listingReviews'] as List?) ?? []).map((e) => ListingReview.fromJson(e as Map<String, dynamic>)).toList();
-    final reviewIds = loadedReviews.map((r) => r.id).toSet();
-    listingReviews = [...loadedReviews, ...SeedData.listingReviews().where((r) => !reviewIds.contains(r.id))];
   }
 
   Map<String, dynamic> _globalFieldsJson() => {
@@ -215,10 +200,7 @@ class HomiesState extends ChangeNotifier {
         'listingInterests': listingInterests.map((i) => i.toJson()).toList(),
         'inspections': inspections.map((i) => i.toJson()).toList(),
         'postMessages': postMessages.map((m) => m.toJson()).toList(),
-        'essentials': essentials.map((e) => e.toJson()).toList(),
-        'essentialBookings': essentialBookings.map((b) => b.toJson()).toList(),
         'appNotifications': appNotifications.map((n) => n.toJson()).toList(),
-        'listingReviews': listingReviews.map((r) => r.toJson()).toList(),
       };
 
   Map<String, dynamic> _sharedFieldsJson() => {
@@ -259,14 +241,12 @@ class HomiesState extends ChangeNotifier {
     session = Session.fromJson((j['session'] as Map<String, dynamic>?) ?? {});
     if (j['welcomeGuide'] != null) welcomeGuide = WelcomeGuide.fromJson(j['welcomeGuide'] as Map<String, dynamic>);
     if (j['notifPrefs'] != null) notifPrefs = NotificationPrefs.fromJson(j['notifPrefs'] as Map<String, dynamic>);
-    essentialCategoryPrefs = List<String>.from((j['essentialCategoryPrefs'] as List?) ?? []);
   }
 
   Map<String, dynamic> _localOnlyFieldsJson() => {
         'session': session.toJson(),
         'welcomeGuide': welcomeGuide.toJson(),
         'notifPrefs': notifPrefs.toJson(),
-        'essentialCategoryPrefs': essentialCategoryPrefs,
       };
 
   void _startAuthListener() {
@@ -357,7 +337,6 @@ class HomiesState extends ChangeNotifier {
     required String role,
     String phone = '',
     bool member = false,
-    String? businessName,
   }) async {
     try {
       final cred = await fb.FirebaseAuth.instance.createUserWithEmailAndPassword(
@@ -367,8 +346,6 @@ class HomiesState extends ChangeNotifier {
       final uid = cred.user!.uid;
       final displayName = name.trim().isEmpty ? 'New user' : name.trim();
       final initials = _initialsFor(displayName);
-      final trimmedBusinessName = businessName?.trim();
-      final hasBusinessName = trimmedBusinessName != null && trimmedBusinessName.isNotEmpty;
       await FirebaseFirestore.instance.collection('users').doc(uid).set({
         'name': displayName,
         'initials': initials,
@@ -378,7 +355,6 @@ class HomiesState extends ChangeNotifier {
         'pending': true,
         'member': member,
         'createdAt': FieldValue.serverTimestamp(),
-        if (hasBusinessName) 'businessName': trimmedBusinessName,
       });
       mutate(() {
         if (users.firstWhereOrNull((u) => u.id == uid) == null) {
@@ -391,7 +367,6 @@ class HomiesState extends ChangeNotifier {
             phone: phone.trim(),
             pending: true,
             member: member,
-            businessName: hasBusinessName ? trimmedBusinessName : null,
           ));
         }
         session = Session(userId: uid, pendingSignup: {'role': role});
@@ -636,8 +611,8 @@ class HomiesState extends ChangeNotifier {
   }
 
   // ── Firestore community sync (per-record top-level collections) ─────────
-  // Replaces the old single community/global document. Each marketplace/
-  // essentials collection gets its own listener; the Firestore rules enforce
+  // Replaces the old single community/global document. Each marketplace
+  // collection gets its own listener; the Firestore rules enforce
   // ownership on the public ones and participant scoping on the private ones,
   // so a listen has to be provably within the rules — hence the private
   // collections are queried with `where('participants', arrayContains: uid)`
@@ -668,22 +643,6 @@ class HomiesState extends ChangeNotifier {
         canWrite: (j) => ownsBy('by', j),
         canDelete: (j) => ownsBy('by', j),
       ),
-      _GlobalColl(
-        name: 'essentials',
-        query: () => fs.collection('essentials'),
-        current: () => essentials.map((e) => e.toJson()).toList(),
-        apply: (datas) => essentials = _parseDocs(datas, EssentialListing.fromJson, 'essentials'),
-        canWrite: (j) => ownsBy('postedBy', j),
-        canDelete: (j) => ownsBy('postedBy', j),
-      ),
-      _GlobalColl(
-        name: 'listingReviews',
-        query: () => fs.collection('listingReviews'),
-        current: () => listingReviews.map((r) => r.toJson()).toList(),
-        apply: (datas) => listingReviews = _parseDocs(datas, ListingReview.fromJson, 'listingReviews'),
-        canWrite: (j) => ownsBy('fromUserId', j),
-        canDelete: (j) => ownsBy('fromUserId', j),
-      ),
       // ── Private: participant-scoped (queried with array-contains) ──
       _GlobalColl(
         name: 'listingInterests',
@@ -710,16 +669,6 @@ class HomiesState extends ChangeNotifier {
         apply: (datas) => inspections = _parseDocs(datas, Inspection.fromJson, 'inspections'),
         canWrite: (j) => participant(['requestedBy', 'to'], j),
         canDelete: (j) => participant(['requestedBy', 'to'], j),
-      ),
-      _GlobalColl(
-        name: 'essentialBookings',
-        query: () => fs.collection('essentialBookings').where('participants', arrayContains: uid),
-        current: () => essentialBookings.map((b) => b.toJson()).toList(),
-        apply: (datas) => essentialBookings = _parseDocs(datas, EssentialBooking.fromJson, 'essentialBookings'),
-        canWrite: (j) => participant(['requestedBy', 'businessOwnerId'], j),
-        canDelete: (j) => participant(['requestedBy', 'businessOwnerId'], j),
-        // Rules forbid deleting bookings (allow delete: if false).
-        allowDelete: false,
       ),
       // ── Notifications: recipient-scoped read; anyone may create (we create
       // notifications addressed to OTHER users), but only the recipient deletes.
@@ -999,9 +948,10 @@ class HomiesState extends ChangeNotifier {
     _persist();
   }
 
-  void reset() {
-    // Resetting to seed/demo data must never propagate to a live house or
-    // community doc.
+  /// Replaces all state with the demo seed data. Only the debug-only demo
+  /// account picker calls this; it must never propagate to a live house or
+  /// community doc, so all remote sync is stopped first.
+  void loadDemoData() {
     stopHouseSync();
     stopGlobalSync();
     session = Session();
