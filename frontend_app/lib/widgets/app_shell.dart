@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -553,13 +552,6 @@ class SettingsScreen extends StatelessWidget {
 
           Container(height: 1, color: HomiesColors.border),
 
-          // Demo account switching is a debug-only convenience — compiled out of release builds.
-          if (kDebugMode)
-            SettingsTile(
-              icon: Icons.swap_horiz_rounded,
-              label: 'Switch demo account',
-              onTap: () => context.push('/demo'),
-            ),
           SettingsTile(
             icon: Icons.logout_rounded,
             label: 'Sign out',
@@ -889,16 +881,6 @@ class MarketplaceProfileSheet extends StatelessWidget {
               style: const TextStyle(fontSize: 10, color: HomiesColors.textFaint, letterSpacing: 1.0, fontWeight: FontWeight.w700),
             ),
           ),
-          // Demo account switching is a debug-only convenience — compiled out of release builds.
-          if (kDebugMode)
-            SettingsTile(
-              icon: Icons.swap_horiz_rounded,
-              label: 'Switch demo account',
-              onTap: () {
-                Navigator.pop(context);
-                context.push('/demo');
-              },
-            ),
           SettingsTile(
             icon: Icons.logout_rounded,
             label: 'Sign out',

@@ -13,7 +13,7 @@ export function FilePicker({ value, onChange, accept = 'image/*,application/pdf'
     if (!file) return
     setError(null)
     if (file.size > MAX_BYTES) {
-      setError(`File is ${(file.size / 1024 / 1024).toFixed(1)} MB — keep it under 2 MB for the demo.`)
+      setError(`File is ${(file.size / 1024 / 1024).toFixed(1)} MB — keep it under 2 MB.`)
       return
     }
     setReading(true)

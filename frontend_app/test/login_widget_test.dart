@@ -16,7 +16,7 @@ void main() {
     expect(find.byType(TextField), findsNWidgets(2));
     expect(find.widgetWithText(ElevatedButton, 'Sign in'), findsOneWidget);
     expect(find.text('New here? Create an account'), findsOneWidget);
-    expect(find.text('Try demo accounts'), findsOneWidget);
+    expect(find.text('Try demo accounts'), findsNothing);
   });
 
   testWidgets('submitting with empty fields shows a validation error and does not navigate', (tester) async {

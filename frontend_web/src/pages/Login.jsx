@@ -73,8 +73,6 @@ export function Login() {
         <div className="auth-foot">
           New here? <Link to="/signup">Create an account</Link>
           <br />
-          Just exploring? <Link to="/demo">Try a demo account</Link>
-          <br />
           <Link to="/">Back</Link>
         </div>
       </div>

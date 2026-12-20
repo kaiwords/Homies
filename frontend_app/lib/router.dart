@@ -13,7 +13,6 @@ import 'screens/bills.dart';
 import 'screens/cleaning.dart';
 import 'screens/complaints.dart';
 import 'screens/dashboard.dart';
-import 'screens/demo_login.dart';
 import 'screens/groceries.dart';
 import 'screens/house_rules.dart';
 import 'screens/housemates.dart';
@@ -136,9 +135,6 @@ GoRouter buildRouter(HomiesState state) {
     routes: [
       GoRoute(path: '/', builder: (_, _) => const WelcomeScreen()),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
-      // Demo login is a debug-only convenience — compiled out of release builds
-      // so it can't be used as a backdoor into the app.
-      if (kDebugMode) GoRoute(path: '/demo', builder: (_, _) => const DemoLoginScreen()),
       GoRoute(
         path: '/signup',
         builder: (_, s) {

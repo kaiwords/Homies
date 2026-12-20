@@ -223,7 +223,7 @@ function PhotoButton({ task }) {
     const file = e.target.files?.[0]
     if (!file) return
     if (file.size > 2 * 1024 * 1024) {
-      alert('Image too big — keep it under 2 MB for the demo.')
+      alert('Image too big — keep it under 2 MB.')
       return
     }
     const reader = new FileReader()

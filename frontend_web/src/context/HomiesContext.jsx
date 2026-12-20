@@ -7,7 +7,7 @@ import {
 } from 'firebase/auth'
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore'
 import { auth, db } from '../lib/firebase.js'
-import { initialState } from '../data/mockData.js'
+import { initialState } from '../data/initialState.js'
 
 const HomiesContext = createContext(null)
 
@@ -82,7 +82,7 @@ export function HomiesProvider({ children }) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
     } catch {
-      /* localStorage might be full or disabled — non-fatal for demo */
+      /* localStorage might be full or disabled — non-fatal */
     }
   }, [state])
 

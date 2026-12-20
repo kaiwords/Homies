@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { MoreHorizontal } from 'lucide-react'
-import { SECTIONS } from '../data/mockData.js'
+import { SECTIONS } from '../data/initialState.js'
 import { useHomies } from '../context/HomiesContext.jsx'
 
 const PRIMARY_KEYS = ['dashboard', 'bills', 'cleaning', 'messages']

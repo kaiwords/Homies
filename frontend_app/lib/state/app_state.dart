@@ -13,14 +13,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../util/admin_api.dart';
 import '../util/format.dart';
 import 'models.dart';
-import 'seed.dart';
 import 'sync_reconcile.dart';
 
-// v3: earlier caches were initialised from demo seed data; bumping the key
-// discards them so a real account never re-persists that demo content. Real
+// v4: the demo account picker (removed) could leave demo data in the v3
+// cache; bumping the key discards it so no device keeps sample content. Real
 // house/marketplace data re-syncs from Firestore on sign-in.
-const _storageKey = 'homies-mobile-v3';
-const _legacyStorageKeys = ['homies-mobile-v2'];
+const _storageKey = 'homies-mobile-v4';
+const _legacyStorageKeys = ['homies-mobile-v2', 'homies-mobile-v3'];
 
 class AuthResult {
   final bool ok;
@@ -30,9 +29,8 @@ class AuthResult {
 }
 
 class HomiesState extends ChangeNotifier {
-  // Every field starts EMPTY: a real account must never inherit demo data
-  // (createHouse() copies local state into Firestore). Demo content is
-  // loaded explicitly via [loadDemoData] from the debug-only demo picker.
+  // Every field starts EMPTY: a real account must never inherit sample data
+  // (createHouse() copies local state into Firestore).
   Session session = Session();
   Property property = Property(id: 'p1', address: '');
   List<User> users = [];
@@ -407,8 +405,7 @@ class HomiesState extends ChangeNotifier {
   }
 
   /// True when the active session is backed by a real Firebase Auth user
-  /// (email/password sign-up), as opposed to a demo / local-only session
-  /// created via [signInAs]. Used by the settings UI to decide whether the
+  /// (email/password sign-up), as opposed to a local-only session. Used by the settings UI to decide whether the
   /// delete-account flow needs to re-authenticate with a password.
   bool get hasFirebaseAccount => fb.FirebaseAuth.instance.currentUser != null;
 
@@ -440,7 +437,7 @@ class HomiesState extends ChangeNotifier {
   /// work happens BEFORE `user.delete()` because once the Auth user is gone the
   /// client is no longer authorized to write those docs.
   ///
-  /// Demo / local-only sessions (no real Firebase user) simply clear local
+  /// Local-only sessions (no real Firebase user) simply clear local
   /// state and sign out without touching Firebase.
   ///
   /// Errors (wrong password, requires-recent-login, network) are returned as a
@@ -448,7 +445,7 @@ class HomiesState extends ChangeNotifier {
   Future<AuthResult> deleteAccount(String password) async {
     final fbUser = fb.FirebaseAuth.instance.currentUser;
 
-    // Demo / local-only session — nothing to delete on the server.
+    // Local-only session — nothing to delete on the server.
     if (fbUser == null) {
       await _clearLocalSessionState();
       return const AuthResult.success();
@@ -948,49 +945,6 @@ class HomiesState extends ChangeNotifier {
     _persist();
   }
 
-  /// Replaces all state with the demo seed data. Only the debug-only demo
-  /// account picker calls this; it must never propagate to a live house or
-  /// community doc, so all remote sync is stopped first.
-  void loadDemoData() {
-    stopHouseSync();
-    stopGlobalSync();
-    session = Session();
-    property = SeedData.property();
-    users = SeedData.users();
-    invites = SeedData.invites();
-    houseRules = SeedData.rules();
-    bills = SeedData.bills();
-    billSchedules = SeedData.schedules();
-    subscriptions = SeedData.subscriptions();
-    necessities = SeedData.necessities();
-    groceries = SeedData.groceries();
-    cleaningRoster = SeedData.roster();
-    cleaningTasks = SeedData.tasks();
-    cleaningAvailability = [];
-    choreSwaps = SeedData.choreSwaps();
-    rentShares = [];
-    rentPayments = SeedData.rentPayments();
-    parties = SeedData.parties();
-    messages = SeedData.messages();
-    complaints = SeedData.complaints();
-    issues = SeedData.issues();
-    notices = [];
-    termination = null;
-    listings = SeedData.listings();
-    listingInterests = SeedData.listingInterests();
-    inspections = SeedData.inspections();
-    postMessages = SeedData.postMessages();
-    personalExpenses = SeedData.personalExpenses();
-    maintenanceContacts = SeedData.maintenanceContacts();
-    shoppingList = SeedData.shoppingList();
-    welcomeGuide = SeedData.welcomeGuide();
-    notifPrefs = NotificationPrefs();
-    appNotifications = [];
-    houseTerms = HouseTerms();
-    notifyListeners();
-    _persist();
-  }
-
   void addAppNotification(AppNotification n) {
     mutate(() => appNotifications.insert(0, n));
   }
@@ -1119,22 +1073,6 @@ class HomiesState extends ChangeNotifier {
   void signIn(String userId) {
     mutate(() {
       session = Session(userId: userId, pendingSignup: session.pendingSignup);
-    });
-  }
-
-  /// Credential-free sign-in used by the demo account picker. Ensures the
-  /// demo user exists in state (in case persisted data replaced the seed),
-  /// then activates their session — no email/password / Firebase required.
-  void signInAs(User user) {
-    // Demo accounts are always local-only — stop syncing if a real signed-in
-    // house/community session was active in this same app session.
-    stopHouseSync();
-    stopGlobalSync();
-    mutate(() {
-      if (users.firstWhereOrNull((u) => u.id == user.id) == null) {
-        users.add(user);
-      }
-      session = Session(userId: user.id);
     });
   }
 

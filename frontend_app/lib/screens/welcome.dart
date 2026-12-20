@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -74,15 +73,6 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     end: 0.50,
                     child: _Hero(signedIn: signedIn, state: state),
                   ),
-                  if (!signedIn && kDebugMode) ...[
-                    const SizedBox(height: 10),
-                    _FadeSlideIn(
-                      parent: _entrance,
-                      start: 0.10,
-                      end: 0.55,
-                      child: _DemoBanner(onTap: () => context.push('/demo')),
-                    ),
-                  ],
                   const SizedBox(height: 24),
                   _FadeSlideIn(
                     parent: _entrance,
@@ -433,76 +423,6 @@ class _SecondaryButton extends StatelessWidget {
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),
         child: Text(label),
-      ),
-    );
-  }
-}
-
-// ─── Demo banner (debug only) ─────────────────────────────────────────────────
-
-class _DemoBanner extends StatelessWidget {
-  final VoidCallback onTap;
-  const _DemoBanner({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: _surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: _borderStrong),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: HomiesColors.goldSoft,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.bolt_rounded,
-                  color: HomiesColors.gold,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Just looking?',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                        color: _ink,
-                      ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Explore with a demo account — no signup needed.',
-                      style: TextStyle(fontSize: 12.5, color: _stone),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 14,
-                color: _faint,
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

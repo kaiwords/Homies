@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { SECTIONS } from '../data/mockData.js'
+import { SECTIONS } from '../data/initialState.js'
 import { useHomies } from '../context/HomiesContext.jsx'
 
 export function Sidebar() {
