@@ -5,9 +5,8 @@ import '../state/app_state.dart';
 import '../theme.dart';
 
 // ─── Local palette (welcome screen) ────────────────────────────────────────────
-// Brand ink for text/logo, plus the same decorative multi-color set used on
-// Home/Finance (theme.dart) so this first screen doesn't read as
-// flat monochrome next to the rest of the colorful app.
+// Warm neutrals plus the one coral accent: the calm direction keeps colour for
+// brand moments and status, not decoration.
 const _ink = HomiesColors.text; // warm near-black 0xFF1C1A16
 const _stone = HomiesColors.textDim; // warm stone 0xFF6B6258
 const _faint = HomiesColors.textFaint; // warm muted 0xFFACA49A
@@ -87,7 +86,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     parent: _entrance,
                     start: 0.55,
                     end: 0.90,
-                    child: const _MarketplaceSection(),
+                    child: const _RoomListingsSection(),
                   ),
                   const SizedBox(height: 18),
                   _FadeSlideIn(
@@ -230,7 +229,7 @@ class _BrandBar extends StatelessWidget {
         ),
         const SizedBox(width: 11),
         const Text(
-          'homies',
+          'Leasely',
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w700,
@@ -265,19 +264,9 @@ class _BrandBar extends StatelessWidget {
 
 // ─── Hero ─────────────────────────────────────────────────────────────────────
 
-// Same trick as the marketing site's `.lp-gradient-text` — one word in the
-// headline painted with a gradient instead of the flat ink color, so the
-// hero on first launch echoes the landing page's signature move.
-TextSpan _gradientSpan(String text, TextStyle base) {
-  return TextSpan(
-    text: text,
-    style: base.copyWith(
-      foreground: Paint()
-        ..shader = const LinearGradient(
-          colors: [HomiesColors.purple, HomiesColors.accent, HomiesColors.gold],
-        ).createShader(const Rect.fromLTWH(0, 0, 240, 44)),
-    ),
-  );
+// One word of the headline in the brand coral.
+TextSpan _accentSpan(String text, TextStyle base) {
+  return TextSpan(text: text, style: base.copyWith(color: HomiesColors.accent));
 }
 
 class _Hero extends StatelessWidget {
@@ -290,10 +279,10 @@ class _Hero extends StatelessWidget {
     final eyebrow = signedIn ? 'Welcome back' : 'No more spreadsheets';
     const headlineStyle = TextStyle(
       color: _ink,
-      fontSize: 36,
-      height: 1.08,
+      fontSize: 38,
+      height: 1.1,
       fontWeight: FontWeight.w800,
-      letterSpacing: -1.0,
+      letterSpacing: -1.2,
     );
     final subtitle = signedIn
         ? 'Pick up where you left off — bills, chores, and everything your house is keeping track of.'
@@ -325,11 +314,11 @@ class _Hero extends StatelessWidget {
             children: signedIn
                 ? [
                     const TextSpan(text: 'Good to see you\nagain, '),
-                    _gradientSpan('${state.currentUser!.name}.', headlineStyle),
+                    _accentSpan('${state.currentUser!.name}.', headlineStyle),
                   ]
                 : [
                     const TextSpan(text: 'Run a sharehouse\nwithout the '),
-                    _gradientSpan('drama', headlineStyle),
+                    _accentSpan('drama', headlineStyle),
                     const TextSpan(text: '.'),
                   ],
           ),
@@ -411,6 +400,7 @@ class _SecondaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: 52,
+      width: double.infinity,
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
@@ -428,60 +418,43 @@ class _SecondaryButton extends StatelessWidget {
   }
 }
 
-// ─── Marketplace ──────────────────────────────────────────────────────────────
+// ─── Room listings ────────────────────────────────────────────────────────────
 
-class _MarketplaceSection extends StatelessWidget {
-  const _MarketplaceSection();
+class _RoomListingsSection extends StatelessWidget {
+  const _RoomListingsSection();
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
+        color: HomiesColors.accentSoft,
         borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [HomiesColors.purple, HomiesColors.pink],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: HomiesColors.purple.withValues(alpha: 0.28),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
-        ],
+        border: Border.all(color: HomiesColors.accentBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Text(
-                  'MARKETPLACE',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                  ),
+              const Text(
+                'ROOM LISTINGS',
+                style: TextStyle(
+                  color: HomiesColors.accentStrong,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.9,
                 ),
               ),
               const Spacer(),
-              const Icon(Icons.bed_outlined, size: 20, color: Colors.white),
+              const Icon(Icons.bed_outlined, size: 20, color: HomiesColors.accentStrong),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           const Text(
             'Got a free room? Find a housemate.',
             style: TextStyle(
-              color: Colors.white,
+              color: _ink,
               fontSize: 20,
               fontWeight: FontWeight.w700,
               height: 1.2,
@@ -489,23 +462,18 @@ class _MarketplaceSection extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            'List an empty room or post what you’re after, message housemates directly, and ask prospective tenants for their track record before they move in.',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.82),
-              fontSize: 13.5,
-              height: 1.5,
-            ),
+          const Text(
+            'List an empty room or post that you’re looking, then chat and book an inspection in the app.',
+            style: TextStyle(color: _stone, fontSize: 13.5, height: 1.5),
           ),
           const SizedBox(height: 16),
-          Wrap(
+          const Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: const [
-              _MarketTag(Icons.home_outlined, 'Rooms available'),
-              _MarketTag(Icons.search_rounded, 'People looking'),
-              _MarketTag(Icons.chat_bubble_outline, 'Message in the post'),
-              _MarketTag(Icons.assignment_outlined, 'Performance references'),
+            children: [
+              _ListingTag(Icons.home_outlined, 'Room available'),
+              _ListingTag(Icons.search_rounded, 'Room wanted'),
+              _ListingTag(Icons.event_available_outlined, 'Inspections'),
             ],
           ),
         ],
@@ -514,29 +482,29 @@ class _MarketplaceSection extends StatelessWidget {
   }
 }
 
-class _MarketTag extends StatelessWidget {
+class _ListingTag extends StatelessWidget {
   final IconData icon;
   final String label;
-  const _MarketTag(this.icon, this.label);
+  const _ListingTag(this.icon, this.label);
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+        color: _surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: HomiesColors.accentBorder),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: Colors.white),
-          const SizedBox(width: 5),
+          Icon(icon, size: 14, color: HomiesColors.accentStrong),
+          const SizedBox(width: 6),
           Text(
             label,
             style: const TextStyle(
-              color: Colors.white,
+              color: _ink,
               fontSize: 12,
               fontWeight: FontWeight.w500,
             ),
@@ -578,25 +546,25 @@ class _FeatureGrid extends StatelessWidget {
       Icons.bolt_outlined,
       'Bills & bond',
       'Split utilities, track who paid, prorate by move-in date.',
-      HomiesColors.gold,
+      HomiesColors.accent,
     ),
     _FeatureData(
       Icons.cleaning_services_outlined,
       'Chores',
       'A fair roster with photo proof and a paper trail.',
-      HomiesColors.teal,
+      HomiesColors.accent,
     ),
     _FeatureData(
       Icons.celebration_outlined,
       'Parties & rules',
       'Plan events, RSVP, and keep house rules clear.',
-      HomiesColors.purple,
+      HomiesColors.accent,
     ),
     _FeatureData(
       Icons.door_back_door_outlined,
       'Move out clean',
       '2-week notice, bond release, deductions explained.',
-      HomiesColors.pink,
+      HomiesColors.accent,
     ),
   ];
 
@@ -607,23 +575,31 @@ class _FeatureGrid extends StatelessWidget {
         const gap = 12.0;
         final cols = c.maxWidth < 380 ? 1 : 2;
         final tileW = (c.maxWidth - (cols - 1) * gap) / cols;
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
+        // Each card fades/slides in on its own stagger, so the section reads
+        // as one card at a time rather than the whole grid arriving at once.
+        Widget tile(int i) => _FadeSlideIn(
+              parent: entrance,
+              start: 0.18 + i * 0.09,
+              end: 0.55 + i * 0.09,
+              child: _FeatureCard(_features[i]),
+            );
+        return Column(
           children: [
-            for (var i = 0; i < _features.length; i++)
-              SizedBox(
-                width: tileW,
-                // Each card fades/slides in on its own stagger, so the section
-                // reads as one card at a time rather than the whole grid
-                // arriving as a single block.
-                child: _FadeSlideIn(
-                  parent: entrance,
-                  start: 0.18 + i * 0.09,
-                  end: 0.55 + i * 0.09,
-                  child: _FeatureCard(_features[i]),
+            for (var r = 0; r < _features.length; r += cols) ...[
+              if (r > 0) const SizedBox(height: gap),
+              // IntrinsicHeight keeps cards in the same row the same height.
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = r; i < r + cols && i < _features.length; i++) ...[
+                      if (i > r) const SizedBox(width: gap),
+                      SizedBox(width: tileW, child: tile(i)),
+                    ],
+                  ],
                 ),
               ),
+            ],
           ],
         );
       },
@@ -646,13 +622,13 @@ class _FeatureCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: _surface,
         // A uniform border: Flutter can't paint a rounded border whose sides
         // differ in colour or width, which left these cards blank.
         border: Border.all(color: _border),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -661,7 +637,7 @@ class _FeatureCard extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: data.color.withValues(alpha: 0.14),
+              color: data.color.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(12),
             ),
             alignment: Alignment.center,
@@ -743,13 +719,13 @@ class _Reassurance extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: HomiesColors.tealSoft,
+              color: HomiesColors.okSoft,
               borderRadius: BorderRadius.circular(20),
             ),
             alignment: Alignment.center,
             child: const Icon(
               Icons.verified_user_rounded,
-              color: HomiesColors.teal,
+              color: HomiesColors.ok,
               size: 20,
             ),
           ),

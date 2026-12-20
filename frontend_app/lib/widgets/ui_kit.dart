@@ -29,12 +29,12 @@ class HomiesCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: color ?? HomiesColors.surface,
         border: Border.all(color: borderColor ?? HomiesColors.border),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0A000000),
-            blurRadius: 10,
-            offset: Offset(0, 3),
+            color: Color(0x0D2A1F14),
+            blurRadius: 16,
+            offset: Offset(0, 4),
           ),
           BoxShadow(
             color: Color(0x06000000),
@@ -43,7 +43,7 @@ class HomiesCard extends StatelessWidget {
           ),
         ],
       ),
-      padding: padding ?? const EdgeInsets.all(14),
+      padding: padding ?? const EdgeInsets.all(16),
       child: child,
     );
 

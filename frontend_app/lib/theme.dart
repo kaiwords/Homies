@@ -99,13 +99,12 @@ ThemeData buildHomiesTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: HomiesColors.bg,
-    fontFamily: 'Roboto',
 
     textTheme: const TextTheme(
-      headlineLarge:  TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: HomiesColors.text,    letterSpacing: -0.6, height: 1.2),
-      headlineMedium: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: HomiesColors.text,    letterSpacing: -0.4, height: 1.25),
-      titleLarge:     TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: HomiesColors.text,    letterSpacing: -0.2),
-      titleMedium:    TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: HomiesColors.text),
+      headlineLarge:  TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: HomiesColors.text,    letterSpacing: -0.6, height: 1.2),
+      headlineMedium: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: HomiesColors.text,    letterSpacing: -0.4, height: 1.25),
+      titleLarge:     TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: HomiesColors.text,    letterSpacing: -0.2),
+      titleMedium:    TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: HomiesColors.text),
       bodyLarge:      TextStyle(fontSize: 15, color: HomiesColors.text,    height: 1.55),
       bodyMedium:     TextStyle(fontSize: 14, color: HomiesColors.text,    height: 1.5),
       bodySmall:      TextStyle(fontSize: 12, color: HomiesColors.textDim, height: 1.45),
@@ -119,7 +118,7 @@ ThemeData buildHomiesTheme() {
       elevation: 0,
       shadowColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         side: const BorderSide(color: HomiesColors.border),
       ),
       margin: const EdgeInsets.symmetric(vertical: 3),
@@ -128,21 +127,21 @@ ThemeData buildHomiesTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: HomiesColors.surface,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: HomiesColors.border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: HomiesColors.accent, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: HomiesColors.danger),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: HomiesColors.danger, width: 1.5),
       ),
       hintStyle: const TextStyle(color: HomiesColors.textFaint, fontSize: 14),
@@ -150,8 +149,9 @@ ThemeData buildHomiesTheme() {
     ),
 
     appBarTheme: const AppBarTheme(
-      backgroundColor: HomiesColors.surface,
+      backgroundColor: HomiesColors.bg,
       foregroundColor: HomiesColors.text,
+      titleTextStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: HomiesColors.text, letterSpacing: -0.2),
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
@@ -167,9 +167,10 @@ ThemeData buildHomiesTheme() {
         foregroundColor: Colors.white,
         elevation: 0,
         shadowColor: Colors.transparent,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, letterSpacing: 0.1),
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
       ),
     ),
 
@@ -177,9 +178,10 @@ ThemeData buildHomiesTheme() {
       style: OutlinedButton.styleFrom(
         foregroundColor: HomiesColors.text,
         side: const BorderSide(color: HomiesColors.borderStrong),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
       ),
     ),
 
@@ -188,7 +190,7 @@ ThemeData buildHomiesTheme() {
         foregroundColor: HomiesColors.accent,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
       ),
     ),
 
@@ -258,13 +260,12 @@ ThemeData buildHomiesDarkTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: HomiesColors.bgDark,
-    fontFamily: 'Roboto',
 
     textTheme: const TextTheme(
-      headlineLarge:  TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: HomiesColors.textDark,    letterSpacing: -0.6, height: 1.2),
-      headlineMedium: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: HomiesColors.textDark,    letterSpacing: -0.4, height: 1.25),
-      titleLarge:     TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: HomiesColors.textDark,    letterSpacing: -0.2),
-      titleMedium:    TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: HomiesColors.textDark),
+      headlineLarge:  TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: HomiesColors.textDark,    letterSpacing: -0.6, height: 1.2),
+      headlineMedium: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: HomiesColors.textDark,    letterSpacing: -0.4, height: 1.25),
+      titleLarge:     TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: HomiesColors.textDark,    letterSpacing: -0.2),
+      titleMedium:    TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: HomiesColors.textDark),
       bodyLarge:      TextStyle(fontSize: 15, color: HomiesColors.textDark,    height: 1.55),
       bodyMedium:     TextStyle(fontSize: 14, color: HomiesColors.textDark,    height: 1.5),
       bodySmall:      TextStyle(fontSize: 12, color: HomiesColors.textDimDark, height: 1.45),
@@ -278,7 +279,7 @@ ThemeData buildHomiesDarkTheme() {
       elevation: 0,
       shadowColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         side: const BorderSide(color: HomiesColors.borderDark),
       ),
       margin: const EdgeInsets.symmetric(vertical: 3),
@@ -287,21 +288,21 @@ ThemeData buildHomiesDarkTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: HomiesColors.surface2Dark,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: HomiesColors.borderDark),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: HomiesColors.accent, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: HomiesColors.danger),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: HomiesColors.danger, width: 1.5),
       ),
       hintStyle: const TextStyle(color: HomiesColors.textDimDark, fontSize: 14),
@@ -326,9 +327,10 @@ ThemeData buildHomiesDarkTheme() {
         foregroundColor: Colors.white,
         elevation: 0,
         shadowColor: Colors.transparent,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, letterSpacing: 0.1),
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
       ),
     ),
 
@@ -336,9 +338,10 @@ ThemeData buildHomiesDarkTheme() {
       style: OutlinedButton.styleFrom(
         foregroundColor: HomiesColors.textDark,
         side: const BorderSide(color: HomiesColors.borderDark),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
       ),
     ),
 
@@ -347,7 +350,7 @@ ThemeData buildHomiesDarkTheme() {
         foregroundColor: HomiesColors.accent,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
       ),
     ),
 
