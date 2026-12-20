@@ -139,13 +139,15 @@ class _SignupScreenState extends State<SignupScreen> {
     final state = HomiesScope.of(context);
     return Scaffold(
       body: SafeArea(
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
               child: FadeSlideIn(
-                child: HomiesCard(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
                   child: _step == 'role' ? _roleView() : _detailsView(state),
                 ),
               ),
@@ -160,22 +162,13 @@ class _SignupScreenState extends State<SignupScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: const [
-            Icon(Icons.circle, size: 12, color: HomiesColors.accent),
-            SizedBox(width: 8),
-            Text(
-              'Create account',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
-            ),
-          ],
-        ),
+        const AuthTitle('Create account'),
         const SizedBox(height: 6),
         const Text(
           "First — what's your role in the property?",
-          style: TextStyle(color: HomiesColors.textDim),
+          style: TextStyle(color: HomiesColors.textDim, fontSize: 15.5, height: 1.45),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 24),
         _RoleCard(
           icon: Icons.key_outlined,
           title: 'Leaseholder',
@@ -213,18 +206,17 @@ class _SignupScreenState extends State<SignupScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
+        AuthTitle(
           isBrowser
               ? 'Create your account'
               : '${_role == 'leaseholder' ? 'Leaseholder' : 'Tenant'} signup',
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 6),
         Text(
           isBrowser
               ? 'Browse rooms and message leaseholders straight away. A leaseholder can invite you into their house anytime.'
               : "Create your account. You'll add property and lease details next.",
-          style: const TextStyle(color: HomiesColors.textDim),
+          style: const TextStyle(color: HomiesColors.textDim, fontSize: 15.5, height: 1.45),
         ),
         if (invite != null) ...[
           const SizedBox(height: 10),

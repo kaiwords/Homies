@@ -491,6 +491,24 @@ class Segment<T> extends StatelessWidget {
 
 // ─── FieldLabel / Hint ────────────────────────────────────────────────────────
 
+/// Large page title used by the sign-in / sign-up flow.
+class AuthTitle extends StatelessWidget {
+  final String text;
+  const AuthTitle(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Text(
+        text,
+        style: const TextStyle(
+          fontSize: 30,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.8,
+          height: 1.15,
+          color: HomiesColors.text,
+        ),
+      );
+}
+
 class FieldLabel extends StatelessWidget {
   final String text;
   const FieldLabel(this.text, {super.key});

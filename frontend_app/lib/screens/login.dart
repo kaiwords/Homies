@@ -54,39 +54,25 @@ class _LoginScreenState extends State<LoginScreen> {
     final state = HomiesScope.of(context);
     return Scaffold(
       body: SafeArea(
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
               child: FadeSlideIn(
-                child: HomiesCard(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
-                        children: const [
-                          Icon(
-                            Icons.circle,
-                            size: 12,
-                            color: HomiesColors.accent,
-                          ),
-                          SizedBox(width: 8),
-                          Text(
-                            'Sign in',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
+                      const AuthTitle('Sign in'),
                       const SizedBox(height: 6),
                       const Text(
                         'Welcome back.',
-                        style: TextStyle(color: HomiesColors.textDim),
+                        style: TextStyle(color: HomiesColors.textDim, fontSize: 15.5, height: 1.45),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 28),
                       const FieldLabel('Email'),
                       TextField(
                         controller: _emailCtrl,
@@ -103,7 +89,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         obscureText: true,
                         onSubmitted: (_) => _submit(state),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 24),
                       ElevatedButton(
                         onPressed: _submitting ? null : () => _submit(state),
                         child: _submitting
