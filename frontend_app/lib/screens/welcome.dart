@@ -649,12 +649,9 @@ class _FeatureCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: _surface,
-        border: Border(
-          left: BorderSide(color: _border),
-          right: BorderSide(color: _border),
-          bottom: BorderSide(color: _border),
-          top: BorderSide(color: data.color, width: 3),
-        ),
+        // A uniform border: Flutter can't paint a rounded border whose sides
+        // differ in colour or width, which left these cards blank.
+        border: Border.all(color: _border),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
