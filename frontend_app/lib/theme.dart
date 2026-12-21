@@ -22,8 +22,8 @@ class HomiesColors {
   static const textFaint = Color(0xFFACA49A);  // warm muted
 
   // ── Borders ───────────────────────────────────────────────────────────────
-  static const border       = Color(0xFFE5DFD8);
-  static const borderStrong = Color(0xFFCEC8BF);
+  static const border       = Color(0xFFDDD6CC);
+  static const borderStrong = Color(0xFFC2BAAE);
 
   // ── Accent: terracotta coral ────────────────────────────────────────────────
   // Matches the marketing site's brand color exactly (frontend_web
@@ -180,10 +180,11 @@ ThemeData buildHomiesTheme() {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: HomiesColors.text,
+        backgroundColor: HomiesColors.surface2,
         side: const BorderSide(color: HomiesColors.borderStrong),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
       ),
     ),
 

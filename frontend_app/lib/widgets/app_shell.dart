@@ -98,6 +98,37 @@ class _AppShellState extends State<AppShell> {
   int _notifCount = 0;
   int _unreadAppNotifs = 0;
 
+  // The /app/* routes are flat siblings (each navigation replaces the page),
+  // so there's no navigator stack to pop. Remember where the user came from
+  // so the back button can return there, falling back to Home.
+  final List<String> _history = [];
+  bool _goingBack = false;
+
+  @override
+  void didUpdateWidget(AppShell old) {
+    super.didUpdateWidget(old);
+    if (old.currentLocation == widget.currentLocation) return;
+    if (_goingBack) {
+      _goingBack = false;
+    } else {
+      _history.add(old.currentLocation);
+      if (_history.length > 30) _history.removeAt(0);
+    }
+  }
+
+  void _goBack() {
+    var prev = '/app';
+    while (_history.isNotEmpty) {
+      final p = _history.removeLast();
+      if (p != widget.currentLocation) {
+        prev = p;
+        break;
+      }
+    }
+    _goingBack = true;
+    context.go(prev);
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -385,7 +416,27 @@ class _AppShellState extends State<AppShell> {
       // Don't re-wrap it in a keyed AnimatedSwitcher: that put two transition
       // systems on the same GlobalKey'd subtree and caused the old screen's
       // last frame to linger onscreen during navigation.
-      body: widget.child,
+      body: noAppBar
+          // Builder: read the Scaffold body's MediaQuery (which already
+          // accounts for the bottom nav), not the shell's outer one.
+          ? Builder(
+              builder: (bodyContext) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SafeArea(bottom: false, child: _BackBar(onBack: _goBack)),
+                  Expanded(
+                    // The bar already took the top inset; the screen's own
+                    // SafeArea shouldn't add it again.
+                    child: MediaQuery.removePadding(
+                      context: bodyContext,
+                      removeTop: true,
+                      child: widget.child,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : widget.child,
 
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
@@ -964,6 +1015,33 @@ class _DrawerItem extends StatelessWidget {
                 ),
             ]),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// "‹ Back" row shown above inner screens (everything except Home/Finance).
+class _BackBar extends StatelessWidget {
+  final VoidCallback onBack;
+  const _BackBar({required this.onBack});
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 0, 0),
+        child: TextButton.icon(
+          onPressed: onBack,
+          style: TextButton.styleFrom(
+            foregroundColor: HomiesColors.accent,
+            padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
+            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+          icon: const Icon(Icons.chevron_left_rounded, size: 28),
+          label: const Text('Back'),
         ),
       ),
     );

@@ -654,20 +654,15 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  /// Stacks dashboard modules into one flat, line-divided list — no
-  /// per-module card background, no gap between them, a hairline divider
-  /// instead. Alert-style banners (lease expiry, complaints, etc.) stay as
-  /// their own distinctly-bordered cards since their color is a functional
-  /// urgency signal, not decoration.
+  /// Stacks dashboard modules as separate cards with a gap between them, so
+  /// each section reads as its own tappable block. Rows that are already
+  /// cards (the stat tiles) are left as they are.
   Widget _dividedRows(List<Widget> rows) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       for (var i = 0; i < rows.length; i++) ...[
-        if (i > 0) const Divider(height: 1, color: HomiesColors.border),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          child: rows[i],
-        ),
+        if (i > 0) const SizedBox(height: 10),
+        rows[i] is StatRow ? rows[i] : HomiesCard(child: rows[i]),
       ],
     ],
   );

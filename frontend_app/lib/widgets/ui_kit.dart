@@ -32,9 +32,9 @@ class HomiesCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0D2A1F14),
-            blurRadius: 16,
-            offset: Offset(0, 4),
+            color: Color(0x142A1F14),
+            blurRadius: 18,
+            offset: Offset(0, 5),
           ),
           BoxShadow(
             color: Color(0x06000000),
