@@ -31,7 +31,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Leasely uses your camera to let you take photos for your profile and property listings.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Leasely does not use your location for any feature. This permission is declared only because a bundled library references location APIs that the app never calls.</string>
+	<string>Leasely does not ask for or use your location. If you ever see this request, you can decline it and every feature keeps working.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Leasely uses your microphone so you can record voice messages in house chat.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
