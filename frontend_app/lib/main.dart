@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -11,6 +14,8 @@ import 'router.dart';
 import 'services/notification_service.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
+
+const _useEmulators = bool.fromEnvironment('USE_FIREBASE_EMULATORS');
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -65,6 +70,21 @@ Future<void> _initLocaleFirebaseAndLoadState(HomiesState state) async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     ).timeout(const Duration(seconds: 15));
+    // Local testing against the Firebase emulators (see backend/README.md):
+    // flutter run --dart-define=USE_FIREBASE_EMULATORS=true
+    // Debug builds only, so a release can never point at localhost.
+    if (kDebugMode && _useEmulators) {
+      await fb.FirebaseAuth.instance.useAuthEmulator('localhost', 9099);
+      FirebaseFirestore.instance.useFirestoreEmulator('localhost', 8080);
+      await FirebaseStorage.instance.useStorageEmulator('localhost', 9199);
+      // Optional: sign straight in to an emulator test account
+      // (--dart-define=EMULATOR_EMAIL=... --dart-define=EMULATOR_PASSWORD=...).
+      const email = String.fromEnvironment('EMULATOR_EMAIL');
+      const password = String.fromEnvironment('EMULATOR_PASSWORD');
+      if (email.isNotEmpty && fb.FirebaseAuth.instance.currentUser == null) {
+        await fb.FirebaseAuth.instance.signInWithEmailAndPassword(email: email, password: password);
+      }
+    }
   } catch (e) {
     if (kDebugMode) {
       // ignore: avoid_print

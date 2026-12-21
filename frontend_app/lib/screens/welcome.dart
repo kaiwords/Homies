@@ -314,7 +314,7 @@ class _Hero extends StatelessWidget {
             children: signedIn
                 ? [
                     const TextSpan(text: 'Good to see you\nagain, '),
-                    _accentSpan('${state.currentUser!.name}.', headlineStyle),
+                    _accentSpan('${state.currentUser!.name.trim().split(' ').first}.', headlineStyle),
                   ]
                 : [
                     const TextSpan(text: 'Run a sharehouse\nwithout the '),

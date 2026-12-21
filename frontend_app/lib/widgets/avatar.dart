@@ -15,7 +15,7 @@ class Avatar extends StatelessWidget {
   Widget build(BuildContext context) {
     if (user == null) return SizedBox(width: size, height: size);
     final hue = user!.id.codeUnits.fold<int>(0, (a, b) => a + b) % 360;
-    final color = HSLColor.fromAHSL(1, hue.toDouble(), 0.4, 0.6).toColor();
+    final color = HSLColor.fromAHSL(1, hue.toDouble(), 0.28, 0.55).toColor();
     return Tooltip(
       message: user!.name,
       child: Container(

@@ -262,13 +262,13 @@ class DashboardScreen extends StatelessWidget {
               // Profile completion banner
               if (!user.profileComplete)
                 HomiesCard(
-                  borderColor: HomiesColors.warnBorder,
+                  borderColor: HomiesColors.accentBorder,
                   child: Row(
                     children: [
                       const Icon(
                         Icons.person_outline,
                         size: 22,
-                        color: HomiesColors.warn,
+                        color: HomiesColors.accent,
                       ),
                       const SizedBox(width: 12),
                       const Expanded(
@@ -388,7 +388,7 @@ class DashboardScreen extends StatelessWidget {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: HomiesColors.goldBorder,
+                          color: HomiesColors.goldSoft,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         alignment: Alignment.center,
@@ -849,7 +849,7 @@ class _PartyRow extends StatelessWidget {
             width: 46,
             padding: const EdgeInsets.symmetric(vertical: 6),
             decoration: BoxDecoration(
-              color: HomiesColors.purpleBorder,
+              color: HomiesColors.accentSoft,
               borderRadius: BorderRadius.circular(10),
             ),
             alignment: Alignment.center,
@@ -861,7 +861,7 @@ class _PartyRow extends StatelessWidget {
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 11,
-                    color: HomiesColors.purple,
+                    color: HomiesColors.accentStrong,
                   ),
                 ),
                 Text(
@@ -869,7 +869,7 @@ class _PartyRow extends StatelessWidget {
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 20,
-                    color: HomiesColors.purple,
+                    color: HomiesColors.accentStrong,
                   ),
                 ),
               ],

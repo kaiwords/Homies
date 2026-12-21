@@ -806,7 +806,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
         content = Text(
           m.text,
           style: TextStyle(
-            color: mine ? const Color(0xFF1E2A3A) : HomiesColors.text,
+            color: mine ? const Color(0xFF1C1A16) : HomiesColors.text,
             fontSize: 14,
           ),
         );
@@ -816,14 +816,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
             ? const EdgeInsets.all(4)
             : const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         decoration: BoxDecoration(
-          gradient: mine
-              ? const LinearGradient(
-                  colors: [Color(0xFFB3D5FF), Color(0xFFFFB3DA)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
-              : null,
-          color: mine ? null : HomiesColors.surface2,
+          color: mine ? HomiesColors.bubbleMine : HomiesColors.surface2,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
@@ -854,7 +847,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
               fmtTime(m.at),
               style: TextStyle(
                 fontSize: 10,
-                color: mine ? const Color(0xFF4A5E78) : HomiesColors.textFaint,
+                color: mine ? const Color(0xFF6B6258) : HomiesColors.textFaint,
               ),
             ),
           ],
@@ -1122,20 +1115,13 @@ class _PollBubbleState extends State<_PollBubble> {
       0,
       (sum, v) => sum + v.length,
     );
-    final fg = mine ? const Color(0xFF1E2A3A) : HomiesColors.text;
-    final subFg = mine ? const Color(0xFF4A5E78) : HomiesColors.textDim;
+    final fg = mine ? const Color(0xFF1C1A16) : HomiesColors.text;
+    final subFg = mine ? const Color(0xFF6B6258) : HomiesColors.textDim;
 
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        gradient: mine
-            ? const LinearGradient(
-                colors: [Color(0xFFB3D5FF), Color(0xFFFFB3DA)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              )
-            : null,
-        color: mine ? null : HomiesColors.surface2,
+        color: mine ? HomiesColors.bubbleMine : HomiesColors.surface2,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -1210,7 +1196,7 @@ class _PollBubbleState extends State<_PollBubble> {
                         borderRadius: BorderRadius.circular(8),
                         borderSide: BorderSide(
                           color: mine
-                              ? const Color(0xFF4A5E78).withValues(alpha: 0.35)
+                              ? const Color(0xFF6B6258).withValues(alpha: 0.35)
                               : HomiesColors.border,
                         ),
                       ),
@@ -1218,7 +1204,7 @@ class _PollBubbleState extends State<_PollBubble> {
                         borderRadius: BorderRadius.circular(8),
                         borderSide: BorderSide(
                           color: mine
-                              ? const Color(0xFF4A5E78).withValues(alpha: 0.35)
+                              ? const Color(0xFF6B6258).withValues(alpha: 0.35)
                               : HomiesColors.border,
                         ),
                       ),
@@ -1236,7 +1222,7 @@ class _PollBubbleState extends State<_PollBubble> {
                     'Add',
                     style: TextStyle(
                       color: mine
-                          ? const Color(0xFF1E2A3A)
+                          ? const Color(0xFF1C1A16)
                           : HomiesColors.accent,
                     ),
                   ),
@@ -1282,15 +1268,15 @@ class _PollOptionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pct = totalVotes > 0 ? (voters.length / totalVotes) : 0.0;
-    final fg = mine ? const Color(0xFF1E2A3A) : HomiesColors.text;
+    final fg = mine ? const Color(0xFF1C1A16) : HomiesColors.text;
     final borderColor = mine
-        ? const Color(0xFF4A5E78).withValues(alpha: 0.35)
+        ? const Color(0xFF6B6258).withValues(alpha: 0.35)
         : HomiesColors.borderStrong;
     final fillColor = mine
-        ? const Color(0xFF1E2A3A).withValues(alpha: 0.12)
+        ? const Color(0xFF1C1A16).withValues(alpha: 0.12)
         : HomiesColors.accentSoft;
     final bgColor = mine
-        ? const Color(0xFF1E2A3A).withValues(alpha: 0.05)
+        ? const Color(0xFF1C1A16).withValues(alpha: 0.05)
         : HomiesColors.surface;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),

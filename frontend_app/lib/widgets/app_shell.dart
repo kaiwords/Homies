@@ -267,7 +267,7 @@ class _AppShellState extends State<AppShell> {
                           width: 16,
                           height: 16,
                           decoration: BoxDecoration(
-                            color: HomiesColors.danger,
+                            color: HomiesColors.accent,
                             shape: BoxShape.circle,
                             border: Border.all(color: HomiesColors.surface, width: 1.5),
                           ),
@@ -336,7 +336,7 @@ class _AppShellState extends State<AppShell> {
                   ),
                   const SizedBox(width: 10),
                   const Text(
-                    'homies',
+                    'Leasely',
                     style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17, color: HomiesColors.text, letterSpacing: -0.3),
                   ),
                 ]),
@@ -954,7 +954,7 @@ class _DrawerItem extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(
-                    color: HomiesColors.danger,
+                    color: HomiesColors.accent,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(

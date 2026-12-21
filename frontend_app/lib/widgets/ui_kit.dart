@@ -287,7 +287,7 @@ class JoinedButtonBar extends StatelessWidget {
       children.add(segment(actions[i]));
     }
 
-    return Container(
+    final bar = Container(
       height: height,
       decoration: BoxDecoration(
         color: HomiesColors.surface,
@@ -300,6 +300,11 @@ class JoinedButtonBar extends StatelessWidget {
         children: children,
       ),
     );
+    // A compact bar sizes to its labels; in a narrow column, shrink it to fit
+    // rather than overflow.
+    return compact
+        ? FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: bar)
+        : bar;
   }
 }
 

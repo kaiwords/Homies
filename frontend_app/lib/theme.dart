@@ -33,6 +33,8 @@ class HomiesColors {
   static const accentSoft   = Color(0x1AE85A4F);
   static const accentBorder = Color(0x44E85A4F);
   static const accentStrong = Color(0xFFC8473D);
+  // Your own chat bubbles: a soft coral tint with ink text.
+  static const bubbleMine   = Color(0xFFF7DCD6);
 
   // ── OK / success: vivid forest (distinct shade from accent) ───────────────
   static const ok       = Color(0xFF27784B);
@@ -52,30 +54,32 @@ class HomiesColors {
   static const dangerBorder = Color(0x448B5CF6);
 
   // ── Decorative multi-color accents ─────────────────────────────────────────
+  // Warm & calm redesign: the hues are muted (sage, ochre, rose, slate) so
+  // category colours sit quietly beside the single coral brand accent.
   // Same 6-color set as the marketing site's --lp-1..--lp-6 (Landing.css):
   // lp-1 is `accent` above (coral), the rest are named here. Used to tell
   // sections/categories apart by color (Finance
   // categories, Home dashboard modules) — ok/warn/danger stay reserved for
   // actual status meaning, never repurposed for decoration.
-  static const teal       = Color(0xFF14B8A6); // lp-2
-  static const tealSoft   = Color(0x1614B8A6);
-  static const tealBorder = Color(0x4414B8A6);
+  static const teal       = Color(0xFF4F8A78); // lp-2
+  static const tealSoft   = Color(0x164F8A78);
+  static const tealBorder = Color(0x444F8A78);
 
   static const purple       = Color(0xFF8B5CF6); // lp-3
   static const purpleSoft   = Color(0x168B5CF6);
   static const purpleBorder = Color(0x448B5CF6);
 
-  static const gold       = Color(0xFFF59E0B); // lp-4
-  static const goldSoft   = Color(0x16F59E0B);
-  static const goldBorder = Color(0x44F59E0B);
+  static const gold       = Color(0xFFC0892F); // lp-4
+  static const goldSoft   = Color(0x16C0892F);
+  static const goldBorder = Color(0x44C0892F);
 
-  static const pink       = Color(0xFFEC4899); // lp-5
-  static const pinkSoft   = Color(0x16EC4899);
-  static const pinkBorder = Color(0x44EC4899);
+  static const pink       = Color(0xFFC4677D); // lp-5
+  static const pinkSoft   = Color(0x16C4677D);
+  static const pinkBorder = Color(0x44C4677D);
 
-  static const blue       = Color(0xFF3B82F6); // lp-6
-  static const blueSoft   = Color(0x163B82F6);
-  static const blueBorder = Color(0x443B82F6);
+  static const blue       = Color(0xFF5D7C9E); // lp-6
+  static const blueSoft   = Color(0x165D7C9E);
+  static const blueBorder = Color(0x445D7C9E);
 }
 
 ThemeData buildHomiesTheme() {
@@ -167,10 +171,9 @@ ThemeData buildHomiesTheme() {
         foregroundColor: Colors.white,
         elevation: 0,
         shadowColor: Colors.transparent,
-        minimumSize: const Size(0, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
       ),
     ),
 
@@ -178,10 +181,9 @@ ThemeData buildHomiesTheme() {
       style: OutlinedButton.styleFrom(
         foregroundColor: HomiesColors.text,
         side: const BorderSide(color: HomiesColors.borderStrong),
-        minimumSize: const Size(0, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
       ),
     ),
 
@@ -327,10 +329,9 @@ ThemeData buildHomiesDarkTheme() {
         foregroundColor: Colors.white,
         elevation: 0,
         shadowColor: Colors.transparent,
-        minimumSize: const Size(0, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
       ),
     ),
 
@@ -338,10 +339,9 @@ ThemeData buildHomiesDarkTheme() {
       style: OutlinedButton.styleFrom(
         foregroundColor: HomiesColors.textDark,
         side: const BorderSide(color: HomiesColors.borderDark),
-        minimumSize: const Size(0, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
       ),
     ),
 
