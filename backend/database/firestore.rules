@@ -1,126 +1,142 @@
 rules_version = '2';
 
-// STARTER TEMPLATE — reflects the app's current `users/{uid}` access pattern.
-// Review and expand for any additional collections before deploying to production.
+// ─── PROPOSED per-record security model (Phase 1 of the security re-architecture)
+// NOT YET DEPLOYED. Replaces the single world-readable/writable
+// `community/global` document with per-record collections that enforce
+// ownership and participant scoping.
+//
+// Client contract (Phase 2 must produce data in these shapes):
+//  - Public, read-by-all / write-by-owner:
+//      listings        owner field: `by`
+//  - Private, scoped to a `participants` array of uids (client queries these
+//    with `where('participants', arrayContains: myUid)` so the listen is
+//    provably within the rules — "rules are not filters"):
+//      listingInterests   participants: [from, to]
+//      postMessages       participants: [from, to]
+//      inspections        participants: [requestedBy, to]
+//  - appNotifications: recipient field `forUserId` (client queries
+//      `where('forUserId', isEqualTo: myUid)`).
+//  - House membership is added ONLY by the `redeemInvite` Cloud Function
+//    (Admin SDK), never client-side.
+//
+// Do NOT `firebase deploy` these until the matching client version ships, or the
+// current single-doc client will break. Verified by backend/test/.
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function isSignedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
     function isAdmin() {
-      return request.auth != null &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/users/$(uid())).data.role == 'admin';
+    }
+    function isParticipant() {
+      return isSignedIn() && uid() in resource.data.participants;
+    }
+    function willBeParticipant() {
+      return isSignedIn() && uid() in request.resource.data.participants;
     }
 
-    // A signed-in user may read/create/update their own profile document, but
-    // may never change any privileged field on it via a raw Firestore write
-    // that bypasses the app's UI. The protected set is:
-    //   - role             (self-granting admin / changing account type)
-    //   - leaseVerification (self-approving one's own lease verification)
-    //   - member / pending  (self-flipping membership / pending status)
-    //   - houseId           (attaching oneself to an arbitrary house)
-    // A legitimate self-edit (name, phone, lifestyle, sharing flags, etc.) is
-    // still allowed because it doesn't touch any of those keys.
-    //
-    // We use diff().affectedKeys().hasAny(...) rather than per-field `==`
-    // guards so that fields which are simply ABSENT from the profile (never
-    // set) don't cause a false reject: affectedKeys() only lists keys that
-    // were added, removed, or changed, so an untouched/absent protected field
-    // never appears there.
-    //
-    // Admins retain full read/list/create/update/delete on any user document —
-    // this is how the admin console manages accounts and creates other admins.
-    match /users/{uid} {
-      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+    // ── Users ──────────────────────────────────────────────────────────────
+    match /users/{userId} {
+      allow get: if isSignedIn() && (uid() == userId || isAdmin());
       allow list: if isAdmin();
-      allow create: if request.auth != null && (
-        (request.auth.uid == uid && request.resource.data.role in ['tenant', 'leaseholder']) || isAdmin()
+      allow create: if isSignedIn() && (
+        (uid() == userId && request.resource.data.role in ['tenant', 'leaseholder'])
+        || isAdmin()
       );
-      allow update: if request.auth != null && (
+      // A user may edit their own profile but never self-change the two real
+      // escalation vectors: `role` (admin) and `leaseVerification` (self-verify
+      // a lease). `member`/`pending`/`houseId` are client-side UI flags — house
+      // ACCESS is gated by houses.members (server-controlled), not by these — so
+      // they stay self-writable to keep onboarding/house-creation working.
+      allow update: if isSignedIn() && (
         isAdmin() ||
-        (
-          request.auth.uid == uid &&
+        (uid() == userId &&
           !request.resource.data.diff(resource.data).affectedKeys()
-            .hasAny(['role', 'leaseVerification', 'member', 'pending', 'houseId'])
-        )
+            .hasAny(['role', 'leaseVerification']))
       );
       allow delete: if isAdmin();
     }
 
-    // A house's shared data doc. Members can read/write freely. A
-    // non-member may perform exactly one kind of update: adding themselves
-    // (and only themselves) to `members`, via arrayUnion, touching no other
-    // field — this is how invite redemption lets a brand-new user join
-    // before they're technically a member yet.
-    //
-    // SECURITY DEBT (self-join has no invite check): the non-member update
-    // branch lets ANY authenticated user add themselves to ANY house's
-    // `members` array without presenting a valid invite. It can't be fixed in
-    // rules alone today because invites are keyed by their random `code`, not
-    // by the joiner's uid, so a rule evaluating houses/{houseId} has no way to
-    // look up "does an unaccepted invite for this uid+house exist?" without a
-    // deterministic lookup key. Proper fix (client change, frontend_app/):
-    // key invite acceptance so a rule can `get` an invite doc keyed by
-    // {houseId}_{uid} (or store the accepted uid on the invite) and require it
-    // to exist and match before allowing the arrayUnion self-add.
-    //
-    // SECURITY DEBT (no intra-member least privilege): every member can
-    // read/write the ENTIRE house doc wholesale, so any member can tamper with
-    // any other member's data or house-wide fields. This is inherent to the
-    // current single-shared-document sync model and cannot be tightened
-    // without splitting the house into per-record subcollections with
-    // per-field ownership — a client re-architecture that is out of scope.
+    // ── Public profiles ────────────────────────────────────────────────────
+    // A copy of the harmless parts of a profile. The doc exists only while its
+    // owner chose to be visible to other users; hiding deletes it. One profile
+    // at a time: no listing or searching everybody. The field lists below keep
+    // contact details, documents, the emergency contact and the recreational
+    // drugs answer out, whatever the client sends. A leaseholder sees their own
+    // tenants through the house doc, so hiding here never affects that.
+    match /profiles/{userId} {
+      function validProfile(d) {
+        return d.keys().hasOnly(['name', 'initials', 'role', 'lifestyle']) &&
+          d.name is string && d.name.size() <= 100 &&
+          d.initials is string && d.initials.size() <= 4 &&
+          d.role == get(/databases/$(database)/documents/users/$(userId)).data.role &&
+          (d.lifestyle == null || d.lifestyle.keys().hasOnly([
+            'smoking', 'alcohol', 'relationship', 'pets', 'diet', 'occupation',
+            'schedule', 'guests', 'cleanliness', 'about']));
+      }
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create, update: if isSignedIn() && uid() == userId &&
+        validProfile(request.resource.data);
+      allow delete: if isSignedIn() && (uid() == userId || isAdmin());
+    }
+
+    // ── Houses ─────────────────────────────────────────────────────────────
+    // Only existing members may read/write the shared house doc. A new member
+    // is NEVER added client-side — the `redeemInvite` Cloud Function validates
+    // an invite code and adds the caller via the Admin SDK (bypassing rules).
+    // This closes the old hole where any signed-in user could self-join any
+    // house just by knowing its id.
     match /houses/{houseId} {
-      allow read: if request.auth != null && request.auth.uid in resource.data.members;
-      allow create: if request.auth != null && request.auth.uid in request.resource.data.members;
-      allow update: if request.auth != null && (
-        request.auth.uid in resource.data.members ||
-        (
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members']) &&
-          request.resource.data.members.size() == resource.data.members.size() + 1 &&
-          request.resource.data.members.hasAll(resource.data.members) &&
-          request.resource.data.members.removeAll(resource.data.members).hasOnly([request.auth.uid])
-        )
-      );
+      allow read: if isSignedIn() && uid() in resource.data.members;
+      allow create: if isSignedIn() && uid() in request.resource.data.members;
+      allow update: if isSignedIn() && uid() in resource.data.members;
       allow delete: if false;
     }
 
-    // Invite codes. A redeemer looks an invite up by its EXACT document id
-    // (joinHouseByCode reads invites/{code}), so a single-document `get` is all
-    // the client needs. We deliberately grant `get` but NOT `list`: `allow
-    // read` previously granted both, which let any signed-in user enumerate the
-    // entire invites collection and harvest every houseId plus the invitee
-    // email/phone/role on each code. Restricting to `get` closes that leak
-    // without breaking redemption (which never queries/lists — it fetches one
-    // known code). `list` is granted to admins only for the admin console.
-    // Only the creator may create an invite, and after creation only its
-    // `status` field may ever change (accepting it), so a redeemer can't
-    // rewrite which house/email/role it points to.
     match /invites/{code} {
-      allow get: if request.auth != null;
+      allow get: if isSignedIn();
       allow list: if isAdmin();
-      allow create: if request.auth != null && request.resource.data.createdBy == request.auth.uid;
-      allow update: if request.auth != null &&
+      allow create: if isSignedIn() && request.resource.data.createdBy == uid();
+      allow update: if isSignedIn() &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
       allow delete: if false;
     }
 
-    // Community-wide marketplace/essentials data (listings, applications,
-    // inspections, marketplace + essentials chat, essentials bookings, and
-    // app notifications) — not scoped to a single house, since it's visible
-    // across all houses and to browsers with no house yet. No membership
-    // concept to gate against, so any signed-in user may read/write the
-    // whole doc, the same way the house doc is a single shared document.
-    //
-    // SECURITY DEBT (single world-writable doc): because the entire community
-    // dataset lives in ONE document that every signed-in user reads and writes
-    // wholesale, any user can overwrite or delete all listings, chats,
-    // bookings, and notifications for everyone in a single write — there is no
-    // per-record ownership to enforce. This cannot be fixed in rules alone
-    // while the client uses the single-shared-document sync model. Proper fix
-    // (client change, frontend_app/): split community/global into per-record
-    // documents in subcollections (e.g. community/listings/{id}) carrying a
-    // creator/owner uid, then gate write/delete on ownership in rules.
-    match /community/global {
-      allow read, write: if request.auth != null;
+    // ── Public marketplace listings (read by all, written by owner) ─────────
+    match /listings/{id} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.by == uid();
+      allow update, delete: if isSignedIn() && resource.data.by == uid();
+    }
+
+    // ── Private, participant-scoped collections ────────────────────────────
+    // Applications (lifestyle answers + emergency contacts), DM threads,
+    // and inspection requests. Only the uids listed in
+    // `participants` can read or write; clients query with array-contains.
+    match /listingInterests/{id} {
+      allow read, update: if isParticipant();
+      allow create: if willBeParticipant();
+      allow delete: if isParticipant();
+    }
+    match /postMessages/{id} {
+      allow read, update: if isParticipant();
+      allow create: if willBeParticipant();
+      allow delete: if false;
+    }
+    match /inspections/{id} {
+      allow read, update: if isParticipant();
+      allow create: if willBeParticipant();
+      allow delete: if isParticipant();
+    }
+
+    // ── Notifications ──────────────────────────────────────────────────────
+    match /appNotifications/{id} {
+      allow read: if isSignedIn() && resource.data.forUserId == uid();
+      allow create: if isSignedIn();
+      allow update, delete: if isSignedIn() && resource.data.forUserId == uid();
     }
 
     // Deny everything else by default.
