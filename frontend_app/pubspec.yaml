@@ -44,9 +44,8 @@ flutter:
 
 # Launcher icons — generated from assets/icon/app_icon.png via:
 #   dart run flutter_launcher_icons
-# FIRST-PASS BRAND MARK: a white "L" monogram on the Leasely sage-green accent
-# (HomiesColors.accent). Replace app_icon.png with final design art and re-run
-# the generator when branding is finalised. Bundle id: com.leasely.mobile.
+# Source art: images/app-icon/app-icon.svg (repo root). Copy the 1024 px PNG over
+# app_icon.png and re-run the generator to change it. Bundle id: com.leasely.mobile.
 flutter_launcher_icons:
   android: true
   ios: true

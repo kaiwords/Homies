@@ -865,11 +865,19 @@ class _MessagesScreenState extends State<MessagesScreen> {
         children: [
           if (!mine) Avatar.sm(sender),
           if (!mine) const SizedBox(width: 6),
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: MediaQuery.of(context).size.width * 0.78,
+          // Flexible keeps the bubble inside the row: on iPad the chat column
+          // is narrower than the screen, so a share of the screen width alone
+          // can overflow it.
+          Flexible(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: min(
+                  MediaQuery.of(context).size.width * 0.78,
+                  480,
+                ),
+              ),
+              child: bubble,
             ),
-            child: bubble,
           ),
           if (m.pinned) ...[
             const SizedBox(width: 4),
@@ -1293,66 +1301,57 @@ class _PollOptionRow extends StatelessWidget {
                   border: Border.all(color: borderColor),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: LayoutBuilder(
-                  builder: (context, c) {
-                    return Stack(
-                      children: [
-                        Positioned(
-                          left: 0,
-                          top: 0,
-                          bottom: 0,
-                          child: FractionallySizedBox(
-                            heightFactor: 1,
-                            widthFactor: 1,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
-                              child: SizedBox(
-                                width: c.maxWidth * pct,
-                                child: ColoredBox(color: fillColor),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: FractionallySizedBox(
+                          key: ValueKey('poll-fill-${option.id}'),
+                          alignment: Alignment.centerLeft,
+                          widthFactor: pct,
+                          child: ColoredBox(color: fillColor),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        children: [
+                          if (voted) ...[
+                            Icon(
+                              Icons.check_circle_rounded,
+                              size: 14,
+                              color: fg,
+                            ),
+                            const SizedBox(width: 5),
+                          ],
+                          Expanded(
+                            child: Text(
+                              option.text,
+                              style: TextStyle(
+                                color: fg,
+                                fontSize: 13,
+                                fontWeight: voted
+                                    ? FontWeight.w600
+                                    : FontWeight.normal,
                               ),
                             ),
                           ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 8,
+                          Text(
+                            '${voters.length} · ${(pct * 100).round()}%',
+                            style: TextStyle(
+                              color: fg.withValues(alpha: 0.85),
+                              fontSize: 11,
+                            ),
                           ),
-                          child: Row(
-                            children: [
-                              if (voted) ...[
-                                Icon(
-                                  Icons.check_circle_rounded,
-                                  size: 14,
-                                  color: fg,
-                                ),
-                                const SizedBox(width: 5),
-                              ],
-                              Expanded(
-                                child: Text(
-                                  option.text,
-                                  style: TextStyle(
-                                    color: fg,
-                                    fontSize: 13,
-                                    fontWeight: voted
-                                        ? FontWeight.w600
-                                        : FontWeight.normal,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                '${voters.length} · ${(pct * 100).round()}%',
-                                style: TextStyle(
-                                  color: fg.withValues(alpha: 0.85),
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    );
-                  },
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
