@@ -6,7 +6,9 @@ import '../theme.dart';
 import '../widgets/ui_kit.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  /// Set when signing in to accept an invite, which we return to afterwards.
+  final String? inviteCode;
+  const LoginScreen({super.key, this.inviteCode});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -42,7 +44,8 @@ class _LoginScreenState extends State<LoginScreen> {
       _showError(result.error ?? 'Sign-in failed.');
       return;
     }
-    context.go('/app');
+    final code = widget.inviteCode;
+    context.go(code == null ? '/app' : '/invite/$code');
   }
 
   void _showError(String msg) {

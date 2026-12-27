@@ -11,6 +11,7 @@ import '../util/format.dart';
 import '../widgets/avatar.dart';
 import '../widgets/file_picker_button.dart';
 import '../widgets/lifestyle_fields.dart';
+import '../widgets/profile_sheet.dart';
 import '../widgets/ui_kit.dart';
 import 'post_thread.dart';
 
@@ -377,6 +378,14 @@ class _ListingsScreenState extends State<ListingsScreen> {
                 ],
               ),
               const SizedBox(height: 12),
+              if (!cu.member) ...[
+                OutlinedButton.icon(
+                  onPressed: () => context.push('/invite'),
+                  icon: const Icon(Icons.vpn_key_outlined, size: 16),
+                  label: const Text('Have an invite code?'),
+                ),
+                const SizedBox(height: 12),
+              ],
 
               // Search + filter row
               Row(
@@ -586,8 +595,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
         >[];
     latest.forEach((listingId, byOther) {
       final listing = listingsById[listingId];
-      if (listing == null)
-        return; // not a room listing, or deleted
+      if (listing == null) return; // not a room listing, or deleted
       byOther.forEach(
         (otherId, last) => out.add((
           listing: listing,
@@ -715,7 +723,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
     User cu,
     ({Listing listing, String otherId, String initiatorId, PostMessage last}) c,
   ) {
-    final other = state.findUser(c.otherId);
+    final other = state.personFor(c.otherId);
     final preview = switch (c.last.kind) {
       'perf-share' => 'Shared a performance reference',
       'inspection-invite' => 'Inspection invited',
@@ -746,7 +754,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          other?.name ?? '—',
+                          other?.name ?? 'Leasely user',
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -934,7 +942,7 @@ class _PostCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = HomiesScope.of(context);
     final cu = state.currentUser!;
-    final by = state.findUser(listing.by);
+    final by = state.personFor(listing.by);
     final isRoom = listing.type == 'tenant-wanted';
     final participants = _participantsFor(state, listing);
     final interestCount = state.listingInterests
@@ -980,43 +988,56 @@ class _PostCard extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Avatar(user: by),
+                    ProfileTap(
+                      userId: listing.by,
+                      child: by == null
+                          ? const Icon(
+                              Icons.account_circle_outlined,
+                              size: 32,
+                              color: HomiesColors.textFaint,
+                            )
+                          : Avatar(user: by),
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  by?.name ?? '—',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 14,
+                      child: ProfileTap(
+                        userId: listing.by,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    by?.name ?? 'Leasely user',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 14,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  overflow: TextOverflow.ellipsis,
                                 ),
-                              ),
-                              const SizedBox(width: 6),
-                              HomiesChip(
-                                by?.role == 'leaseholder'
-                                    ? 'Leaseholder'
-                                    : 'Tenant',
-                                tone: by?.role == 'leaseholder'
-                                    ? ChipTone.accent
-                                    : ChipTone.info,
-                              ),
-                            ],
-                          ),
-                          Text(
-                            '${listing.suburb} · ${fmtRelative(listing.createdAt)}',
-                            style: const TextStyle(
-                              color: HomiesColors.textDim,
-                              fontSize: 12,
+                                const SizedBox(width: 6),
+                                if (by != null)
+                                  HomiesChip(
+                                    by.role == 'leaseholder'
+                                        ? 'Leaseholder'
+                                        : 'Tenant',
+                                    tone: by.role == 'leaseholder'
+                                        ? ChipTone.accent
+                                        : ChipTone.info,
+                                  ),
+                              ],
                             ),
-                          ),
-                        ],
+                            Text(
+                              '${listing.suburb} · ${fmtRelative(listing.createdAt)}',
+                              style: const TextStyle(
+                                color: HomiesColors.textDim,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     if (mine && interestCount > 0)
@@ -2329,7 +2350,7 @@ class _InspectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = HomiesScope.of(context);
     final i = inspection;
-    final other = state.findUser(incoming ? i.requestedBy : i.to);
+    final other = state.personFor(incoming ? i.requestedBy : i.to);
     final listing = state.listings.firstWhereOrNull((l) => l.id == i.listingId);
     final tone = i.status == 'confirmed'
         ? ChipTone.ok
@@ -2353,8 +2374,8 @@ class _InspectionCard extends StatelessWidget {
                   children: [
                     Text(
                       incoming
-                          ? '${other?.name ?? '—'} wants to inspect'
-                          : 'Inspection with ${other?.name ?? '—'}',
+                          ? '${other?.name ?? 'Leasely user'} wants to inspect'
+                          : 'Inspection with ${other?.name ?? 'Leasely user'}',
                       style: const TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 13,
@@ -2481,9 +2502,7 @@ class _LhReputationSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = HomiesScope.of(context);
     final cu = state.currentUser!;
-    final reviews =
-        state.lhReviews.where((r) => r.leaseholderId == leaseholderId).toList()
-          ..sort((a, b) => b.date.compareTo(a.date));
+    final reviews = state.reviewsFor(leaseholderId);
     final complaints = state.complaints
         .where((c) => c.kind == 'leaseholder' && c.against == leaseholderId)
         .toList();
@@ -2491,7 +2510,7 @@ class _LhReputationSection extends StatelessWidget {
         ? null
         : reviews.map((r) => r.rating).reduce((a, b) => a + b) / reviews.length;
     final alreadyReviewed = reviews.any((r) => r.fromUserId == cu.id);
-    final isTenant = cu.role != 'leaseholder';
+    final canReview = cu.role != 'leaseholder' && cu.id != leaseholderId;
 
     final cCount = complaints.length;
     final complaintTone = cCount == 0
@@ -2527,7 +2546,7 @@ class _LhReputationSection extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              if (isTenant && !alreadyReviewed)
+              if (canReview && !alreadyReviewed)
                 GestureDetector(
                   onTap: () => showModalBottomSheet(
                     context: context,

@@ -12,7 +12,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../util/admin_api.dart';
 import '../util/format.dart';
+import '../util/invite_code.dart';
 import 'models.dart';
+import 'public_profile.dart';
 import 'sync_reconcile.dart';
 
 // v4: the demo account picker (removed) could leave demo data in the v3
@@ -28,7 +30,24 @@ class AuthResult {
   const AuthResult.failure(this.error) : ok = false;
 }
 
+/// The parts of an invite shown before joining, or why it can't be used.
+class InviteLookup {
+  final String role;
+  final String? emailHint; // masked; set when only that email may use it
+  final String? error;
+  const InviteLookup({required this.role, this.emailHint}) : error = null;
+  const InviteLookup.failure(String this.error) : role = 'tenant', emailHint = null;
+  bool get ok => error == null;
+}
+
 class HomiesState extends ChangeNotifier {
+  HomiesState({ProfileStore? profileStore}) : publicProfiles = PublicProfiles(profileStore) {
+    publicProfiles.addListener(notifyListeners);
+  }
+
+  /// Opt-in profiles of people outside this house, and publishing your own.
+  final PublicProfiles publicProfiles;
+
   // Every field starts EMPTY: a real account must never inherit sample data
   // (createHouse() copies local state into Firestore).
   Session session = Session();
@@ -72,6 +91,7 @@ class HomiesState extends ChangeNotifier {
 
   StreamSubscription<fb.User?>? _authSub;
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _houseSub;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _profileSub;
   String? _syncedHouseId;
   bool _applyingRemoteHouse = false;
   // True once the first remote snapshot for the current house has been
@@ -79,6 +99,14 @@ class HomiesState extends ChangeNotifier {
   // local/seed state up, or a freshly-joined / fresh-device user would clobber
   // the real house doc with local data before ever seeing it.
   bool _houseSnapshotApplied = false;
+  // The signed-in person as saved on this phone, when the app reopens with a
+  // house already on it; null again once the first server copy arrives. See
+  // [_serverMissedLocalSaves].
+  User? _reopenedAs;
+  // Each shared field as last seen on the server (or its cached copy), encoded.
+  // Only fields that differ are pushed, so a phone holding an old copy can't
+  // overwrite what housemates changed since.
+  Map<String, String> _houseBaseline = {};
   // ── Community sync (per-record top-level collections) ───────────────────
   // The marketplace data used to live in one world-readable/
   // writable community/global document. It's now split into per-record
@@ -260,11 +288,66 @@ class HomiesState extends ChangeNotifier {
         }
         return;
       }
-      if (session.userId == fbUser.uid && users.any((u) => u.id == fbUser.uid)) {
+      // `_globalSyncing` is false after a restart: the user comes from this
+      // phone's saved copy, but syncing still has to be started.
+      if (_globalSyncing && session.userId == fbUser.uid && users.any((u) => u.id == fbUser.uid)) {
         return;
       }
+      // Reopened while signed in: everything loaded so far came from this phone.
+      final reopened = session.userId == fbUser.uid && currentUser != null;
+      final localHouseId = houseId;
+      _reopenedAs = reopened && property.setupComplete ? currentUser : null;
       await _hydrateUserFromFirestore(fbUser);
+      if (reopened && !_globalSyncing && session.userId == fbUser.uid) {
+        // Couldn't load the profile (offline). Firestore catches up later.
+        startGlobalSync();
+        _watchForRemoval(fbUser, localHouseId);
+        if (localHouseId != null) startHouseSync(localHouseId);
+      }
     });
+  }
+
+  /// Takes the user out of the house on this phone as soon as a leaseholder
+  /// removes them. The server clears `houseId` on their own profile then.
+  void _watchForRemoval(fb.User fbUser, String? currentHouseId) {
+    _profileSub?.cancel();
+    var lastHouseId = currentHouseId;
+    // Metadata changes included: otherwise a saved copy that the server then
+    // confirms unchanged never arrives as a server copy.
+    _profileSub = FirebaseFirestore.instance
+        .collection('users')
+        .doc(fbUser.uid)
+        .snapshots(includeMetadataChanges: true)
+        .listen((snap) {
+      final data = snap.data();
+      if (data == null || snap.metadata.isFromCache || session.userId != fbUser.uid) return;
+      final now = data['houseId'] as String?;
+      final before = lastHouseId;
+      lastHouseId = now;
+      if (now == null && before != null && (houseId == null || houseId == before)) {
+        forgetHouse(User.fromFirestoreDoc(fbUser.uid, data));
+      }
+    }, onError: (Object e) {
+      if (kDebugMode) {
+        // ignore: avoid_print
+        print('Profile watch error: $e');
+      }
+    });
+  }
+
+  /// Drops everything about the current house from this phone, keeping only
+  /// [me]. It must not linger: besides privacy, createHouse() copies local
+  /// data into any house the person sets up next.
+  @visibleForTesting
+  void forgetHouse(User me) {
+    stopHouseSync();
+    property = Property(id: 'p1', address: '');
+    messages = Messages(group: [], dms: {});
+    houseTerms = HouseTerms();
+    _applySharedFieldsFromJson({
+      'users': [me.toJson()],
+    });
+    mutate(() {});
   }
 
   Future<void> _hydrateUserFromFirestore(fb.User fbUser) async {
@@ -293,6 +376,11 @@ class HomiesState extends ChangeNotifier {
       }
       final remote = User.fromFirestoreDoc(fbUser.uid, data);
       if (remote.email.isEmpty && fbUser.email != null) remote.email = fbUser.email!;
+      // Removed from the house while this phone was closed or signed out.
+      final savedHouseId = users.firstWhereOrNull((u) => u.id == fbUser.uid)?.houseId;
+      if (remote.houseId == null && savedHouseId != null && !snap.metadata.isFromCache) {
+        forgetHouse(remote);
+      }
       mutate(() {
         final idx = users.indexWhere((u) => u.id == fbUser.uid);
         if (idx >= 0) {
@@ -303,6 +391,7 @@ class HomiesState extends ChangeNotifier {
         session = Session(userId: fbUser.uid, pendingSignup: session.pendingSignup);
       });
       startGlobalSync();
+      _watchForRemoval(fbUser, remote.houseId);
       if (remote.houseId == null) _maybeAutoJoinFromAcceptedInterest();
       if (remote.houseId != null) {
         startHouseSync(remote.houseId!);
@@ -328,6 +417,7 @@ class HomiesState extends ChangeNotifier {
     }
   }
 
+  /// Sign-up without an email code, used while [signupEmailCodeEnabled] is off.
   Future<AuthResult> signUpWithEmail({
     required String email,
     required String password,
@@ -374,6 +464,62 @@ class HomiesState extends ChangeNotifier {
       return AuthResult.failure(_authErrorMessage(e));
     } catch (e) {
       return AuthResult.failure('Sign-up failed: $e');
+    }
+  }
+
+  /// Sign-up step 1: emails a 6-digit code to [email]. Nothing is created until
+  /// [completeSignUp] is given that code.
+  Future<AuthResult> requestSignUpCode(String email) =>
+      _postSignup('/code', {'email': email.trim()});
+
+  /// Sign-up step 2: the server checks [code], then creates the login (with the
+  /// email already verified) and the `users/{uid}` profile; we then sign in.
+  Future<AuthResult> completeSignUp({
+    required String email,
+    required String code,
+    required String password,
+    required String name,
+    required String role,
+    String phone = '',
+    bool member = false,
+  }) async {
+    final displayName = name.trim().isEmpty ? 'New user' : name.trim();
+    final created = await _postSignup('/complete', {
+      'email': email.trim(),
+      'code': code,
+      'password': password,
+      'name': displayName,
+      'initials': _initialsFor(displayName),
+      'role': role,
+      'phone': phone.trim(),
+      'member': member,
+    });
+    if (!created.ok) return created;
+    final signedIn = await signInWithEmail(email: email, password: password);
+    if (!signedIn.ok) {
+      return AuthResult.failure('Your account is ready, but sign-in failed. Please sign in. (${signedIn.error})');
+    }
+    mutate(() => session = Session(userId: session.userId, pendingSignup: {'role': role}));
+    return const AuthResult.success();
+  }
+
+  Future<AuthResult> _postSignup(String path, Map<String, dynamic> body) async {
+    try {
+      final res = await http
+          .post(
+            Uri.parse('$signupApiBaseUrl$path'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 20));
+      if (res.statusCode == 200) return const AuthResult.success();
+      String? message;
+      try {
+        message = (jsonDecode(res.body) as Map<String, dynamic>)['error'] as String?;
+      } catch (_) {/* non-JSON error body — use the generic message */}
+      return AuthResult.failure(message ?? 'Sign-up is unavailable right now. Please try again later.');
+    } catch (_) {
+      return const AuthResult.failure("Couldn't connect. Check your internet and try again.");
     }
   }
 
@@ -464,6 +610,9 @@ class HomiesState extends ChangeNotifier {
 
       final uid = fbUser.uid;
       final hid = houseId;
+      final housemates = _houseSnapshotApplied ? users.where((u) => u.id != uid).map((u) => u.toJson()).toList() : null;
+      // Leaving the house below would otherwise look like being removed from it.
+      stopHouseSync();
 
       // (b) Remove this uid from their house's members array, if any. Best
       // effort — a failure here must not block deleting the account itself.
@@ -471,12 +620,24 @@ class HomiesState extends ChangeNotifier {
         try {
           await FirebaseFirestore.instance.collection('houses').doc(hid).update({
             'members': FieldValue.arrayRemove([uid]),
+            // Their name and contact details in the house's own list.
+            'users': ?housemates,
           });
         } catch (e) {
           if (kDebugMode) {
             // ignore: avoid_print
             print('deleteAccount: failed to remove from house members: $e');
           }
+        }
+      }
+
+      // Take down the public profile first, while still signed in.
+      try {
+        await FirebaseFirestore.instance.collection('profiles').doc(uid).delete();
+      } catch (e) {
+        if (kDebugMode) {
+          // ignore: avoid_print
+          print('deleteAccount: failed to delete public profile: $e');
         }
       }
 
@@ -533,10 +694,14 @@ class HomiesState extends ChangeNotifier {
   }
 
   Future<void> _persist() async {
+    // Read before the first await: by the time the save below finishes the flag
+    // is off again, and a change that came from the server would be sent back,
+    // which makes the server send it again, and so on.
+    final fromServer = _applyingRemoteHouse;
     final prefs = await SharedPreferences.getInstance();
     final j = {..._sharedFieldsJson(), ..._localOnlyFieldsJson(), ..._globalFieldsJson()};
     await prefs.setString(_storageKey, jsonEncode(j));
-    _pushHouseDocIfNeeded();
+    if (!fromServer) _pushHouseDocIfNeeded();
     _pushGlobalCollsIfNeeded();
   }
 
@@ -553,11 +718,15 @@ class HomiesState extends ChangeNotifier {
     // otherwise a freshly-joined / fresh-device user overwrites the real doc
     // with local SEED data before it's ever loaded.
     if (!_houseSnapshotApplied) return;
+    final changed = changedFields(_houseBaseline, _sharedFieldsJson());
+    if (changed.isEmpty) return;
+    _houseBaseline.addAll(encodeFields(changed));
     FirebaseFirestore.instance.collection('houses').doc(id).set({
-      ..._sharedFieldsJson(),
+      ...changed,
       'updatedAt': FieldValue.serverTimestamp(),
       'updatedBy': session.userId,
     }, SetOptions(merge: true)).catchError((Object e) {
+      changed.keys.forEach(_houseBaseline.remove); // not saved: send again next time
       if (kDebugMode) {
         // ignore: avoid_print
         print('Failed to push house doc: $e');
@@ -572,32 +741,64 @@ class HomiesState extends ChangeNotifier {
     _houseSub?.cancel();
     _syncedHouseId = id;
     _houseSnapshotApplied = false; // block pushes until the first snapshot lands
-    _houseSub = FirebaseFirestore.instance.collection('houses').doc(id).snapshots().listen(
-      (snap) {
-        if (snap.metadata.hasPendingWrites) return; // optimistic echo of our own write
-        final data = snap.data();
-        if (data == null) {
-          // Snapshot received, doc absent — this client is free to create it
-          // (e.g. the very first write of a brand-new house). Unblock pushes.
+    _houseBaseline = {};
+    void onSnapshot(DocumentSnapshot<Map<String, dynamic>> snap) {
+      if (snap.metadata.hasPendingWrites) return; // optimistic echo of our own write
+      final data = snap.data();
+      if (data == null) {
+        // Snapshot received, doc absent — this client is free to create it
+        // (e.g. the very first write of a brand-new house). Unblock pushes.
+        _houseSnapshotApplied = true;
+        return;
+      }
+      // Someone who just joined can first get an older copy saved on this
+      // phone by another account, without them in it. Applying it would drop
+      // the signed-in user, so wait for the server's copy.
+      if (snap.metadata.isFromCache && !((data['members'] as List?) ?? []).contains(session.userId)) return;
+      final local = _reopenedAs;
+      final missedSaves = local != null && local.id == session.userId && _serverMissedLocalSaves(data);
+      if (snap.metadata.isFromCache) {
+        if (missedSaves) {
+          return; // wait for the server to confirm it
+        }
+      } else {
+        _reopenedAs = null;
+        if (missedSaves) {
           _houseSnapshotApplied = true;
+          mutate(() {
+            local.houseId = id;
+            local.leaseVerification = currentUser?.leaseVerification;
+            users = [...users.where((u) => u.id != local.id), local];
+          });
           return;
         }
-        _applyingRemoteHouse = true;
-        try {
-          _applySharedFieldsFromJson(data);
-          _houseSnapshotApplied = true;
-          notifyListeners();
-          _persist();
-        } catch (e) {
-          // A single malformed doc must not kill the sync — skip and survive.
-          if (kDebugMode) {
-            // ignore: avoid_print
-            print('Skipping malformed house snapshot: $e');
-          }
-        } finally {
-          _applyingRemoteHouse = false;
+      }
+      _applyingRemoteHouse = true;
+      try {
+        final lease = currentUser?.leaseVerification;
+        _applySharedFieldsFromJson(data);
+        _houseBaseline = encodeFields(_sharedFieldsJson());
+        // The house's copy of the signed-in person can lack the house id (it
+        // was saved before the house had one) and can hold an old lease
+        // decision. Without the id nothing they change would be saved.
+        currentUser?.houseId = id;
+        currentUser?.leaseVerification = lease;
+        _houseSnapshotApplied = true;
+        notifyListeners();
+        _persist();
+      } catch (e) {
+        // A single malformed doc must not kill the sync — skip and survive.
+        if (kDebugMode) {
+          // ignore: avoid_print
+          print('Skipping malformed house snapshot: $e');
         }
-      },
+      } finally {
+        _applyingRemoteHouse = false;
+      }
+    }
+
+    _houseSub = FirebaseFirestore.instance.collection('houses').doc(id).snapshots(includeMetadataChanges: true).listen(
+      onSnapshot, // metadata changes too: they say when a cached copy is confirmed
       onError: (Object e) {
         if (kDebugMode) {
           // ignore: avoid_print
@@ -605,6 +806,17 @@ class HomiesState extends ChangeNotifier {
         }
       },
     );
+  }
+
+  /// True when the server's copy of this house was never updated after it was
+  /// created and nobody else is in it. Earlier versions of the app stopped
+  /// saving new houses, so what is on this phone is the only full copy.
+  bool _serverMissedLocalSaves(Map<String, dynamic> data) {
+    final members = (data['members'] as List?) ?? [];
+    return members.length == 1 &&
+        members.first == session.userId &&
+        data['createdAt'] != null &&
+        data['createdAt'] == data['updatedAt'];
   }
 
   // ── Firestore community sync (per-record top-level collections) ─────────
@@ -808,6 +1020,9 @@ class HomiesState extends ChangeNotifier {
   }
 
   void stopGlobalSync() {
+    _profileSub?.cancel();
+    _profileSub = null;
+    publicProfiles.clear();
     for (final s in _globalSubs) {
       s.cancel();
     }
@@ -823,6 +1038,7 @@ class HomiesState extends ChangeNotifier {
     _houseSub = null;
     _syncedHouseId = null;
     _houseSnapshotApplied = false;
+    _houseBaseline = {};
   }
 
   String _hid() => 'h-${Random().nextInt(0xFFFFFF).toRadixString(36)}';
@@ -835,8 +1051,12 @@ class HomiesState extends ChangeNotifier {
     final cu = currentUser;
     if (cu == null) throw StateError('createHouse() requires a signed-in user');
     final id = _hid();
+    final shared = _sharedFieldsJson();
+    for (final u in shared['users'] as List) {
+      if (u['id'] == cu.id) u['houseId'] = id;
+    }
     await FirebaseFirestore.instance.collection('houses').doc(id).set({
-      ..._sharedFieldsJson(),
+      ...shared,
       'members': [cu.id],
       'createdBy': cu.id,
       'createdAt': FieldValue.serverTimestamp(),
@@ -856,7 +1076,7 @@ class HomiesState extends ChangeNotifier {
   /// be redeemed on a different device. Returns the created Invite so callers
   /// (e.g. to build a shareable message) don't need to re-derive the code.
   Future<Invite> createInvite({String? email, String? phone, String method = 'email', required String role}) async {
-    final code = 'HMI-${Random().nextInt(0xFFFF).toRadixString(16).toUpperCase().padLeft(4, '0')}';
+    final code = newInviteCode();
     final invite = Invite(code: code, email: email, phone: phone, method: method, role: role, sentAt: todayIso());
     mutate(() => invites.add(invite));
     final id = houseId;
@@ -876,49 +1096,73 @@ class HomiesState extends ChangeNotifier {
     return invite;
   }
 
-  /// Fetches invites/{code} to learn its houseId, then joins the current
-  /// user to that house: sets users/{uid}.houseId, adds the uid to
-  /// houses/{houseId}.members, and marks the invite accepted. Shared by
-  /// explicit invite redemption (signup.dart) and the auto-join check below
-  /// for accepted marketplace applications.
-  Future<void> joinHouseByCode(String code) async {
-    final cu = currentUser;
-    if (cu == null) return;
-    // Membership is added server-side by the redeemInvite Cloud Function — the
-    // Firestore rules forbid a client from adding itself to houses/{id}.members,
-    // which is what stops any signed-in user from self-joining an arbitrary
-    // house. The function validates the code (exists, unused, email matches).
-    final token = await fb.FirebaseAuth.instance.currentUser?.getIdToken();
-    if (token == null) return;
-    String? id;
-    try {
-      final res = await http.post(
-        Uri.parse('$adminApiBaseUrl/invites/$code/redeem'),
-        headers: {'Authorization': 'Bearer $token'},
-      );
-      if (res.statusCode != 200) {
-        if (kDebugMode) {
-          // ignore: avoid_print
-          print('joinHouseByCode failed: ${res.statusCode} ${res.body}');
-        }
-        return;
-      }
-      id = (jsonDecode(res.body) as Map<String, dynamic>)['houseId'] as String?;
-    } catch (e) {
-      if (kDebugMode) {
-        // ignore: avoid_print
-        print('joinHouseByCode error: $e');
-      }
-      return;
+  /// What the invite [code] is for, checked before signing up or joining.
+  /// Works signed out.
+  Future<InviteLookup> lookUpInvite(String code) async {
+    final res = await _apiRequest(() => http.get(Uri.parse('$adminApiBaseUrl/invites/$code')));
+    if (res.error != null) return InviteLookup.failure(res.error!);
+    return InviteLookup(
+      role: (res.body['role'] as String?) ?? 'tenant',
+      emailHint: res.body['emailHint'] as String?,
+    );
+  }
+
+  /// Joins the current user to the house that [code] is for. The server does
+  /// it (`backend/functions`), because the Firestore rules forbid a client from
+  /// adding itself to houses/{id}.members — which is what stops any signed-in
+  /// user from self-joining an arbitrary house. Used for typed codes, invite
+  /// links and the auto-join below.
+  Future<AuthResult> joinHouseByCode(String code) async {
+    final fbUser = Firebase.apps.isEmpty ? null : fb.FirebaseAuth.instance.currentUser;
+    if (currentUser == null || fbUser == null) {
+      return const AuthResult.failure('Please sign in first.');
     }
-    if (id == null) return;
+    final res = await _apiRequest(() async => http.post(
+          Uri.parse('$adminApiBaseUrl/invites/$code/redeem'),
+          headers: {'Authorization': 'Bearer ${await fbUser.getIdToken()}'},
+        ));
+    if (res.error != null) return AuthResult.failure(res.error!);
+    final id = res.body['houseId'] as String?;
+    if (id == null) return const AuthResult.failure('Something went wrong. Please try again.');
     mutate(() {
       for (final i in invites) {
         if (i.code == code) i.status = 'accepted';
       }
       currentUser?.houseId = id;
+      currentUser?.member = true;
+      currentUser?.pending = false;
     });
     startHouseSync(id);
+    return const AuthResult.success();
+  }
+
+  /// Removes [user] from the house. Done by the server, which ends their access
+  /// to the house's data straight away.
+  Future<AuthResult> removeHousemate(User user) async {
+    final id = houseId;
+    final fbUser = Firebase.apps.isEmpty ? null : fb.FirebaseAuth.instance.currentUser;
+    if (id == null || fbUser == null) return const AuthResult.failure('Please sign in first.');
+    final res = await _apiRequest(() async => http.delete(
+          Uri.parse('$adminApiBaseUrl/houses/$id/members/${user.id}'),
+          headers: {'Authorization': 'Bearer ${await fbUser.getIdToken()}'},
+        ));
+    if (res.error != null) return AuthResult.failure(res.error!);
+    mutate(() => users.removeWhere((u) => u.id == user.id));
+    return const AuthResult.success();
+  }
+
+  Future<({Map<String, dynamic> body, String? error})> _apiRequest(Future<http.Response> Function() send) async {
+    try {
+      final res = await send().timeout(const Duration(seconds: 20));
+      Map<String, dynamic> body = const {};
+      try {
+        body = jsonDecode(res.body) as Map<String, dynamic>;
+      } catch (_) {/* non-JSON error page — use the generic message */}
+      if (res.statusCode == 200) return (body: body, error: null);
+      return (body: body, error: (body['error'] as String?) ?? 'Something went wrong. Please try again.');
+    } catch (_) {
+      return (body: const <String, dynamic>{}, error: "Couldn't connect. Check your internet and try again.");
+    }
   }
 
   /// If the current user has an accepted marketplace application with an
@@ -931,10 +1175,10 @@ class HomiesState extends ChangeNotifier {
     final accepted = listingInterests.firstWhereOrNull(
         (i) => i.from == cu.id && i.status == 'accepted' && i.inviteCode != null);
     if (accepted == null) return;
-    joinHouseByCode(accepted.inviteCode!).catchError((Object e) {
-      if (kDebugMode) {
+    joinHouseByCode(accepted.inviteCode!).then((result) {
+      if (kDebugMode && !result.ok) {
         // ignore: avoid_print
-        print('Auto-join from accepted interest failed: $e');
+        print('Auto-join from accepted interest failed: ${result.error}');
       }
     });
   }
@@ -949,8 +1193,20 @@ class HomiesState extends ChangeNotifier {
     mutate(() => appNotifications.insert(0, n));
   }
 
-  void addLhReview(LeaseholderReview r) {
-    mutate(() => lhReviews.insert(0, r));
+  /// Reviews of [leaseholderId], newest first. Self-reviews never count.
+  List<LeaseholderReview> reviewsFor(String leaseholderId) =>
+      lhReviews.where((r) => r.leaseholderId == leaseholderId && !r.isSelfReview).toList()
+        ..sort((a, b) => b.date.compareTo(a.date));
+
+  /// Saves a review, replacing the author's earlier one of the same person.
+  /// Returns false, saving nothing, if someone tries to review themselves.
+  bool addLhReview(LeaseholderReview r) {
+    if (r.isSelfReview) return false;
+    mutate(() {
+      lhReviews.removeWhere((x) => x.fromUserId == r.fromUserId && x.leaseholderId == r.leaseholderId);
+      lhReviews.insert(0, r);
+    });
+    return true;
   }
 
   // Generate contextual in-app notifications from live state (deduped by stable ID).
@@ -1081,6 +1337,10 @@ class HomiesState extends ChangeNotifier {
     return users.firstWhereOrNull((u) => u.id == id);
   }
 
+  /// Someone from this house, or anyone else who made their profile visible.
+  /// For showing a name and avatar only: null when the person is hidden.
+  User? personFor(String id) => findUser(id) ?? publicProfiles.peek(id)?.toUser();
+
   List<User> get activeHousemates =>
       users.where((u) => !u.pending && (u.moveOutDate == null || u.moveOutDate!.isEmpty)).toList();
 
@@ -1093,16 +1353,32 @@ class HomiesState extends ChangeNotifier {
       leaseholders.where((u) => u.leaseVerification?.status == 'pending').toList();
 
   /// Called by a leaseholder to submit (or resubmit) their lease for review.
-  void submitLeaseVerification(LeaseVerification verification) {
-    final cu = currentUser;
-    if (cu == null) return;
-    mutate(() {
-      verification.status = 'pending';
-      verification.submittedAt = DateTime.now().toIso8601String();
-      verification.reviewedAt = null;
-      verification.note = null;
-      cu.leaseVerification = verification;
-    });
+  /// Saved to their `users/{uid}` doc, which is what the admin console reads;
+  /// the rules only let them set it to 'pending'.
+  Future<AuthResult> submitLeaseVerification(LeaseVerification verification) async {
+    if (currentUser == null) return const AuthResult.failure('Please sign in first.');
+    verification.status = 'pending';
+    verification.submittedAt = DateTime.now().toIso8601String();
+    verification.reviewedAt = null;
+    verification.note = null;
+    final fbUser = Firebase.apps.isEmpty ? null : fb.FirebaseAuth.instance.currentUser;
+    if (fbUser != null) {
+      try {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(fbUser.uid)
+            .update({'leaseVerification': verification.toJson()})
+            .timeout(const Duration(seconds: 20));
+      } catch (e) {
+        if (kDebugMode) {
+          // ignore: avoid_print
+          print('submitLeaseVerification failed: $e');
+        }
+        return const AuthResult.failure("Couldn't send your lease. Check your internet and try again.");
+      }
+    }
+    mutate(() => currentUser?.leaseVerification = verification);
+    return const AuthResult.success();
   }
 
   /// Admin decision: status is 'verified' or 'rejected'. Writes straight to

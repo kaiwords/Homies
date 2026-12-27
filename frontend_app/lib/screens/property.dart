@@ -7,6 +7,7 @@ import '../state/app_state.dart';
 import '../state/models.dart';
 import '../theme.dart';
 import '../util/format.dart';
+import '../widgets/edit_property_sheet.dart';
 import '../widgets/file_picker_button.dart';
 import '../widgets/ui_kit.dart';
 
@@ -73,7 +74,14 @@ class PropertyScreen extends StatelessWidget {
                 subtitle: 'The details every housemate should know.',
                 action: isLeaseholder
                     ? OutlinedButton(
-                        onPressed: () {},
+                        onPressed: () => showModalBottomSheet<void>(
+                          context: context,
+                          isScrollControlled: true,
+                          builder: (_) => EditPropertySheet(
+                            state: state,
+                            featureLabels: _featureLabels,
+                          ),
+                        ),
                         child: const Text('Edit'),
                       )
                     : null,
@@ -317,8 +325,11 @@ class _LeaseVerificationSectionState extends State<_LeaseVerificationSection> {
       _phone.text.trim().isNotEmpty &&
       _email.text.trim().isNotEmpty;
 
-  void _submit(HomiesState state) {
-    state.submitLeaseVerification(
+  bool _sending = false;
+
+  Future<void> _submit(HomiesState state) async {
+    setState(() => _sending = true);
+    final result = await state.submitLeaseVerification(
       LeaseVerification(
         agreement: _agreement,
         fullName: _name.text.trim(),
@@ -326,9 +337,11 @@ class _LeaseVerificationSectionState extends State<_LeaseVerificationSection> {
         email: _email.text.trim(),
       ),
     );
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Submitted for verification')));
+    if (!mounted) return;
+    setState(() => _sending = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(result.error ?? 'Submitted for verification')),
+    );
   }
 
   @override
@@ -404,7 +417,7 @@ class _LeaseVerificationSectionState extends State<_LeaseVerificationSection> {
               ),
               const SizedBox(height: 12),
               ElevatedButton(
-                onPressed: _canSubmit ? () => _submit(state) : null,
+                onPressed: _canSubmit && !_sending ? () => _submit(state) : null,
                 child: Text(
                   status == 'pending'
                       ? 'Resubmit for review'

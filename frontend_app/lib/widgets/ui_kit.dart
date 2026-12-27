@@ -410,6 +410,8 @@ class HomiesChip extends StatelessWidget {
 
 // ─── Segment control ──────────────────────────────────────────────────────────
 
+/// When the parent makes it full width, the options share the whole bar equally
+/// so no blank strip is left after the last one. Otherwise it hugs its labels.
 class Segment<T> extends StatelessWidget {
   final List<T> options;
   final T value;
@@ -430,6 +432,70 @@ class Segment<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          _bar(context, fill: constraints.hasTightWidth),
+    );
+  }
+
+  Widget _bar(BuildContext context, {required bool fill}) {
+    // Filled options are centred in their share of the bar, so they only need
+    // a small side inset; the vertical padding stays as given.
+    final padding = fill
+        ? optionPadding
+            .resolve(Directionality.of(context))
+            .copyWith(left: 4, right: 4)
+        : optionPadding;
+
+    Widget option(int i) {
+      final selected = options[i] == value;
+      final radius = BorderRadius.horizontal(
+        left: i == 0 ? const Radius.circular(11) : Radius.zero,
+        right: i == options.length - 1
+            ? const Radius.circular(11)
+            : Radius.zero,
+      );
+      final label = Text(
+        labelFor(options[i]),
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: 13,
+          color: selected ? HomiesColors.accentStrong : HomiesColors.textDim,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+        ),
+      );
+      final button = InkWell(
+        onTap: () => onChanged(options[i]),
+        borderRadius: radius,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeInOut,
+          padding: padding,
+          decoration: BoxDecoration(
+            color: selected ? HomiesColors.surface : Colors.transparent,
+            borderRadius: radius,
+            boxShadow: selected
+                ? const [
+                    BoxShadow(
+                      color: Color(0x0C000000),
+                      blurRadius: 6,
+                      offset: Offset(0, 1),
+                    ),
+                  ]
+                : null,
+          ),
+          // Shrinks a long label rather than overflow its share of the bar.
+          child: fill
+              ? Center(
+                  heightFactor: 1,
+                  child: FittedBox(fit: BoxFit.scaleDown, child: label),
+                )
+              : label,
+        ),
+      );
+      return fill ? Expanded(child: button) : button;
+    }
+
     return Container(
       decoration: BoxDecoration(
         border: Border.all(color: HomiesColors.border),
@@ -440,51 +506,7 @@ class Segment<T> extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (var i = 0; i < options.length; i++) ...[
-            InkWell(
-              onTap: () => onChanged(options[i]),
-              borderRadius: BorderRadius.horizontal(
-                left: i == 0 ? const Radius.circular(11) : Radius.zero,
-                right: i == options.length - 1
-                    ? const Radius.circular(11)
-                    : Radius.zero,
-              ),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeInOut,
-                padding: optionPadding,
-                decoration: BoxDecoration(
-                  color: options[i] == value
-                      ? HomiesColors.surface
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.horizontal(
-                    left: i == 0 ? const Radius.circular(11) : Radius.zero,
-                    right: i == options.length - 1
-                        ? const Radius.circular(11)
-                        : Radius.zero,
-                  ),
-                  boxShadow: options[i] == value
-                      ? const [
-                          BoxShadow(
-                            color: Color(0x0C000000),
-                            blurRadius: 6,
-                            offset: Offset(0, 1),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Text(
-                  labelFor(options[i]),
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: options[i] == value
-                        ? HomiesColors.accentStrong
-                        : HomiesColors.textDim,
-                    fontWeight:
-                        options[i] == value ? FontWeight.w600 : FontWeight.w400,
-                  ),
-                ),
-              ),
-            ),
+            option(i),
             if (i < options.length - 1)
               Container(width: 1, height: 28, color: HomiesColors.border),
           ],
@@ -876,8 +898,9 @@ Future<DateTime?> pickDate(BuildContext context, {DateTime? initial}) {
   return showDatePicker(
     context: context,
     initialDate: initial ?? now,
-    firstDate: DateTime(now.year - 2),
-    lastDate: DateTime(now.year + 5),
+    // A lease can have started earlier; the picker fails outside its range.
+    firstDate: DateTime((initial ?? now).year.clamp(0, now.year - 2)),
+    lastDate: DateTime((initial ?? now).year.clamp(now.year + 5, 9999)),
   );
 }
 

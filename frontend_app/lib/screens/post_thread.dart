@@ -12,6 +12,7 @@ import '../util/media.dart';
 import '../widgets/avatar.dart';
 import '../widgets/lifestyle_fields.dart';
 import '../widgets/media_viewer.dart';
+import '../widgets/profile_sheet.dart';
 import '../widgets/ui_kit.dart';
 
 String _pid(String prefix) =>
@@ -175,6 +176,7 @@ class _PostThreadScreenState extends State<PostThreadScreen> {
     // The other participant from the current user's perspective.
     final otherId = cu.id == _posterId ? widget.otherUserId : _posterId;
     final other = state.findUser(otherId);
+    final shown = state.personFor(otherId);
     final messages = threadMessages(
       state,
       widget.listing.id,
@@ -205,35 +207,38 @@ class _PostThreadScreenState extends State<PostThreadScreen> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
-        title: Row(
-          children: [
-            Avatar.sm(other),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    other?.name ?? 'Conversation',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
+        title: ProfileTap(
+          userId: otherId,
+          child: Row(
+            children: [
+              Avatar.sm(shown),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      shown?.name ?? 'Conversation',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    'Re: ${widget.listing.title}',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: HomiesColors.textDim,
+                    Text(
+                      'Re: ${widget.listing.title}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: HomiesColors.textDim,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
       body: SafeArea(

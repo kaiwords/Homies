@@ -67,7 +67,15 @@ firebase deploy --only firestore:rules --project leasely-a11e4
 firebase deploy --only storage --project leasely-a11e4
 
 # Cloud Functions (adminApi — now includes the redeemInvite route)
-firebase deploy --only functions --project leasely-a11e4
+firebase deploy --only functions:default --project leasely-a11e4
+
+# Email-code sign-up (signupApi). SKIP until Leasely has its own sending domain;
+# the app has it switched off (signupEmailCodeEnabled in lib/util/admin_api.dart).
+# First time: set the Resend key, and put
+# SIGNUP_EMAIL_FROM="Leasely <address@leasely-domain>" in
+# signup-functions/.env.leasely-a11e4. Deploy, then switch the app flag on.
+firebase functions:secrets:set RESEND_API_KEY --project leasely-a11e4
+firebase deploy --only functions:signup --project leasely-a11e4
 ```
 
 ## 3. Release the app build

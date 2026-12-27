@@ -93,6 +93,7 @@ class _TenantOnboardingScreenState extends State<TenantOnboardingScreen> {
               ),
       );
     });
+    state.publicProfiles.refreshIfVisible(cu);
     context.go('/app');
   }
 

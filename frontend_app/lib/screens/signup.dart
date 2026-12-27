@@ -1,29 +1,27 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../state/app_state.dart';
 import '../theme.dart';
+import '../util/admin_api.dart';
 import '../widgets/ui_kit.dart';
+import 'accept_invite.dart' show afterJoiningRoute;
 import 'browser_profile_prompt.dart';
 
 class InviteHandoff {
   final String code;
-  final String email;
-  final String? phone;
   final String role;
-  final String houseId;
-  const InviteHandoff({
-    required this.code,
-    required this.email,
-    this.phone,
-    required this.role,
-    required this.houseId,
-  });
+  final String? emailHint;
+  const InviteHandoff({required this.code, required this.role, this.emailHint});
 }
 
 class SignupScreen extends StatefulWidget {
   final InviteHandoff? invite;
-  const SignupScreen({super.key, this.invite});
+  final bool emailCode;
+  const SignupScreen({super.key, this.invite, this.emailCode = signupEmailCodeEnabled});
 
   @override
   State<SignupScreen> createState() => _SignupScreenState();
@@ -36,7 +34,10 @@ class _SignupScreenState extends State<SignupScreen> {
   final _emailCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
+  final _codeCtrl = TextEditingController();
   bool _submitting = false;
+  Timer? _resendTimer;
+  int _resendIn = 0;
 
   @override
   void initState() {
@@ -44,8 +45,6 @@ class _SignupScreenState extends State<SignupScreen> {
     if (widget.invite != null) {
       _step = 'details';
       _role = widget.invite!.role;
-      _emailCtrl.text = widget.invite!.email;
-      _phoneCtrl.text = widget.invite!.phone ?? '';
     } else {
       _step = 'role';
     }
@@ -57,13 +56,14 @@ class _SignupScreenState extends State<SignupScreen> {
     _emailCtrl.dispose();
     _phoneCtrl.dispose();
     _passCtrl.dispose();
+    _codeCtrl.dispose();
+    _resendTimer?.cancel();
     super.dispose();
   }
 
-  Future<void> _submit(HomiesState state) async {
+  Future<void> _submitDetails(HomiesState state) async {
     final email = _emailCtrl.text.trim();
     final password = _passCtrl.text;
-    final name = _nameCtrl.text.trim();
 
     if (email.isEmpty || password.isEmpty) {
       _showError('Email and password are required.');
@@ -74,20 +74,76 @@ class _SignupScreenState extends State<SignupScreen> {
       return;
     }
 
-    // A house member is a leaseholder (who sets up the property) or anyone who
-    // signs up through a leaseholder's invite. A plain sign-up is a "browser"
-    // who can only see the marketplace until they're invited in.
-    final isMember = widget.invite != null || _role == 'leaseholder';
+    if (widget.emailCode) {
+      await _sendCode(state);
+    } else {
+      await _createAccount(state);
+    }
+  }
+
+  Future<void> _sendCode(HomiesState state) async {
+    setState(() => _submitting = true);
+    final result = await state.requestSignUpCode(_emailCtrl.text.trim());
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    if (!result.ok) {
+      _showError(result.error ?? "Couldn't send the code.");
+      return;
+    }
+    _codeCtrl.clear();
+    _startResendCountdown();
+    setState(() => _step = 'code');
+  }
+
+  void _startResendCountdown() {
+    _resendTimer?.cancel();
+    _resendIn = 60;
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      setState(() => _resendIn--);
+      if (_resendIn <= 0) t.cancel();
+    });
+  }
+
+  Future<void> _submitCode(HomiesState state) async {
+    if (_submitting) return;
+    if (_codeCtrl.text.length != 6) {
+      _showError('Enter the 6-digit code from the email.');
+      return;
+    }
+    await _createAccount(state);
+  }
+
+  Future<void> _createAccount(HomiesState state) async {
+    // A leaseholder who sets up a property is a member straight away. Someone
+    // with an invite becomes one when the server accepts it below. Until then
+    // they are a "browser" who can only see the marketplace.
+    final invite = widget.invite;
+    final isMember = invite == null && _role == 'leaseholder';
 
     setState(() => _submitting = true);
-    final result = await state.signUpWithEmail(
-      email: email,
-      password: password,
-      name: name,
-      role: _role ?? 'tenant',
-      phone: _phoneCtrl.text.trim(),
-      member: isMember,
-    );
+    final email = _emailCtrl.text.trim();
+    final password = _passCtrl.text;
+    final name = _nameCtrl.text.trim();
+    final role = _role ?? 'tenant';
+    final phone = _phoneCtrl.text.trim();
+    final result = widget.emailCode
+        ? await state.completeSignUp(
+            email: email,
+            code: _codeCtrl.text,
+            password: password,
+            name: name,
+            role: role,
+            phone: phone,
+            member: isMember,
+          )
+        : await state.signUpWithEmail(
+            email: email,
+            password: password,
+            name: name,
+            role: role,
+            phone: phone,
+            member: isMember,
+          );
     if (!mounted) return;
     setState(() => _submitting = false);
 
@@ -96,23 +152,18 @@ class _SignupScreenState extends State<SignupScreen> {
       return;
     }
 
-    final invite = widget.invite;
-    if (invite != null && state.currentUser != null) {
-      try {
-        await state.joinHouseByCode(invite.code);
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                "Joined, but couldn't finish linking your account to the house — you may need to ask for a fresh invite. ($e)",
-              ),
-            ),
-          );
-        }
+    if (invite != null) {
+      final joined = await state.joinHouseByCode(invite.code);
+      if (!mounted) return;
+      if (joined.ok) {
+        context.go(afterJoiningRoute(invite.role));
+      } else {
+        // The account exists now, so carry on from the invite page.
+        _showError('Your account is ready, but joining the house failed. ${joined.error}');
+        context.go('/invite/${invite.code}');
       }
+      return;
     }
-    if (!mounted) return;
     if (!isMember) {
       // Browsers skip house onboarding, but get a quick (skippable) prompt
       // to fill in their profile before landing in the marketplace — it's
@@ -125,9 +176,7 @@ class _SignupScreenState extends State<SignupScreen> {
       context.go('/app/listings');
       return;
     }
-    context.go(
-      _role == 'leaseholder' ? '/onboarding/leaseholder' : '/onboarding/tenant',
-    );
+    context.go('/onboarding/leaseholder');
   }
 
   void _showError(String msg) {
@@ -148,7 +197,11 @@ class _SignupScreenState extends State<SignupScreen> {
               child: FadeSlideIn(
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: _step == 'role' ? _roleView() : _detailsView(state),
+                  child: switch (_step) {
+                    'role' => _roleView(),
+                    'code' => _codeView(state),
+                    _ => _detailsView(state),
+                  },
                 ),
               ),
             ),
@@ -195,7 +248,61 @@ class _SignupScreenState extends State<SignupScreen> {
           onPressed: () => context.push('/login'),
           child: const Text('Already have an account? Sign in'),
         ),
+        TextButton(
+          onPressed: () => context.push('/invite'),
+          child: const Text('Have an invite code?'),
+        ),
         TextButton(onPressed: () => context.go('/'), child: const Text('Back')),
+      ],
+    );
+  }
+
+  Widget _codeView(HomiesState state) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const AuthTitle('Check your email'),
+        const SizedBox(height: 6),
+        Text(
+          'We sent a 6-digit code to ${_emailCtrl.text.trim()}. Enter it to finish creating your account.',
+          style: const TextStyle(color: HomiesColors.textDim, fontSize: 15.5, height: 1.45),
+        ),
+        const SizedBox(height: 20),
+        const FieldLabel('Code'),
+        TextField(
+          controller: _codeCtrl,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          autofillHints: const [AutofillHints.oneTimeCode],
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(6),
+          ],
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600, letterSpacing: 8),
+          onSubmitted: (_) => _submitCode(state),
+        ),
+        const Hint("The code lasts 10 minutes. Can't see it? Check your spam folder."),
+        const SizedBox(height: 16),
+        ElevatedButton(
+          onPressed: _submitting ? null : () => _submitCode(state),
+          child: _submitting
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Create account →'),
+        ),
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: _submitting || _resendIn > 0 ? null : () => _sendCode(state),
+          child: Text(_resendIn > 0 ? 'Send a new code in ${_resendIn}s' : 'Send a new code'),
+        ),
+        TextButton(
+          onPressed: _submitting ? null : () => setState(() => _step = 'details'),
+          child: const Text('← Change details'),
+        ),
       ],
     );
   }
@@ -215,6 +322,8 @@ class _SignupScreenState extends State<SignupScreen> {
         Text(
           isBrowser
               ? 'Browse rooms and message leaseholders straight away. A leaseholder can invite you into their house anytime.'
+              : invite != null
+              ? "Create your account and you'll join the house."
               : "Create your account. You'll add property and lease details next.",
           style: const TextStyle(color: HomiesColors.textDim, fontSize: 15.5, height: 1.45),
         ),
@@ -234,7 +343,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   ),
                 ),
                 Text(
-                  'Code ${invite.code} · role locked to ${invite.role}',
+                  'Code ${invite.code} · as a ${invite.role == 'leaseholder' ? 'co-leaseholder' : 'tenant'}',
                   style: const TextStyle(fontSize: 12),
                 ),
               ],
@@ -249,11 +358,10 @@ class _SignupScreenState extends State<SignupScreen> {
         TextField(
           controller: _emailCtrl,
           keyboardType: TextInputType.emailAddress,
-          readOnly: invite != null && invite.email.isNotEmpty,
           decoration: const InputDecoration(hintText: 'you@example.com'),
         ),
-        if (invite != null && invite.email.isNotEmpty)
-          const Hint('Use the email the invite was sent to.'),
+        if (invite?.emailHint != null)
+          Hint('Use the email the invite was sent to: ${invite!.emailHint}'),
         const SizedBox(height: 12),
         const FieldLabel('Mobile number (optional)'),
         TextField(
@@ -266,8 +374,9 @@ class _SignupScreenState extends State<SignupScreen> {
         TextField(controller: _passCtrl, obscureText: true),
         const Hint('At least 6 characters.'),
         const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             invite != null
                 ? TextButton(
@@ -281,14 +390,14 @@ class _SignupScreenState extends State<SignupScreen> {
                     child: const Text('← Change role'),
                   ),
             ElevatedButton(
-              onPressed: _submitting ? null : () => _submit(state),
+              onPressed: _submitting ? null : () => _submitDetails(state),
               child: _submitting
                   ? const SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Create account →'),
+                  : Text(widget.emailCode ? 'Continue →' : 'Create account →'),
             ),
           ],
         ),

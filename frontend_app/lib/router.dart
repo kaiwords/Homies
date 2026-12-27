@@ -5,7 +5,9 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import 'state/app_state.dart';
+import 'util/invite_code.dart';
 import 'screens/accept_invite.dart';
+import 'screens/enter_invite_code.dart';
 import 'screens/admin_verifications.dart';
 import 'screens/finance.dart';
 import 'screens/rent.dart';
@@ -108,12 +110,15 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _appShellNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'app');
 final _adminShellNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'admin');
 
-GoRouter buildRouter(HomiesState state) {
+/// Tests pass their own [refreshListenable]: the default one waits for Firebase.
+GoRouter buildRouter(HomiesState state, {Listenable? refreshListenable}) {
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/',
-    refreshListenable: _AuthRefreshNotifier(state),
+    refreshListenable: refreshListenable ?? _AuthRefreshNotifier(state),
     redirect: (context, goState) {
+      final inviteRoute = inviteRouteFor(goState.uri);
+      if (inviteRoute != null) return inviteRoute;
       final loc = goState.uri.path;
       final inApp = loc.startsWith('/app');
       final inAdmin = loc.startsWith('/admin');
@@ -134,7 +139,10 @@ GoRouter buildRouter(HomiesState state) {
     },
     routes: [
       GoRoute(path: '/', builder: (_, _) => const WelcomeScreen()),
-      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(
+        path: '/login',
+        builder: (_, s) => LoginScreen(inviteCode: s.uri.queryParameters['invite']),
+      ),
       GoRoute(
         path: '/signup',
         builder: (_, s) {
@@ -142,6 +150,7 @@ GoRouter buildRouter(HomiesState state) {
           return SignupScreen(invite: extra is InviteHandoff ? extra : null);
         },
       ),
+      GoRoute(path: '/invite', builder: (_, _) => const EnterInviteCodeScreen()),
       GoRoute(path: '/invite/:code', builder: (_, s) => AcceptInviteScreen(code: s.pathParameters['code']!)),
       // Privacy Policy + Terms of Service. A normal (non-debug) top-level route
       // so it's reachable both before sign-in (from signup) and from settings,

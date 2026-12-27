@@ -57,8 +57,11 @@ class _LeaseVerificationScreenState extends State<LeaseVerificationScreen> {
       _phone.text.trim().isNotEmpty &&
       _email.text.trim().isNotEmpty;
 
-  void _submit(HomiesState state) {
-    state.submitLeaseVerification(
+  bool _sending = false;
+
+  Future<void> _submit(HomiesState state) async {
+    setState(() => _sending = true);
+    final result = await state.submitLeaseVerification(
       LeaseVerification(
         agreement: _agreement,
         fullName: _name.text.trim(),
@@ -66,9 +69,11 @@ class _LeaseVerificationScreenState extends State<LeaseVerificationScreen> {
         email: _email.text.trim(),
       ),
     );
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Submitted for verification')));
+    if (!mounted) return;
+    setState(() => _sending = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(result.error ?? 'Submitted for verification')),
+    );
   }
 
   @override
@@ -165,7 +170,7 @@ class _LeaseVerificationScreenState extends State<LeaseVerificationScreen> {
               ),
               const SizedBox(height: 8),
               ElevatedButton(
-                onPressed: _canSubmit ? () => _submit(state) : null,
+                onPressed: _canSubmit && !_sending ? () => _submit(state) : null,
                 child: Text(
                   status == 'pending'
                       ? 'Resubmit for review'

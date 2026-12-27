@@ -66,3 +66,13 @@ CollectionDiff reconcileCollection({
 
   return CollectionDiff(toWrite, toDelete);
 }
+
+/// [fields] with each value encoded, for comparing with [changedFields].
+Map<String, String> encodeFields(Map<String, dynamic> fields) =>
+    fields.map((k, v) => MapEntry(k, jsonEncode(v)));
+
+/// The entries of [current] that differ from [baseline].
+Map<String, dynamic> changedFields(Map<String, String> baseline, Map<String, dynamic> current) => {
+      for (final e in current.entries)
+        if (baseline[e.key] != jsonEncode(e.value)) e.key: e.value,
+    };

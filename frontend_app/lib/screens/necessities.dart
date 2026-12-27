@@ -645,7 +645,7 @@ class _OwerRow extends StatelessWidget {
     final byPoster = cu.id == n.payer && cu.id != userId;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Save payment record'),
         content: Text(
           'Mark ${user.name == cu.name ? 'your' : "${user.name}'s"} ${fmtAUD(amount)} for "${n.item}" as paid back?\n\n'
@@ -655,9 +655,9 @@ class _OwerRow extends StatelessWidget {
         actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         actions: [
           DialogActions(
-            onCancel: () => Navigator.pop(context, false),
+            onCancel: () => Navigator.pop(dialogContext, false),
             confirmLabel: 'Confirm & save',
-            onConfirm: () => Navigator.pop(context, true),
+            onConfirm: () => Navigator.pop(dialogContext, true),
           ),
         ],
       ),
@@ -678,16 +678,16 @@ class _OwerRow extends StatelessWidget {
   Future<void> _undo(BuildContext context, HomiesState state) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         content: const Text(
           'Undo this payment? The saved record will be removed.',
         ),
         actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         actions: [
           DialogActions(
-            onCancel: () => Navigator.pop(context, false),
+            onCancel: () => Navigator.pop(dialogContext, false),
             confirmLabel: 'Undo',
-            onConfirm: () => Navigator.pop(context, true),
+            onConfirm: () => Navigator.pop(dialogContext, true),
             destructive: true,
           ),
         ],

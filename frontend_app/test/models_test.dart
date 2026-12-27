@@ -42,7 +42,6 @@ void main() {
       expect(u.email, '');
       expect(u.bondPaid, isFalse);
       expect(u.member, isTrue);
-      expect(u.shareEmergency, isFalse);
       expect(u.lifestyle, isNull);
     });
 

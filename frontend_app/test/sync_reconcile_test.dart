@@ -190,4 +190,11 @@ void main() {
       expect((decoded.toJson()['participants'] as List).toSet(), {'u1', 'u2'});
     });
   });
+
+  test('changedFields sends only what this phone changed', () {
+    final baseline = encodeFields({'bills': [1], 'rules': ['a'], 'termination': null});
+    expect(changedFields(baseline, {'bills': [1], 'rules': ['a'], 'termination': null}), isEmpty);
+    expect(changedFields(baseline, {'bills': [1, 2], 'rules': ['a'], 'termination': null}), {'bills': [1, 2]});
+    expect(changedFields(const {}, {'termination': null}), {'termination': null});
+  });
 }

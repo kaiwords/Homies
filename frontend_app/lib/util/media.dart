@@ -44,6 +44,29 @@ String _imageMime(String name) => switch (_extOf(name)) {
       _ => 'image/jpeg',
     };
 
+/// The content type to upload a picked file with, or null when the kind isn't
+/// accepted. Keep in step with `allowedType` in backend/storage/storage.rules.
+String? uploadMimeFor(String ext) => switch (ext.toLowerCase()) {
+      'jpg' || 'jpeg' => 'image/jpeg',
+      'png' => 'image/png',
+      'gif' => 'image/gif',
+      'webp' => 'image/webp',
+      'heic' || 'heif' => 'image/heic',
+      'mp4' || 'm4v' => 'video/mp4',
+      'mov' => 'video/quicktime',
+      'mp3' => 'audio/mpeg',
+      'm4a' => 'audio/mp4',
+      'pdf' => 'application/pdf',
+      'doc' => 'application/msword',
+      'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'xls' => 'application/vnd.ms-excel',
+      'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'rtf' => 'application/rtf',
+      'txt' => 'text/plain',
+      'csv' => 'text/csv',
+      _ => null,
+    };
+
 String _videoMime(String name) => switch (_extOf(name)) {
       'mov' => 'video/quicktime',
       'webm' => 'video/webm',

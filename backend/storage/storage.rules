@@ -9,6 +9,23 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
 
+    // Keep in step with `uploadMimeFor` in frontend_app/lib/util/media.dart.
+    function allowedType(type) {
+      return type.matches('image/.*')
+        || type.matches('video/.*')
+        || type.matches('audio/.*')
+        || type in [
+          'application/pdf',
+          'application/msword',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          'application/vnd.ms-excel',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'application/rtf',
+          'text/plain',
+          'text/csv'
+        ];
+    }
+
     // Per-user media (chat photos/voice/video, bill proofs, listing images).
     match /media/{userId}/{allPaths=**} {
       // Reads: any authenticated user (preserves shared media viewing).
@@ -22,12 +39,7 @@ service firebase.storage {
           request.resource == null
           || (
             request.resource.size < 10 * 1024 * 1024
-            && (
-              request.resource.contentType.matches('image/.*') ||
-              request.resource.contentType.matches('video/.*') ||
-              request.resource.contentType.matches('audio/.*') ||
-              request.resource.contentType == 'application/pdf'
-            )
+            && allowedType(request.resource.contentType)
           )
         );
     }

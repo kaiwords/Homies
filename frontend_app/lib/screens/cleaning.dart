@@ -490,7 +490,7 @@ class _TaskRow extends StatelessWidget {
                           final ctrl = TextEditingController();
                           final txt = await showDialog<String>(
                             context: context,
-                            builder: (_) => AlertDialog(
+                            builder: (dialogContext) => AlertDialog(
                               title: const Text("Can't do it"),
                               content: TextField(
                                 controller: ctrl,
@@ -506,10 +506,10 @@ class _TaskRow extends StatelessWidget {
                               ),
                               actions: [
                                 DialogActions(
-                                  onCancel: () => Navigator.pop(context),
+                                  onCancel: () => Navigator.pop(dialogContext),
                                   confirmLabel: 'Log excuse',
                                   onConfirm: () =>
-                                      Navigator.pop(context, ctrl.text.trim()),
+                                      Navigator.pop(dialogContext, ctrl.text.trim()),
                                 ),
                               ],
                             ),
@@ -649,7 +649,7 @@ class _TaskRow extends StatelessWidget {
                     JoinedAction('Delete', () async {
                       final ok = await showDialog<bool>(
                         context: context,
-                        builder: (_) => AlertDialog(
+                        builder: (dialogContext) => AlertDialog(
                           content: const Text('Delete this task?'),
                           actionsPadding: const EdgeInsets.fromLTRB(
                             20,
@@ -659,9 +659,9 @@ class _TaskRow extends StatelessWidget {
                           ),
                           actions: [
                             DialogActions(
-                              onCancel: () => Navigator.pop(context, false),
+                              onCancel: () => Navigator.pop(dialogContext, false),
                               confirmLabel: 'Delete',
-                              onConfirm: () => Navigator.pop(context, true),
+                              onConfirm: () => Navigator.pop(dialogContext, true),
                               destructive: true,
                             ),
                           ],

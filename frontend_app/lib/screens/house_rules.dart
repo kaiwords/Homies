@@ -191,7 +191,7 @@ class _HouseRulesScreenState extends State<HouseRulesScreen> {
                       JoinedAction('Remove', () async {
                         final ok = await showDialog<bool>(
                           context: context,
-                          builder: (_) => AlertDialog(
+                          builder: (dialogContext) => AlertDialog(
                             content: const Text('Remove this rule?'),
                             actionsPadding: const EdgeInsets.fromLTRB(
                               20,
@@ -201,9 +201,9 @@ class _HouseRulesScreenState extends State<HouseRulesScreen> {
                             ),
                             actions: [
                               DialogActions(
-                                onCancel: () => Navigator.pop(context, false),
+                                onCancel: () => Navigator.pop(dialogContext, false),
                                 confirmLabel: 'Remove',
-                                onConfirm: () => Navigator.pop(context, true),
+                                onConfirm: () => Navigator.pop(dialogContext, true),
                                 destructive: true,
                               ),
                             ],

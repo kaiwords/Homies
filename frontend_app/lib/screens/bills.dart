@@ -469,7 +469,7 @@ class _BillCardState extends State<_BillCard> {
                         JoinedAction('Delete', () async {
                           final ok = await showDialog<bool>(
                             context: context,
-                            builder: (_) => AlertDialog(
+                            builder: (dialogContext) => AlertDialog(
                               content: Text('Delete bill "${b.title}"?'),
                               actionsPadding: const EdgeInsets.fromLTRB(
                                 20,
@@ -479,9 +479,9 @@ class _BillCardState extends State<_BillCard> {
                               ),
                               actions: [
                                 DialogActions(
-                                  onCancel: () => Navigator.pop(context, false),
+                                  onCancel: () => Navigator.pop(dialogContext, false),
                                   confirmLabel: 'Delete',
-                                  onConfirm: () => Navigator.pop(context, true),
+                                  onConfirm: () => Navigator.pop(dialogContext, true),
                                   destructive: true,
                                 ),
                               ],
@@ -712,7 +712,7 @@ class _ShareRow extends StatelessWidget {
     final isYou = userId == cu.id;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Save payment record'),
         content: Text(
           'Mark ${isYou ? 'your' : "${user.name}'s"} share of ${fmtAUD(amount)} as paid?\n\n'
@@ -722,9 +722,9 @@ class _ShareRow extends StatelessWidget {
         actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         actions: [
           DialogActions(
-            onCancel: () => Navigator.pop(context, false),
+            onCancel: () => Navigator.pop(dialogContext, false),
             confirmLabel: 'Confirm & save',
-            onConfirm: () => Navigator.pop(context, true),
+            onConfirm: () => Navigator.pop(dialogContext, true),
           ),
         ],
       ),
@@ -748,16 +748,16 @@ class _ShareRow extends StatelessWidget {
   Future<void> _undo(BuildContext context, HomiesState state) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         content: const Text(
           'Undo this payment? The saved record will be removed.',
         ),
         actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         actions: [
           DialogActions(
-            onCancel: () => Navigator.pop(context, false),
+            onCancel: () => Navigator.pop(dialogContext, false),
             confirmLabel: 'Undo',
-            onConfirm: () => Navigator.pop(context, true),
+            onConfirm: () => Navigator.pop(dialogContext, true),
             destructive: true,
           ),
         ],
@@ -903,7 +903,7 @@ class _ScheduleCard extends StatelessWidget {
                     JoinedAction('Delete', () async {
                       final ok = await showDialog<bool>(
                         context: context,
-                        builder: (_) => AlertDialog(
+                        builder: (dialogContext) => AlertDialog(
                           content: Text('Delete schedule "${sch.title}"?'),
                           actionsPadding: const EdgeInsets.fromLTRB(
                             20,
@@ -913,9 +913,9 @@ class _ScheduleCard extends StatelessWidget {
                           ),
                           actions: [
                             DialogActions(
-                              onCancel: () => Navigator.pop(context, false),
+                              onCancel: () => Navigator.pop(dialogContext, false),
                               confirmLabel: 'Delete',
-                              onConfirm: () => Navigator.pop(context, true),
+                              onConfirm: () => Navigator.pop(dialogContext, true),
                               destructive: true,
                             ),
                           ],

@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const admin = require('firebase-admin');
+const { FieldPath, Timestamp } = require('firebase-admin/firestore');
 const { onRequest } = require('firebase-functions/v2/https');
 
 // No credential is passed here (unlike the old Render service, which needed
@@ -51,45 +52,170 @@ async function requireAuth(req, res, next) {
 
 app.get('/', (_req, res) => res.json({ ok: true }));
 
+// An error whose message can be shown to the person.
+class RequestError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const INVITE_CODE = /^[A-Z0-9-]{4,20}$/;
+
+// Loads a usable invite and its house, or throws a RequestError whose message
+// can be shown to the person. `get` is a transaction's or a plain read.
+async function loadInvite(code, get) {
+  const db = admin.firestore();
+  const notFound = () =>
+    new RequestError(404, "That invite code isn't recognised. Check it, or ask the leaseholder for a new one.");
+  if (!INVITE_CODE.test(code)) throw notFound();
+  const inviteRef = db.collection('invites').doc(code);
+  const invite = (await get(inviteRef)).data();
+  if (!invite || !invite.houseId) throw notFound();
+  // `acceptedBy` is checked too: the rules let clients edit `status`, so on its
+  // own it could be set back to make a used code work again.
+  if (invite.status !== 'sent' || invite.acceptedBy) {
+    throw new RequestError(409, 'This invite has already been used. Ask the leaseholder for a new one.');
+  }
+  const houseRef = db.collection('houses').doc(invite.houseId);
+  const house = (await get(houseRef)).data();
+  // Anyone signed in can write an invite doc naming any house, so only honour
+  // ones written by somebody who is in that house.
+  if (!house || !(house.members || []).includes(invite.createdBy)) throw notFound();
+  return { inviteRef, invite, houseRef, house };
+}
+
+function sendError(res, err) {
+  if (err instanceof RequestError) return res.status(err.status).json({ error: err.message });
+  console.error('Request failed', err);
+  return res.status(500).json({ error: 'Something went wrong. Please try again.' });
+}
+
+const maskEmail = (email) => email.replace(/^(.)[^@]*/, '$1***');
+
+// What a person needs to see before accepting. Works signed out, because most
+// invited people don't have an account yet, so it never returns the full email,
+// phone number or house.
+app.get('/invites/:code', async (req, res) => {
+  try {
+    const { invite } = await loadInvite(req.params.code, (ref) => ref.get());
+    res.json({
+      role: invite.role === 'leaseholder' ? 'leaseholder' : 'tenant',
+      emailHint: invite.email ? maskEmail(invite.email) : null,
+    });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
 // Redeems a house invite code and adds the caller to that house. Membership is
-// added ONLY here (via the Admin SDK), never client-side — the Firestore rules
-// forbid a user from adding themselves to houses/{id}.members, which is what
-// stops any signed-in user from self-joining an arbitrary house. Validates that
-// the code exists, is unused, and — when the invite specifies an email — that it
-// matches the caller's verified email.
+// written here (Admin SDK) because the Firestore rules forbid a client from
+// adding itself to houses/{id}.members. One transaction, so a code can't be
+// used twice at the same moment and nobody ends up half joined.
 app.post('/invites/:code/redeem', requireAuth, async (req, res) => {
-  const { code } = req.params;
-  const uid = req.caller.uid;
+  const { uid } = req.caller;
+  const callerEmail = (req.caller.email || '').toLowerCase();
   const db = admin.firestore();
   try {
-    const inviteRef = db.collection('invites').doc(code);
-    const inviteSnap = await inviteRef.get();
-    if (!inviteSnap.exists) return res.status(404).json({ error: 'Invite not found' });
-    const invite = inviteSnap.data();
-    const houseId = invite.houseId;
-    if (!houseId) return res.status(400).json({ error: 'Invite has no house' });
-    if (invite.status === 'accepted') {
-      return res.status(409).json({ error: 'This invite has already been used' });
-    }
-    // If the invite was addressed to a specific email, only that person may use
-    // it — a leaked/guessed code can't be redeemed by someone else.
-    if (invite.email && req.caller.email &&
-        invite.email.toLowerCase() !== req.caller.email.toLowerCase()) {
-      return res.status(403).json({ error: 'This invite was issued to a different email' });
-    }
-    const houseRef = db.collection('houses').doc(houseId);
-    if (!(await houseRef.get()).exists) {
-      return res.status(404).json({ error: 'House no longer exists' });
-    }
-    await houseRef.update({ members: admin.firestore.FieldValue.arrayUnion(uid) });
-    await db.collection('users').doc(uid).set(
-      { houseId, member: true, pending: false },
-      { merge: true },
-    );
-    await inviteRef.update({ status: 'accepted', acceptedBy: uid });
+    const houseId = await db.runTransaction(async (tx) => {
+      const { inviteRef, invite, houseRef, house } =
+        await loadInvite(req.params.code, (ref) => tx.get(ref));
+      // An invite addressed to an email only works for that person.
+      if (invite.email && invite.email.trim().toLowerCase() !== callerEmail) {
+        throw new RequestError(403, `This invite was sent to ${maskEmail(invite.email)}. Sign in with that email to use it.`);
+      }
+      // Housemates can see the house's open codes, so someone who was removed
+      // needs an invite made after that to come back.
+      const removedAt = (house.removedAt || {})[uid];
+      if (removedAt && !(invite.createdAt && invite.createdAt.toMillis() > removedAt.toMillis())) {
+        throw new RequestError(403, 'You were removed from this house. Ask the leaseholder for a new invite.');
+      }
+      const userRef = db.collection('users').doc(uid);
+      const profile = (await tx.get(userRef)).data() || {};
+      if (profile.houseId && profile.houseId !== invite.houseId) {
+        const current = (await tx.get(db.collection('houses').doc(profile.houseId))).data();
+        if (current && (current.members || []).includes(uid)) {
+          throw new RequestError(409, "You're already in a house. Leave it before joining another.");
+        }
+      }
+
+      const joined = { houseId: invite.houseId, member: true, pending: false };
+      // A co-leaseholder invite makes an existing tenant account a leaseholder.
+      if (invite.role === 'leaseholder' && profile.role !== 'admin') joined.role = 'leaseholder';
+
+      // The app finds the signed-in person in the house's own `users` list, so
+      // they must be on it before their phone loads the house.
+      const name = profile.name || callerEmail || 'New housemate';
+      const others = (house.users || []).filter((u) => u.id !== uid);
+      const entry = {
+        id: uid,
+        name,
+        initials: profile.initials || name.slice(0, 1).toUpperCase(),
+        role: joined.role || profile.role || 'tenant',
+        email: profile.email || callerEmail,
+        phone: profile.phone || '',
+        houseId: invite.houseId,
+        member: true,
+        pending: false,
+      };
+      tx.update(houseRef, {
+        members: [...new Set([...house.members, uid])],
+        users: [...others, entry],
+        invites: (house.invites || []).map((i) =>
+          i.code === req.params.code ? { ...i, status: 'accepted' } : i),
+      });
+      tx.set(userRef, joined, { merge: true });
+      tx.update(inviteRef, { status: 'accepted', acceptedBy: uid });
+      return invite.houseId;
+    });
     res.json({ ok: true, houseId });
   } catch (err) {
-    res.status(500).json({ error: `Failed to redeem invite: ${err.message}` });
+    sendError(res, err);
+  }
+});
+
+// Removes a housemate. `members` is what the Firestore rules check, so taking
+// someone off it ends their access at once. Done here because their own profile
+// changes too, which only they may write from an app.
+app.delete('/houses/:houseId/members/:uid', requireAuth, async (req, res) => {
+  const { houseId, uid } = req.params;
+  const db = admin.firestore();
+  try {
+    await db.runTransaction(async (tx) => {
+      const houseRef = db.collection('houses').doc(houseId);
+      const userRef = db.collection('users').doc(uid);
+      const house = (await tx.get(houseRef)).data();
+      const caller = (await tx.get(db.collection('users').doc(req.caller.uid))).data();
+      const target = (await tx.get(userRef)).data();
+      const members = (house && house.members) || [];
+      if (!members.includes(req.caller.uid) || !caller || caller.role !== 'leaseholder') {
+        throw new RequestError(403, 'Only a leaseholder of this house can remove someone.');
+      }
+      if (uid === req.caller.uid) throw new RequestError(400, "You can't remove yourself.");
+      if (uid === house.createdBy) {
+        throw new RequestError(403, "The leaseholder who set up the house can't be removed.");
+      }
+      tx.update(houseRef, new FieldPath('members'), members.filter((m) => m !== uid),
+        new FieldPath('users'), (house.users || []).filter((u) => u.id !== uid),
+        new FieldPath('removedAt', uid), Timestamp.now());
+      // They may have joined another house since; leave that alone.
+      if (target && target.houseId === houseId) {
+        tx.update(userRef, { houseId: null, member: false });
+        const id = `removed_${houseId}_${uid}_${Date.now()}`;
+        tx.set(db.collection('appNotifications').doc(id), {
+          id,
+          kind: 'house_removed',
+          title: "You've been removed from your house",
+          body: 'You can still browse rooms, or join a house with a new invite code.',
+          at: new Date().toISOString(),
+          forUserId: uid,
+          isRead: false,
+        });
+      }
+    });
+    res.json({ ok: true });
+  } catch (err) {
+    sendError(res, err);
   }
 });
 
@@ -109,6 +235,7 @@ app.delete('/users/:uid', requireAdmin, async (req, res) => {
       return res.status(500).json({ error: `Failed to delete auth user: ${err.message}` });
     }
   }
+  await admin.firestore().collection('profiles').doc(uid).delete();
   await admin.firestore().collection('users').doc(uid).delete();
   res.json({ ok: true });
 });

@@ -471,7 +471,7 @@ class _VerificationCard extends StatelessWidget {
     final ctrl = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Reject submission'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -495,9 +495,9 @@ class _VerificationCard extends StatelessWidget {
         actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         actions: [
           DialogActions(
-            onCancel: () => Navigator.pop(context, false),
+            onCancel: () => Navigator.pop(dialogContext, false),
             confirmLabel: 'Reject',
-            onConfirm: () => Navigator.pop(context, true),
+            onConfirm: () => Navigator.pop(dialogContext, true),
             destructive: true,
           ),
         ],
@@ -678,7 +678,7 @@ class _AdminUserRow extends StatelessWidget {
   Future<void> _confirmDelete(BuildContext context, HomiesState state) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: Text('Delete ${user.name}?'),
         content: const Text(
           'Removes their profile from Homies. Their login stays active — if they sign back in '
@@ -687,9 +687,9 @@ class _AdminUserRow extends StatelessWidget {
         actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         actions: [
           DialogActions(
-            onCancel: () => Navigator.pop(context, false),
+            onCancel: () => Navigator.pop(dialogContext, false),
             confirmLabel: 'Delete',
-            onConfirm: () => Navigator.pop(context, true),
+            onConfirm: () => Navigator.pop(dialogContext, true),
             destructive: true,
           ),
         ],

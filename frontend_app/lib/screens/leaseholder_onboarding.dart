@@ -533,42 +533,44 @@ class _LeaseholderOnboardingScreenState
             ),
             for (var i = 0; i < _invites.length; i++)
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
+                padding: const EdgeInsets.only(top: 8, bottom: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _invites[i].emailCtrl,
-                        keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(
-                          hintText: 'housemate@example.com',
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _invites[i].emailCtrl,
+                            keyboardType: TextInputType.emailAddress,
+                            decoration: const InputDecoration(
+                              hintText: 'housemate@example.com',
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    DropdownButton<String>(
-                      value: _invites[i].role,
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'tenant',
-                          child: Text('Tenant'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'leaseholder',
-                          child: Text('Co-leaseholder'),
-                        ),
-                      ],
-                      onChanged: (v) =>
-                          setState(() => _invites[i].role = v ?? 'tenant'),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: _invites.length == 1
-                          ? null
-                          : () => setState(() {
+                        if (_invites.length > 1)
+                          IconButton(
+                            icon: const Icon(Icons.close),
+                            tooltip: 'Remove invite',
+                            onPressed: () => setState(() {
                               _invites[i].dispose();
                               _invites.removeAt(i);
                             }),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    // Shrinks rather than overflows with large text sizes.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Segment<String>(
+                        options: const ['tenant', 'leaseholder'],
+                        value: _invites[i].role,
+                        labelFor: (v) =>
+                            v == 'tenant' ? 'Tenant' : 'Co-leaseholder',
+                        onChanged: (v) => setState(() => _invites[i].role = v),
+                      ),
                     ),
                   ],
                 ),

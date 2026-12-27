@@ -685,7 +685,12 @@ class _AuthCta extends StatelessWidget {
             onPressed: () => context.push('/login'),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 6),
+        TextButton(
+          onPressed: () => context.push('/invite'),
+          child: const Text('Have an invite code?'),
+        ),
+        const SizedBox(height: 6),
         const Text(
           'Free to set up · takes about a minute',
           style: TextStyle(

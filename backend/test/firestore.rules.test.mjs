@@ -11,7 +11,7 @@ import {
   assertFails,
   assertSucceeds,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rules = readFileSync(join(__dirname, '..', 'database', 'firestore.rules.proposed'), 'utf8');
@@ -97,6 +97,25 @@ test('users: a user cannot self-elevate role or self-verify, but can edit profil
   await assertSucceeds(updateDoc(doc(db('alice'), 'users', 'alice'), { houseId: 'h1' }));
 });
 
+test('users: a lease can only be submitted for review, never decided, by its owner', async () => {
+  const mine = doc(db('bob'), 'users', 'bob');
+  await assertSucceeds(updateDoc(mine, { leaseVerification: { status: 'pending', fullName: 'Bob', note: null, reviewedAt: null } }));
+  await seed('users', 'bob', { name: 'Bob', role: 'leaseholder', leaseVerification: { status: 'rejected', note: 'Blurry', reviewedAt: '2026-12-01' } });
+  await assertSucceeds(updateDoc(mine, { leaseVerification: { status: 'pending', fullName: 'Bob B.', note: null, reviewedAt: null } }));
+  await assertFails(updateDoc(mine, { leaseVerification: { status: 'verified' } }));
+  await assertFails(updateDoc(mine, { leaseVerification: { status: 'pending', reviewedAt: '2026-12-01' } }));
+  await assertFails(updateDoc(mine, { leaseVerification: { status: 'pending' }, role: 'admin' }));
+  await assertFails(updateDoc(doc(db('alice'), 'users', 'bob'), { leaseVerification: { status: 'pending' } }));
+});
+
+test('users: people can delete their own profile only, and cannot come back already verified', async () => {
+  await assertFails(deleteDoc(doc(db('carol'), 'users', 'bob')));
+  await assertSucceeds(deleteDoc(doc(db('bob'), 'users', 'bob')));
+  await assertFails(setDoc(doc(db('bob'), 'users', 'bob'), { name: 'Bob', role: 'leaseholder', leaseVerification: { status: 'verified' } }));
+  await assertFails(setDoc(doc(db('bob'), 'users', 'bob'), { name: 'Bob', role: 'admin' }));
+  await assertSucceeds(setDoc(doc(db('bob'), 'users', 'bob'), { name: 'Bob', role: 'leaseholder', pending: true }));
+});
+
 test('users: nobody can read another user profile (non-admin)', async () => {
   await assertFails(getDoc(doc(db('carol'), 'users', 'alice')));
   await assertSucceeds(getDoc(doc(db('alice'), 'users', 'alice')));
@@ -115,4 +134,36 @@ test('houses: a stranger can no longer self-join (membership is server-side only
   await seed('houses', 'h2', { members: ['bob'] });
   // Even adding only herself is denied — the redeemInvite function does this.
   await assertFails(updateDoc(doc(db('carol'), 'houses', 'h2'), { members: ['bob', 'carol'] }));
+});
+
+const publicProfile = { name: 'Alice', initials: 'AL', role: 'tenant', lifestyle: { pets: 'none', about: 'Hi' } };
+
+test('profiles: a visible profile can be opened by any signed-in user, but not listed or read signed out', async () => {
+  await assertSucceeds(setDoc(doc(db('alice'), 'profiles', 'alice'), publicProfile));
+  await assertSucceeds(getDoc(doc(db('carol'), 'profiles', 'alice')));
+  await assertFails(getDocs(collection(db('carol'), 'profiles')));
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'profiles', 'alice')));
+});
+
+test('profiles: hiding removes it, and a hidden person still cannot be read through users', async () => {
+  await seed('profiles', 'alice', publicProfile);
+  await assertSucceeds(deleteDoc(doc(db('alice'), 'profiles', 'alice')));
+  const snap = await assertSucceeds(getDoc(doc(db('carol'), 'profiles', 'alice')));
+  assert.equal(snap.exists(), false);
+  await assertFails(getDoc(doc(db('carol'), 'users', 'alice')));
+});
+
+test('profiles: only the owner can publish, change or hide a profile', async () => {
+  await assertFails(setDoc(doc(db('carol'), 'profiles', 'alice'), publicProfile));
+  await seed('profiles', 'alice', publicProfile);
+  await assertFails(updateDoc(doc(db('carol'), 'profiles', 'alice'), { name: 'Hacked' }));
+  await assertFails(deleteDoc(doc(db('carol'), 'profiles', 'alice')));
+});
+
+test('profiles: private fields and a false role are refused', async () => {
+  const mine = doc(db('alice'), 'profiles', 'alice');
+  for (const extra of [{ email: 'a@x.test' }, { phone: '1' }, { emergency: { phone: '1' } }, { submissions: {} },
+    { role: 'leaseholder' }, { lifestyle: { drugs: 'no' } }]) {
+    await assertFails(setDoc(mine, { ...publicProfile, ...extra }));
+  }
 });

@@ -39,24 +39,36 @@ service cloud.firestore {
 
     // ── Users ──────────────────────────────────────────────────────────────
     match /users/{userId} {
+      // A lease waiting for the admin: no decision, note or review date set.
+      function submitsLease(v) {
+        return v.status == 'pending'
+          && v.get('note', null) == null
+          && v.get('reviewedAt', null) == null;
+      }
       allow get: if isSignedIn() && (uid() == userId || isAdmin());
       allow list: if isAdmin();
       allow create: if isSignedIn() && (
-        (uid() == userId && request.resource.data.role in ['tenant', 'leaseholder'])
+        (uid() == userId && request.resource.data.role in ['tenant', 'leaseholder']
+          && request.resource.data.get('leaseVerification', null) == null)
         || isAdmin()
       );
       // A user may edit their own profile but never self-change the two real
       // escalation vectors: `role` (admin) and `leaseVerification` (self-verify
-      // a lease). `member`/`pending`/`houseId` are client-side UI flags — house
-      // ACCESS is gated by houses.members (server-controlled), not by these — so
-      // they stay self-writable to keep onboarding/house-creation working.
+      // a lease), except to submit a lease for review. `member`/`pending`/
+      // `houseId` are client-side UI flags — house ACCESS is gated by
+      // houses.members (server-controlled), not by these — so they stay
+      // self-writable to keep onboarding/house-creation working.
       allow update: if isSignedIn() && (
         isAdmin() ||
         (uid() == userId &&
           !request.resource.data.diff(resource.data).affectedKeys()
-            .hasAny(['role', 'leaseVerification']))
+            .hasAny(['role']) &&
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['leaseVerification'])
+            || submitsLease(request.resource.data.leaseVerification)))
       );
-      allow delete: if isAdmin();
+      // Deleting your own account removes this doc. Recreating it can't get
+      // round the update rule: `create` refuses a lease decision.
+      allow delete: if isAdmin() || (isSignedIn() && uid() == userId);
     }
 
     // ── Public profiles ────────────────────────────────────────────────────

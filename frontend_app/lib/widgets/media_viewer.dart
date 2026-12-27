@@ -3,6 +3,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../state/models.dart';
 import '../util/media.dart';
+import '../util/share_origin.dart';
 
 /// Full-screen image viewer with pinch-zoom, explicit back button and download.
 /// Use with [Navigator.push] + [fullscreenDialog: true]. Works for both
@@ -22,10 +23,11 @@ class FullscreenImageViewer extends StatelessWidget {
   }
 
   Future<void> _save(BuildContext context) async {
+    final origin = shareOrigin(context);
     try {
       final file = await attachmentToTempFile(attachment, ext: _ext);
       if (file == null) throw Exception('no bytes');
-      await Share.shareXFiles([XFile(file.path, mimeType: attachment.type ?? 'image/jpeg')]);
+      await Share.shareXFiles([XFile(file.path, mimeType: attachment.type ?? 'image/jpeg')], sharePositionOrigin: origin);
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

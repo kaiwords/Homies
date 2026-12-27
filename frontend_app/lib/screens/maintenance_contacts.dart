@@ -111,14 +111,14 @@ class MaintenanceContactsScreen extends StatelessWidget {
   ) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         content: Text('Delete "${c.name}"?'),
         actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         actions: [
           DialogActions(
-            onCancel: () => Navigator.pop(context, false),
+            onCancel: () => Navigator.pop(dialogContext, false),
             confirmLabel: 'Delete',
-            onConfirm: () => Navigator.pop(context, true),
+            onConfirm: () => Navigator.pop(dialogContext, true),
             destructive: true,
           ),
         ],

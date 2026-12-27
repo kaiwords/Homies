@@ -724,7 +724,7 @@ class DashboardScreen extends StatelessWidget {
   void _notifyTenants(BuildContext context, HomiesState state) {
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Notify housemates'),
         content: const Text(
           'This will send a lease update banner to all housemates. '
@@ -733,14 +733,14 @@ class DashboardScreen extends StatelessWidget {
         actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         actions: [
           DialogActions(
-            onCancel: () => Navigator.pop(context),
+            onCancel: () => Navigator.pop(dialogContext),
             confirmLabel: 'Send notification',
             onConfirm: () {
               state.mutate(() {
                 state.property.leaseNotificationSentAt = DateTime.now()
                     .toIso8601String();
               });
-              Navigator.pop(context);
+              Navigator.pop(dialogContext);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Housemates notified')),
               );

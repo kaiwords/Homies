@@ -57,14 +57,14 @@ class _FilePickerButtonState extends State<FilePickerButton> {
         return;
       }
       final ext = (f.extension ?? '').toLowerCase();
-      final type = switch (ext) {
-        'jpg' || 'jpeg' => 'image/jpeg',
-        'png' => 'image/png',
-        'gif' => 'image/gif',
-        'webp' => 'image/webp',
-        'pdf' => 'application/pdf',
-        _ => 'application/octet-stream',
-      };
+      final type = uploadMimeFor(ext);
+      if (type == null) {
+        setState(() {
+          _busy = false;
+          _error = "That kind of file can't be added. Use a photo, PDF, Word, Excel or text file.";
+        });
+        return;
+      }
       // Uploads to Firebase Storage (URL only in the synced doc) with a base64
       // fallback for demo/offline — see uploadPickedBytes.
       final attachment = await uploadPickedBytes(bytes: bytes, fileName: f.name, mime: type);

@@ -825,14 +825,14 @@ class _EntryRow extends StatelessWidget {
   Future<void> _confirmDelete(BuildContext context) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         content: const Text('Remove this personal expense?'),
         actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         actions: [
           DialogActions(
-            onCancel: () => Navigator.pop(context, false),
+            onCancel: () => Navigator.pop(dialogContext, false),
             confirmLabel: 'Remove',
-            onConfirm: () => Navigator.pop(context, true),
+            onConfirm: () => Navigator.pop(dialogContext, true),
             destructive: true,
           ),
         ],

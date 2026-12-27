@@ -173,7 +173,7 @@ class _LifestyleEmergencyFormState extends State<LifestyleEmergencyForm> {
       const Text('Emergency contact', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
       const Padding(
         padding: EdgeInsets.only(top: 2, bottom: 10),
-        child: Text('Someone we can reach in an emergency.', style: TextStyle(color: HomiesColors.textDim, fontSize: 12)),
+        child: Text('Someone we can reach in an emergency. Your housemates can see this.', style: TextStyle(color: HomiesColors.textDim, fontSize: 12)),
       ),
       const FieldLabel('Name'),
       TextField(controller: _ecName, decoration: const InputDecoration(hintText: 'Full name')),
@@ -192,10 +192,7 @@ class _LifestyleEmergencyFormState extends State<LifestyleEmergencyForm> {
 class LifestyleSummary extends StatelessWidget {
   final Lifestyle? lifestyle;
   final EmergencyContact? emergency;
-  // When true, the person has an emergency contact but has chosen to keep it
-  // hidden — show a "Private" placeholder instead of the details.
-  final bool emergencyPrivate;
-  const LifestyleSummary({super.key, this.lifestyle, this.emergency, this.emergencyPrivate = false});
+  const LifestyleSummary({super.key, this.lifestyle, this.emergency});
 
   @override
   Widget build(BuildContext context) {
@@ -235,16 +232,6 @@ class LifestyleSummary extends StatelessWidget {
             child: Text('${e.name}${e.relationship.isNotEmpty ? ' (${e.relationship})' : ''} · ${e.phone}',
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600), textAlign: TextAlign.right),
           ),
-        ]),
-      ] else if (emergencyPrivate) ...[
-        const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Divider(height: 1, color: HomiesColors.border)),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          const Text('Emergency contact', style: TextStyle(fontSize: 12, color: HomiesColors.textDim)),
-          Row(children: const [
-            Icon(Icons.lock_outline, size: 13, color: HomiesColors.textFaint),
-            SizedBox(width: 4),
-            Text('Private', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: HomiesColors.textFaint)),
-          ]),
         ]),
       ],
     ]);

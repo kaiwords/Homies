@@ -33,11 +33,12 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Handles homies://invite/{code} links shared to invite housemates. -->
+            <!-- Handles leasely://invite/{code} (and older homies://) links shared to invite housemates. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="leasely"/>
                 <data android:scheme="homies"/>
             </intent-filter>
         </activity>

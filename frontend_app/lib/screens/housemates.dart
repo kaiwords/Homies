@@ -11,14 +11,16 @@ import '../state/app_state.dart';
 import '../state/models.dart';
 import '../theme.dart';
 import '../util/format.dart';
+import '../util/invite_code.dart';
+import '../util/share_origin.dart';
 import '../widgets/avatar.dart';
 import '../widgets/lifestyle_fields.dart';
 import '../widgets/ui_kit.dart';
 
 String inviteShareText(Invite invite) =>
-    "You're invited to join our house on Homies! If you already have the app, tap: "
-    "homies://invite/${invite.code} — otherwise install Homies and enter code "
-    "${invite.code} when you sign up.";
+    "You're invited to join our house on Leasely! Install the Leasely app, tap "
+    "\"Have an invite code?\" and enter ${invite.code}. "
+    "Already have the app? Open ${inviteLink(invite.code)}";
 
 /// Opens the leaseholder's default mail app with the invite pre-filled
 /// (to/subject/body) so they can review and hit send themselves — no backend
@@ -30,7 +32,7 @@ Future<void> _sendInviteEmail(Invite invite) async {
     scheme: 'mailto',
     path: email,
     queryParameters: {
-      'subject': "You're invited to join our house on Homies",
+      'subject': "You're invited to join our house on Leasely",
       'body': inviteShareText(invite),
     },
   );
@@ -140,8 +142,9 @@ void _showInviteCode(BuildContext context, Invite invite) {
                 icon: const Icon(Icons.share_outlined),
                 label: const Text('Share via…'),
                 onPressed: () {
+                  final origin = shareOrigin(ctx);
                   Navigator.pop(ctx);
-                  Share.share(inviteShareText(invite));
+                  Share.share(inviteShareText(invite), sharePositionOrigin: origin);
                 },
               ),
             const SizedBox(height: 8),
@@ -294,8 +297,10 @@ class _HousematesScreenState extends State<HousematesScreen> {
                                       size: 18,
                                       color: HomiesColors.textDim,
                                     ),
-                                    onPressed: () =>
-                                        Share.share(inviteShareText(i)),
+                                    onPressed: () => Share.share(
+                                      inviteShareText(i),
+                                      sharePositionOrigin: shareOrigin(context),
+                                    ),
                                   ),
                               ],
                             ],
@@ -561,28 +566,35 @@ class _UserMenu extends StatelessWidget {
             );
             break;
           case 'remove':
+            final messenger = ScaffoldMessenger.of(context);
             final ok = await showDialog<bool>(
               context: context,
-              builder: (_) => AlertDialog(
-                content: const Text(
-                  "Remove this housemate? They'll lose access immediately.",
+              builder: (ctx) => AlertDialog(
+                content: Text(
+                  "Remove $firstName? They'll lose access to the house straight away.",
                 ),
                 actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                 actions: [
                   DialogActions(
-                    onCancel: () => Navigator.pop(context, false),
+                    onCancel: () => Navigator.pop(ctx, false),
                     confirmLabel: 'Remove',
-                    onConfirm: () => Navigator.pop(context, true),
+                    onConfirm: () => Navigator.pop(ctx, true),
                     destructive: true,
                   ),
                 ],
               ),
             );
-            if (ok == true) {
-              state.mutate(
-                () => state.users.removeWhere((u) => u.id == user.id),
-              );
-            }
+            if (ok != true) return;
+            final result = await state.removeHousemate(user);
+            messenger.showSnackBar(
+              SnackBar(
+                content: Text(
+                  result.ok
+                      ? '$firstName was removed from the house.'
+                      : "$firstName wasn't removed. ${result.error}",
+                ),
+              ),
+            );
             break;
         }
       },
@@ -599,7 +611,6 @@ class _UserMenu extends StatelessWidget {
     final canSeeEmail = canSeeFull || user.shareEmail;
     final canSeePhone = canSeeFull || user.sharePhone;
     final canSeeLifestyle = canSeeFull || user.shareLifestyle;
-    final canSeeEmergency = canSeeFull || user.shareEmergency;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -671,24 +682,19 @@ class _UserMenu extends StatelessWidget {
                   padding: EdgeInsets.symmetric(vertical: 12),
                   child: Divider(height: 1, color: HomiesColors.border),
                 ),
-                if (user.profileComplete) ...[
+                if (user.profileComplete ||
+                    (user.emergency?.isComplete ?? false)) ...[
                   if (canSeeLifestyle)
                     LifestyleSummary(
                       lifestyle: user.lifestyle,
-                      emergency: canSeeEmergency ? user.emergency : null,
-                      emergencyPrivate:
-                          !canSeeEmergency &&
-                          (user.emergency?.isComplete ?? false),
+                      emergency: user.emergency,
                     )
                   else ...[
                     _privateLabel('Lifestyle profile'),
                     const SizedBox(height: 8),
                     LifestyleSummary(
                       lifestyle: null,
-                      emergency: canSeeEmergency ? user.emergency : null,
-                      emergencyPrivate:
-                          !canSeeEmergency &&
-                          (user.emergency?.isComplete ?? false),
+                      emergency: user.emergency,
                     ),
                   ],
                 ] else
@@ -1032,6 +1038,7 @@ class _LhReviewsCard extends StatelessWidget {
         .where((u) => u.role == 'leaseholder')
         .toList();
     if (leaseholders.isEmpty) return const SizedBox.shrink();
+    final canReviewSomeone = leaseholders.any((u) => u.id != cu.id);
 
     return HomiesCard(
       child: Column(
@@ -1041,9 +1048,11 @@ class _LhReviewsCard extends StatelessWidget {
             'Leaseholder reviews',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
-          const Text(
-            'Share honest feedback about your leaseholder.',
-            style: TextStyle(color: HomiesColors.textDim, fontSize: 12),
+          Text(
+            canReviewSomeone
+                ? 'Share honest feedback about your leaseholder.'
+                : 'What your housemates say about you.',
+            style: const TextStyle(color: HomiesColors.textDim, fontSize: 12),
           ),
           const SizedBox(height: 12),
           for (final lh in leaseholders)
@@ -1062,9 +1071,7 @@ class _LhReviewSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = HomiesScope.of(context);
-    final reviews =
-        state.lhReviews.where((r) => r.leaseholderId == leaseholder.id).toList()
-          ..sort((a, b) => b.date.compareTo(a.date));
+    final reviews = state.reviewsFor(leaseholder.id);
     final myReview = reviews.firstWhereOrNull((r) => r.fromUserId == cu.id);
     final avg = reviews.isEmpty
         ? 0.0
@@ -1312,25 +1319,18 @@ class _WriteReviewSheetState extends State<_WriteReviewSheet> {
               onCancel: () => Navigator.pop(context),
               confirmLabel: 'Submit review',
               onConfirm: () {
-                state.mutate(() {
-                  state.lhReviews.removeWhere(
-                    (r) =>
-                        r.fromUserId == cu.id &&
-                        r.leaseholderId == widget.leaseholder.id,
-                  );
-                  state.lhReviews.add(
-                    LeaseholderReview(
-                      id: 'lhr-${Random().nextInt(0xFFFFFF).toRadixString(36)}',
-                      leaseholderId: widget.leaseholder.id,
-                      fromUserId: cu.id,
-                      fromUserName: cu.name,
-                      anonymous: _anon,
-                      rating: _rating,
-                      body: _bodyCtrl.text.trim(),
-                      date: todayIso(),
-                    ),
-                  );
-                });
+                state.addLhReview(
+                  LeaseholderReview(
+                    id: 'lhr-${Random().nextInt(0xFFFFFF).toRadixString(36)}',
+                    leaseholderId: widget.leaseholder.id,
+                    fromUserId: cu.id,
+                    fromUserName: cu.name,
+                    anonymous: _anon,
+                    rating: _rating,
+                    body: _bodyCtrl.text.trim(),
+                    date: todayIso(),
+                  ),
+                );
                 Navigator.pop(context);
               },
             ),

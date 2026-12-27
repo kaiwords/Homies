@@ -32,7 +32,9 @@ class _LeavingScreenState extends State<LeavingScreen> {
     final cu = state.currentUser!;
     final isLeaseholder = cu.role == 'leaseholder';
     final myNotice = state.notices.firstWhereOrNull((n) => n.userId == cu.id);
-    final minLeave = DateTime.now().add(const Duration(days: 14));
+    // Midnight, like the picked date, so the earliest day itself is allowed.
+    final now = DateTime.now();
+    final minLeave = DateTime(now.year, now.month, now.day + 14);
     final minLeaveIso = minLeave.toIso8601String().substring(0, 10);
 
     leaveDate ??= minLeaveIso;

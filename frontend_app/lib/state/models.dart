@@ -322,10 +322,6 @@ class User {
   bool member;
   Lifestyle? lifestyle;
   EmergencyContact? emergency;
-  // Whether housemates may see this person's emergency contact. The leaseholder
-  // can always see everyone's; this only governs tenant-to-tenant visibility.
-  // Defaults to private — the owner opts in to sharing.
-  bool shareEmergency;
   bool sharePhone;
   bool shareEmail;
   bool shareLifestyle;
@@ -359,7 +355,6 @@ class User {
     this.member = true,
     this.lifestyle,
     this.emergency,
-    this.shareEmergency = false,
     this.sharePhone = true,
     this.shareEmail = true,
     this.shareLifestyle = true,
@@ -396,7 +391,6 @@ class User {
         'member': member,
         'lifestyle': lifestyle?.toJson(),
         'emergency': emergency?.toJson(),
-        'shareEmergency': shareEmergency,
         'sharePhone': sharePhone,
         'shareEmail': shareEmail,
         'shareLifestyle': shareLifestyle,
@@ -426,7 +420,6 @@ class User {
         member: (j['member'] ?? true) as bool,
         lifestyle: Lifestyle.fromJson(j['lifestyle'] as Map<String, dynamic>?),
         emergency: EmergencyContact.fromJson(j['emergency'] as Map<String, dynamic>?),
-        shareEmergency: (j['shareEmergency'] ?? false) as bool,
         sharePhone: (j['sharePhone'] ?? true) as bool,
         shareEmail: (j['shareEmail'] ?? true) as bool,
         shareLifestyle: (j['shareLifestyle'] ?? true) as bool,
@@ -457,7 +450,6 @@ class User {
         acceptedRulesAt: data['acceptedRulesAt'] as String?,
         pending: (data['pending'] as bool?) ?? true,
         member: (data['member'] as bool?) ?? true,
-        shareEmergency: (data['shareEmergency'] as bool?) ?? false,
         houseId: data['houseId'] as String?,
         leaseVerification: LeaseVerification.fromJson(data['leaseVerification'] as Map<String, dynamic>?),
       );
@@ -2064,6 +2056,8 @@ class LeaseholderReview {
   int rating; // 1–5
   String body;
   String date; // ISO date
+
+  bool get isSelfReview => fromUserId == leaseholderId;
 
   LeaseholderReview({
     required this.id,

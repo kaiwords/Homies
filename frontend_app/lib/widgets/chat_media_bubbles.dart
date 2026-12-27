@@ -9,6 +9,7 @@ import '../state/models.dart';
 import '../theme.dart';
 import '../util/format.dart';
 import '../util/media.dart';
+import '../util/share_origin.dart';
 import 'media_viewer.dart';
 
 /// Inline photo bubble — a rounded thumbnail that opens a pinch-to-zoom viewer.
@@ -148,11 +149,12 @@ class _VideoViewerState extends State<_VideoViewer> {
   }
 
   Future<void> _download(BuildContext context) async {
+    final origin = shareOrigin(context);
     try {
       final ext = (widget.media.type ?? '').contains('quicktime') ? 'mov' : 'mp4';
       final file = await attachmentToTempFile(widget.media, ext: ext);
       if (file == null) return;
-      await Share.shareXFiles([XFile(file.path, mimeType: widget.media.type ?? 'video/mp4')]);
+      await Share.shareXFiles([XFile(file.path, mimeType: widget.media.type ?? 'video/mp4')], sharePositionOrigin: origin);
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
