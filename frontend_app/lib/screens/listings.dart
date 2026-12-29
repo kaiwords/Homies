@@ -12,6 +12,7 @@ import '../widgets/avatar.dart';
 import '../widgets/file_picker_button.dart';
 import '../widgets/lifestyle_fields.dart';
 import '../widgets/profile_sheet.dart';
+import '../widgets/safety.dart';
 import '../widgets/ui_kit.dart';
 import 'post_thread.dart';
 
@@ -54,7 +55,7 @@ Set<String> _participantsFor(HomiesState s, Listing l) {
   final others = <String>{};
   for (final m in s.postMessages.where((m) => m.listingId == l.id)) {
     for (final id in [m.from, m.to]) {
-      if (id != l.by) others.add(id);
+      if (id != l.by && !s.isBlocked(id)) others.add(id);
     }
   }
   return others;
@@ -187,6 +188,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
           ),
         ),
       ),
+      Object.hashAllUnordered(state.blocked.keys),
       tab,
       locationQ,
       _genderFilter,
@@ -201,6 +203,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
     } else {
       listings = state.listings.where((l) {
         if (l.type != tab || l.status != 'open') return false;
+        if (state.isBlocked(l.by)) return false;
         if (_isOlderThanOneMonth(l.createdAt)) return false;
         if (locationQ.isNotEmpty && !l.suburb.toLowerCase().contains(locationQ))
           return false;
@@ -242,6 +245,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
           (i) => Object.hash(i.listingId, i.requestedBy, i.to),
         ),
       ),
+      Object.hashAllUnordered(state.blocked.keys),
       tab,
       cu.id,
       today,
@@ -254,6 +258,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
       archivedListings = state.listings.where((l) {
         if (l.type != tab) return false;
         if (!_isOlderThanOneMonth(l.createdAt)) return false;
+        if (state.isBlocked(l.by)) return false;
         return l.by == cu.id ||
             state.listingInterests.any(
               (i) => i.listingId == l.id && (i.from == cu.id || i.to == cu.id),
@@ -271,13 +276,15 @@ class _ListingsScreenState extends State<ListingsScreen> {
       _cachedArchivedListings = archivedListings;
     }
 
-    final inbox = state.listingInterests.where((i) => i.to == cu.id).toList();
+    final inbox = state.listingInterests
+        .where((i) => i.to == cu.id && !state.isBlocked(i.from))
+        .toList();
     final sent = state.listingInterests.where((i) => i.from == cu.id).toList();
     final inspectionInbox = state.inspections
-        .where((i) => i.to == cu.id)
+        .where((i) => i.to == cu.id && !state.isBlocked(i.requestedBy))
         .toList();
     final myInspections = state.inspections
-        .where((i) => i.requestedBy == cu.id)
+        .where((i) => i.requestedBy == cu.id && !state.isBlocked(i.to))
         .toList();
     final convs = _myConversations(state, cu);
     final fc = _activeFilterCount;
@@ -576,6 +583,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
       } else {
         continue;
       }
+      if (state.isBlocked(otherId)) continue;
       final byOther = latest.putIfAbsent(m.listingId, () => {});
       final existing = byOther[otherId];
       if (existing == null || m.at.compareTo(existing.at) > 0) {
@@ -671,7 +679,8 @@ class _ListingsScreenState extends State<ListingsScreen> {
             (m) =>
                 m.listingId == l.id &&
                 m.to == cu.id &&
-                m.kind == 'perf-request',
+                m.kind == 'perf-request' &&
+                !state.isBlocked(m.from),
           )
           .toList();
       for (final req in requests) {
@@ -1343,7 +1352,7 @@ class _PostCard extends StatelessWidget {
   }
 }
 
-// ─── Post card menu (share / report) ─────────────────────────────────────────
+// ─── Post card menu (share / report / block / delete) ─────────────────────────────────────────
 
 class _PostCardMenu extends StatelessWidget {
   final Listing listing;
@@ -1369,23 +1378,18 @@ class _PostCardMenu extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
           ),
         ),
-        if (!mine)
-          const PopupMenuItem(
-            value: 'report',
-            child: ListTile(
-              leading: Icon(Icons.flag_outlined, color: HomiesColors.danger),
-              title: Text(
-                'Report post',
-                style: TextStyle(color: HomiesColors.danger),
-              ),
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-            ),
-          ),
+        if (mine)
+          safetyMenuItem('delete', Icons.delete_outline, 'Delete post')
+        else ...[
+          safetyMenuItem('report', Icons.flag_outlined, 'Report post'),
+          safetyMenuItem('block', Icons.block, 'Block this person'),
+        ],
       ],
       onSelected: (v) {
         if (v == 'share') _share(context);
         if (v == 'report') _report(context);
+        if (v == 'block') confirmBlock(context, listing.by, _name(context));
+        if (v == 'delete') _delete(context);
       },
     );
   }
@@ -1408,172 +1412,41 @@ class _PostCardMenu extends StatelessWidget {
     );
   }
 
-  void _report(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: _ReportPostModal(listing: listing),
-      ),
-    );
-  }
-}
+  String _name(BuildContext context) =>
+      HomiesScope.of(context).personFor(listing.by)?.name ?? 'Leasely user';
 
-// ─── Report post modal ────────────────────────────────────────────────────────
+  void _report(BuildContext context) => showReportSheet(
+    context,
+    against: listing.by,
+    againstName: _name(context),
+    kind: 'post',
+    targetId: listing.id,
+    content: [listing.title, listing.suburb, listing.description].join('\n'),
+  );
 
-class _ReportPostModal extends StatefulWidget {
-  final Listing listing;
-  const _ReportPostModal({required this.listing});
-
-  @override
-  State<_ReportPostModal> createState() => _ReportPostModalState();
-}
-
-class _ReportPostModalState extends State<_ReportPostModal> {
-  String? _category;
-  final _reasonCtrl = TextEditingController();
-
-  static const _categories = <(String, String)>[
-    ('spam', 'Spam or misleading'),
-    ('fake', 'Fake or scam listing'),
-    ('inappropriate', 'Inappropriate content'),
-    ('duplicate', 'Duplicate post'),
-    ('other', 'Other'),
-  ];
-
-  @override
-  void dispose() {
-    _reasonCtrl.dispose();
-    super.dispose();
-  }
-
-  bool get _canSubmit => _category != null;
-
-  @override
-  Widget build(BuildContext context) {
+  Future<void> _delete(BuildContext context) async {
     final state = HomiesScope.of(context);
-    final cu = state.currentUser!;
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: HomiesColors.dangerSoft,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.flag_outlined,
-                    size: 22,
-                    color: HomiesColors.danger,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Report this post',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        '"${widget.listing.title}"',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: HomiesColors.textDim,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            const FieldLabel('Reason for reporting'),
-            DropdownButtonFormField<String>(
-              hint: const Text('Select a reason'),
-              initialValue: _category,
-              items: [
-                for (final c in _categories)
-                  DropdownMenuItem(
-                    value: c.$1,
-                    child: Text(c.$2, style: const TextStyle(fontSize: 13)),
-                  ),
-              ],
-              onChanged: (v) => setState(() => _category = v),
-            ),
-            const SizedBox(height: 12),
-            const FieldLabel('Details (optional)'),
-            TextField(
-              controller: _reasonCtrl,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                hintText: 'Anything specific to help us review this post…',
-              ),
-            ),
-            const SizedBox(height: 20),
-            DialogActions(
-              onCancel: () => Navigator.pop(context),
-              confirmLabel: 'Submit report',
-              onConfirm: _canSubmit
-                  ? () {
-                      final catLabel = _categories
-                          .firstWhere((c) => c.$1 == _category)
-                          .$2;
-                      final detail = _reasonCtrl.text.trim();
-                      state.mutate(
-                        () => state.complaints.insert(
-                          0,
-                          Complaint(
-                            id: 'rpt-${Random().nextInt(0xFFFFFF).toRadixString(36)}',
-                            against: widget.listing.by,
-                            from: cu.id,
-                            reason: detail.isNotEmpty
-                                ? '$catLabel: $detail'
-                                : catLabel,
-                            severity: 1,
-                            date: DateTime.now().toIso8601String().substring(
-                              0,
-                              10,
-                            ),
-                            kind: 'listing',
-                            category: _category,
-                          ),
-                        ),
-                      );
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Report submitted. Thanks for keeping Homies safe.',
-                          ),
-                        ),
-                      );
-                    }
-                  : null,
-              destructive: true,
-            ),
-          ],
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete this post?'),
+        content: const Text(
+          "Other people won't see it any more. This can't be undone.",
         ),
+        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        actions: [
+          DialogActions(
+            onCancel: () => Navigator.pop(ctx, false),
+            confirmLabel: 'Delete',
+            onConfirm: () => Navigator.pop(ctx, true),
+            destructive: true,
+          ),
+        ],
       ),
     );
+    if (ok == true) {
+      state.mutate(() => state.listings.removeWhere((l) => l.id == listing.id));
+    }
   }
 }
 
@@ -1963,6 +1836,13 @@ class _ListingModalState extends State<_ListingModal> {
                 onConfirm: !canSave
                     ? null
                     : () {
+                        if (refuseIfObjectionable(context, [
+                          titleCtrl.text,
+                          suburbCtrl.text,
+                          descCtrl.text,
+                        ])) {
+                          return;
+                        }
                         final amount = double.tryParse(rentCtrl.text.trim());
                         state.mutate(
                           () => state.listings.insert(
@@ -2184,6 +2064,9 @@ class _ShareInfoModalState extends State<_ShareInfoModal> {
                 onConfirm: !anyPicked || !cu.profileComplete
                     ? null
                     : () {
+                        if (refuseIfObjectionable(context, [msgCtrl.text])) {
+                          return;
+                        }
                         final shared = <String, String>{};
                         for (final f in _shareable) {
                           if ((picked[f.$1] ?? false) && _has(cu, f.$1)) {
@@ -2265,7 +2148,7 @@ class _InspectionModalState extends State<_InspectionModal> {
               ),
               Text(
                 widget.isInvite
-                    ? 'Suggest a time for ${widget.listing.by} to come inspect your place.'
+                    ? 'Suggest a time for ${state.personFor(widget.listing.by)?.name ?? 'them'} to come inspect your place.'
                     : 'Request a time to view ${widget.listing.title}. The leaseholder confirms or suggests another time.',
                 style: const TextStyle(
                   color: HomiesColors.textDim,
@@ -2313,6 +2196,12 @@ class _InspectionModalState extends State<_InspectionModal> {
                 onConfirm: !canBook
                     ? null
                     : () {
+                        if (refuseIfObjectionable(context, [
+                          _slotCtrl.text,
+                          _noteCtrl.text,
+                        ])) {
+                          return;
+                        }
                         state.mutate(
                           () => state.inspections.insert(
                             0,
@@ -2598,11 +2487,11 @@ class _LhReputationSection extends StatelessWidget {
 
           if (reviews.isNotEmpty) ...[
             const SizedBox(height: 10),
-            _LhReviewTile(review: reviews.first),
-            if (reviews.length > 1) ...[
-              const SizedBox(height: 6),
-              _LockedMoreReviews(count: reviews.length - 1),
-            ],
+            for (final r in reviews)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: _LhReviewTile(review: r),
+              ),
           ],
         ],
       ),
@@ -2675,51 +2564,6 @@ class _LhReviewTile extends StatelessWidget {
   }
 }
 
-class _LockedMoreReviews extends StatelessWidget {
-  final int count;
-  const _LockedMoreReviews({required this.count});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: HomiesColors.surface2,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: HomiesColors.border),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.lock_outline,
-            size: 15,
-            color: HomiesColors.textFaint,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              '$count more review${count == 1 ? '' : 's'} — unlock with Premium',
-              style: const TextStyle(fontSize: 12, color: HomiesColors.textDim),
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: HomiesColors.surface,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: HomiesColors.border),
-            ),
-            child: const Text(
-              'Coming soon',
-              style: TextStyle(fontSize: 10, color: HomiesColors.textFaint),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 // ─── Leave a review modal ─────────────────────────────────────────────────────
 
 class _LhReviewModal extends StatefulWidget {
@@ -2744,6 +2588,7 @@ class _LhReviewModalState extends State<_LhReviewModal> {
   bool get _canSubmit => bodyCtrl.text.trim().length >= 10;
 
   void _submit() {
+    if (refuseIfObjectionable(context, [bodyCtrl.text])) return;
     final state = HomiesScope.of(context);
     final cu = state.currentUser!;
     state.addLhReview(
@@ -3261,7 +3106,7 @@ class _LhComplaintModalState extends State<_LhComplaintModal> {
           category: category,
           incidentDate: incidentDate,
           anonymous: anonymous,
-          evidence: evidence,
+          evidence: anonymous ? null : evidence,
         ),
       ),
     );
@@ -3468,13 +3313,16 @@ class _LhComplaintModalState extends State<_LhComplaintModal> {
                 const SizedBox(height: 16),
 
                 const FieldLabel('Evidence (optional)'),
-                FilePickerButton(
-                  value: evidence,
-                  label: 'Attach photo, video or document',
-                  onChanged: (f) => setState(() => evidence = f),
-                ),
-                const Hint(
-                  'Photos, PDFs, screenshots — anything that supports your report.',
+                if (!anonymous)
+                  FilePickerButton(
+                    value: evidence,
+                    label: 'Attach photo, video or document',
+                    onChanged: (f) => setState(() => evidence = f),
+                  ),
+                Hint(
+                  anonymous
+                      ? "Files can't be added to an anonymous report, because they show who uploaded them."
+                      : 'Photos, PDFs, screenshots — anything that supports your report.',
                 ),
                 const SizedBox(height: 16),
 

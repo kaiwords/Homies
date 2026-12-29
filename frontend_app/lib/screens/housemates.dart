@@ -15,6 +15,7 @@ import '../util/invite_code.dart';
 import '../util/share_origin.dart';
 import '../widgets/avatar.dart';
 import '../widgets/lifestyle_fields.dart';
+import '../widgets/safety.dart';
 import '../widgets/ui_kit.dart';
 
 String inviteShareText(Invite invite) =>
@@ -526,12 +527,21 @@ class _UserMenu extends StatelessWidget {
                 color: HomiesColors.danger,
               ),
               title: Text(
-                'Report $firstName',
+                'Report $firstName to the leaseholder',
                 style: const TextStyle(color: HomiesColors.danger),
               ),
               dense: true,
             ),
           ),
+        if (!isSelf) ...[
+          safetyMenuItem(
+            'leasely',
+            Icons.outlined_flag,
+            'Report $firstName to Leasely',
+          ),
+          if (!state.isBlocked(user.id))
+            safetyMenuItem('block', Icons.block, 'Block $firstName'),
+        ],
         if (isLeaseholder && !isSelf)
           PopupMenuItem(
             value: 'remove',
@@ -564,6 +574,17 @@ class _UserMenu extends StatelessWidget {
                 child: _ReportModal(against: user),
               ),
             );
+            break;
+          case 'leasely':
+            await showReportSheet(
+              context,
+              against: user.id,
+              againstName: user.name,
+              kind: 'person',
+            );
+            break;
+          case 'block':
+            await confirmBlock(context, user.id, user.name);
             break;
           case 'remove':
             final messenger = ScaffoldMessenger.of(context);
@@ -1319,6 +1340,7 @@ class _WriteReviewSheetState extends State<_WriteReviewSheet> {
               onCancel: () => Navigator.pop(context),
               confirmLabel: 'Submit review',
               onConfirm: () {
+                if (refuseIfObjectionable(context, [_bodyCtrl.text])) return;
                 state.addLhReview(
                   LeaseholderReview(
                     id: 'lhr-${Random().nextInt(0xFFFFFF).toRadixString(36)}',

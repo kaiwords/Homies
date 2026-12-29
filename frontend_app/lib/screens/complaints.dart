@@ -165,7 +165,7 @@ class ComplaintsScreen extends StatelessWidget {
                               ],
                             ),
                             Text(
-                              'From ${state.findUser(c.from)?.name ?? '—'} · ${fmtDate(c.date)}',
+                              'From ${c.anonymous ? 'someone in the house' : state.findUser(c.from)?.name ?? '—'} · ${fmtDate(c.date)}',
                               style: const TextStyle(
                                 color: HomiesColors.textDim,
                                 fontSize: 12,

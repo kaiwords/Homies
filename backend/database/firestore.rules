@@ -102,10 +102,62 @@ service cloud.firestore {
     // This closes the old hole where any signed-in user could self-join any
     // house just by knowing its id.
     match /houses/{houseId} {
+      // This doc is copied whole to every member's phone. Once a house's private
+      // data has been moved out (privacyVersion 2: new houses, and old ones
+      // after backend/scripts/split-private-house-data.js), nobody can put it
+      // back, which an outdated app would otherwise do.
+      function keepsPrivateDataOut(d) {
+        return d.get('privacyVersion', 1) < 2 || (
+          !d.keys().hasAny(['personalExpenses', 'calendarNotes'])
+          && !d.get('messages', {}).keys().hasAny(['dms']));
+      }
       allow read: if isSignedIn() && uid() in resource.data.members;
-      allow create: if isSignedIn() && uid() in request.resource.data.members;
-      allow update: if isSignedIn() && uid() in resource.data.members;
+      allow create: if isSignedIn() && uid() in request.resource.data.members
+        && keepsPrivateDataOut(request.resource.data);
+      allow update: if isSignedIn() && uid() in resource.data.members
+        && keepsPrivateDataOut(request.resource.data)
+        && request.resource.data.get('privacyVersion', 1) >= resource.data.get('privacyVersion', 1);
       allow delete: if false;
+    }
+
+    // ── Private house data ─────────────────────────────────────────────────
+    // Client side: frontend_app/lib/state/house_privacy.dart.
+    // Direct messages between two housemates. Either may pin one or vote in a
+    // poll, but the sender and the people in it never change.
+    match /houseDms/{id} {
+      allow read: if isParticipant();
+      allow create: if willBeParticipant() && request.resource.data.from == uid()
+        && request.resource.data.participants.size() == 2;
+      allow update: if isParticipant()
+        && request.resource.data.participants == resource.data.participants
+        && request.resource.data.from == resource.data.from;
+      allow delete: if isSignedIn() && resource.data.from == uid();
+    }
+    function ownsRecord() { return isSignedIn() && resource.data.userId == uid(); }
+    function willOwnRecord() { return isSignedIn() && request.resource.data.userId == uid(); }
+    match /personalExpenses/{id} {
+      allow read, delete: if ownsRecord();
+      allow create: if willOwnRecord();
+      allow update: if ownsRecord() && willOwnRecord();
+    }
+    match /calendarNotes/{id} {
+      allow read, delete: if ownsRecord();
+      allow create: if willOwnRecord();
+      allow update: if ownsRecord() && willOwnRecord();
+    }
+    match /anonymousFilings/{id} {
+      allow read, delete: if ownsRecord();
+      allow create: if willOwnRecord();
+      allow update: if ownsRecord() && willOwnRecord();
+    }
+    // ID and payment documents and hidden profile details. The owner's app
+    // lists their house's leaseholders in `readers`.
+    match /memberDetails/{userId} {
+      allow read: if isSignedIn() && uid() in resource.data.readers;
+      allow create, update: if isSignedIn() && uid() == userId
+        && request.resource.data.id == userId
+        && uid() in request.resource.data.readers;
+      allow delete: if isSignedIn() && uid() == userId;
     }
 
     match /invites/{code} {
@@ -121,7 +173,9 @@ service cloud.firestore {
     match /listings/{id} {
       allow read: if isSignedIn();
       allow create: if isSignedIn() && request.resource.data.by == uid();
-      allow update, delete: if isSignedIn() && resource.data.by == uid();
+      allow update: if isSignedIn() && resource.data.by == uid();
+      // Admins take down reported posts.
+      allow delete: if isSignedIn() && (resource.data.by == uid() || isAdmin());
     }
 
     // ── Private, participant-scoped collections ────────────────────────────
@@ -136,7 +190,9 @@ service cloud.firestore {
     match /postMessages/{id} {
       allow read, update: if isParticipant();
       allow create: if willBeParticipant();
-      allow delete: if false;
+      // Deleting an account removes what its owner sent; admins take down
+      // reported messages.
+      allow delete: if isSignedIn() && (resource.data.from == uid() || isAdmin());
     }
     match /inspections/{id} {
       allow read, update: if isParticipant();
@@ -149,6 +205,35 @@ service cloud.firestore {
       allow read: if isSignedIn() && resource.data.forUserId == uid();
       allow create: if isSignedIn();
       allow update, delete: if isSignedIn() && resource.data.forUserId == uid();
+    }
+
+    // ── Reports to Leasely ─────────────────────────────────────────────────
+    // Anyone signed in can report a post, a message or a person, under their
+    // own name only. Admins read them and mark them as dealt with.
+    match /reports/{id} {
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['reporter', 'against', 'againstName',
+            'kind', 'targetId', 'reason', 'details', 'content', 'status', 'createdAt'])
+        && request.resource.data.reporter == uid()
+        && request.resource.data.against is string
+        && request.resource.data.against.size() <= 128
+        && request.resource.data.againstName is string
+        && request.resource.data.againstName.size() <= 100
+        && request.resource.data.kind in ['post', 'message', 'person']
+        && (request.resource.data.targetId == null
+          || (request.resource.data.targetId is string && request.resource.data.targetId.size() <= 200))
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 50
+        && request.resource.data.details is string
+        && request.resource.data.details.size() <= 1000
+        && request.resource.data.content is string
+        && request.resource.data.content.size() <= 2000
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time;
+      allow read: if isAdmin();
+      allow update: if isAdmin() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if false;
     }
 
     // Deny everything else by default.

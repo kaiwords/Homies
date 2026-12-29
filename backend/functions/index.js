@@ -235,6 +235,16 @@ app.delete('/users/:uid', requireAdmin, async (req, res) => {
       return res.status(500).json({ error: `Failed to delete auth user: ${err.message}` });
     }
   }
+  const db = admin.firestore();
+  const own = await Promise.all([
+    db.collection('houseDms').where('from', '==', uid).get(),
+    ...['personalExpenses', 'calendarNotes', 'anonymousFilings'].map((c) =>
+      db.collection(c).where('userId', '==', uid).get()),
+  ]);
+  const writer = db.bulkWriter();
+  for (const snap of own) for (const d of snap.docs) writer.delete(d.ref);
+  writer.delete(db.collection('memberDetails').doc(uid));
+  await writer.close();
   await admin.firestore().collection('profiles').doc(uid).delete();
   await admin.firestore().collection('users').doc(uid).delete();
   res.json({ ok: true });

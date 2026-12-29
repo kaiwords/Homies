@@ -22,6 +22,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Create account →'), findsOneWidget);
     expect(find.text('Continue →'), findsNothing);
+    // Nothing is created until the terms are agreed to.
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(1), 'sam@example.test');
+    await tester.enterText(fields.at(3), 'secret12');
+    await tester.tap(find.text('Create account →'));
+    await tester.pump();
+    expect(find.textContaining('Tick the box'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
   });
 
   // Runs the sign-up form with a fake server and records what it was sent.
@@ -43,6 +51,8 @@ void main() {
     await tester.enterText(fields.at(0), 'Sam Lee');
     await tester.enterText(fields.at(1), 'sam@example.test');
     await tester.enterText(fields.at(3), 'secret12');
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pump();
     await http.runWithClient(() async {
       await tester.tap(find.text('Continue →'));
       await tester.pump();

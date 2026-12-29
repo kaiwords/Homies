@@ -140,7 +140,7 @@ class _HomiesAppState extends State<HomiesApp> {
     return HomiesScope(
       state: widget.state,
       child: MaterialApp.router(
-        title: 'homies',
+        title: 'Leasely',
         debugShowCheckedModeBanner: false,
         theme: buildHomiesTheme(),
         darkTheme: buildHomiesDarkTheme(),

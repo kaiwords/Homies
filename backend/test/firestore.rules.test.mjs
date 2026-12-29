@@ -11,7 +11,7 @@ import {
   assertFails,
   assertSucceeds,
 } from '@firebase/rules-unit-testing';
-import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp, query, where } from 'firebase/firestore';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rules = readFileSync(join(__dirname, '..', 'database', 'firestore.rules.proposed'), 'utf8');
@@ -166,4 +166,93 @@ test('profiles: private fields and a false role are refused', async () => {
     { role: 'leaseholder' }, { lifestyle: { drugs: 'no' } }]) {
     await assertFails(setDoc(mine, { ...publicProfile, ...extra }));
   }
+});
+
+const report = (over = {}) => ({
+  reporter: 'alice', against: 'bob', againstName: 'Bob', kind: 'post', targetId: 'l1',
+  reason: 'scam', details: '', content: 'Room', status: 'open', createdAt: serverTimestamp(), ...over,
+});
+
+test('reports: anyone signed in can file one, only as themselves and only as open', async () => {
+  await assertSucceeds(setDoc(doc(db('alice'), 'reports', 'r1'), report()));
+  await assertSucceeds(setDoc(doc(db('alice'), 'reports', 'r2'), report({ kind: 'person', targetId: null })));
+  await assertFails(setDoc(doc(db('alice'), 'reports', 'r3'), report({ reporter: 'bob' })));
+  await assertFails(setDoc(doc(db('alice'), 'reports', 'r4'), report({ status: 'resolved' })));
+  await assertFails(setDoc(doc(db('alice'), 'reports', 'r5'), report({ details: 'x'.repeat(1001) })));
+  await assertFails(setDoc(doc(db('alice'), 'reports', 'r6'), report({ extra: 1 })));
+  await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'reports', 'r7'), report()));
+});
+
+test('reports: only an admin reads them and marks them dealt with', async () => {
+  await seed('users', 'root', { name: 'Root', role: 'admin' });
+  await seed('reports', 'r1', { ...report(), createdAt: new Date() });
+  await assertFails(getDoc(doc(db('alice'), 'reports', 'r1')));
+  await assertFails(getDoc(doc(db('bob'), 'reports', 'r1')));
+  await assertFails(updateDoc(doc(db('bob'), 'reports', 'r1'), { status: 'resolved' }));
+  await assertSucceeds(getDocs(collection(db('root'), 'reports')));
+  await assertFails(updateDoc(doc(db('root'), 'reports', 'r1'), { content: 'changed' }));
+  await assertSucceeds(updateDoc(doc(db('root'), 'reports', 'r1'), { status: 'resolved' }));
+});
+
+test('posts and room messages: the author or an admin can delete them, nobody else', async () => {
+  await seed('users', 'root', { name: 'Root', role: 'admin' });
+  for (const id of ['1', '2']) {
+    await seed('listings', id, { id, by: 'bob' });
+    await seed('postMessages', id, { id, from: 'alice', to: 'bob', participants: ['alice', 'bob'] });
+  }
+  await assertFails(deleteDoc(doc(db('alice'), 'listings', '1')));
+  await assertFails(deleteDoc(doc(db('bob'), 'postMessages', '1')));
+  await assertFails(deleteDoc(doc(db('carol'), 'postMessages', '1')));
+  await assertSucceeds(deleteDoc(doc(db('bob'), 'listings', '1')));
+  await assertSucceeds(deleteDoc(doc(db('alice'), 'postMessages', '1')));
+  await assertSucceeds(deleteDoc(doc(db('root'), 'listings', '2')));
+  await assertSucceeds(deleteDoc(doc(db('root'), 'postMessages', '2')));
+});
+
+test('users: the block list is private to its owner', async () => {
+  await assertSucceeds(updateDoc(doc(db('alice'), 'users', 'alice'), { blocked: { bob: 'Bob' } }));
+  await assertFails(updateDoc(doc(db('bob'), 'users', 'alice'), { blocked: {} }));
+  await assertFails(getDoc(doc(db('bob'), 'users', 'alice')));
+});
+
+test('houseDms: only the two people in it can read one, and only the sender can write as themselves', async () => {
+  const dm = { id: 'd1', from: 'alice', text: 'private', participants: ['alice', 'bob'] };
+  await assertSucceeds(setDoc(doc(db('alice'), 'houseDms', 'd1'), dm));
+  await assertFails(setDoc(doc(db('bob'), 'houseDms', 'd2'), { ...dm, id: 'd2' }));
+  await assertSucceeds(getDoc(doc(db('bob'), 'houseDms', 'd1')));
+  await assertFails(getDoc(doc(db('carol'), 'houseDms', 'd1')));
+  await assertSucceeds(getDocs(query(collection(db('bob'), 'houseDms'), where('participants', 'array-contains', 'bob'))));
+  await assertFails(getDocs(collection(db('bob'), 'houseDms')));
+  await assertSucceeds(updateDoc(doc(db('bob'), 'houseDms', 'd1'), { pinned: true }));
+  await assertFails(updateDoc(doc(db('bob'), 'houseDms', 'd1'), { participants: ['alice', 'bob', 'carol'] }));
+  await assertFails(deleteDoc(doc(db('bob'), 'houseDms', 'd1')));
+  await assertSucceeds(deleteDoc(doc(db('alice'), 'houseDms', 'd1')));
+});
+
+test('spending, calendar notes and anonymous filings: owner only', async () => {
+  for (const coll of ['personalExpenses', 'calendarNotes', 'anonymousFilings']) {
+    await assertSucceeds(setDoc(doc(db('alice'), coll, 'x'), { id: 'x', userId: 'alice' }));
+    await assertFails(getDoc(doc(db('bob'), coll, 'x')));
+    await assertFails(setDoc(doc(db('bob'), coll, 'x'), { id: 'x', userId: 'bob' }));
+    await assertFails(setDoc(doc(db('bob'), coll, 'y'), { id: 'y', userId: 'alice' }));
+    await assertSucceeds(getDocs(query(collection(db('alice'), coll), where('userId', '==', 'alice'))));
+    await assertSucceeds(deleteDoc(doc(db('alice'), coll, 'x')));
+  }
+});
+
+test('memberDetails: the owner and the people they list, nobody else', async () => {
+  await assertSucceeds(setDoc(doc(db('alice'), 'memberDetails', 'alice'), { id: 'alice', readers: ['alice', 'bob'] }));
+  await assertSucceeds(getDocs(query(collection(db('bob'), 'memberDetails'), where('readers', 'array-contains', 'bob'))));
+  await assertFails(getDoc(doc(db('carol'), 'memberDetails', 'alice')));
+  await assertFails(updateDoc(doc(db('bob'), 'memberDetails', 'alice'), { readers: ['alice', 'bob', 'carol'] }));
+});
+
+test('houses: once private data is moved out it cannot be put back', async () => {
+  await seed('houses', 'old', { members: ['alice'], messages: { group: [], dms: {} } });
+  await assertSucceeds(updateDoc(doc(db('alice'), 'houses', 'old'), { personalExpenses: [] }));
+  await seed('houses', 'new', { members: ['alice'], messages: { group: [] }, privacyVersion: 2 });
+  await assertSucceeds(updateDoc(doc(db('alice'), 'houses', 'new'), { messages: { group: [{ id: 'm' }] } }));
+  await assertFails(updateDoc(doc(db('alice'), 'houses', 'new'), { messages: { group: [], dms: {} } }));
+  await assertFails(updateDoc(doc(db('alice'), 'houses', 'new'), { calendarNotes: [] }));
+  await assertFails(updateDoc(doc(db('alice'), 'houses', 'new'), { privacyVersion: 1 }));
 });

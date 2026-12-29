@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../state/app_state.dart';
 import '../state/models.dart';
+import '../state/safety.dart';
 import '../theme.dart';
 import '../util/format.dart';
 import '../widgets/avatar.dart';
@@ -32,11 +33,13 @@ class _AdminVerificationsScreenState extends State<AdminVerificationsScreen> {
     if (_syncStarted) return;
     _syncStarted = true;
     _state!.startAdminUsersSync();
+    _state!.startAdminReportsSync();
   }
 
   @override
   void dispose() {
     _state?.stopAdminUsersSync();
+    _state?.stopAdminReportsSync();
     super.dispose();
   }
 
@@ -72,7 +75,15 @@ class _AdminVerificationsScreenState extends State<AdminVerificationsScreen> {
             // ── Lease verifications ──────────────────────────────────────────
             const PageHead(
               title: 'Admin console',
-              subtitle: 'Lease verifications and user management.',
+              subtitle: 'Reports, lease verifications and user management.',
+            ),
+            _ReportsSection(
+              reports: state.adminReports,
+              error: state.adminReportsError,
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Divider(),
             ),
             _StatRow(
               pending: pending.length,
@@ -681,8 +692,7 @@ class _AdminUserRow extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         title: Text('Delete ${user.name}?'),
         content: const Text(
-          'Removes their profile from Homies. Their login stays active — if they sign back in '
-          "they'll get a fresh, unverified account.",
+          "Deletes their login, profile and room posts. This can't be undone.",
         ),
         actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         actions: [
@@ -717,4 +727,165 @@ class _Empty extends StatelessWidget {
       style: const TextStyle(color: HomiesColors.textFaint, fontSize: 13),
     ),
   );
+}
+
+/// What people reported to Leasely. Reports must be answered within 24 hours,
+/// so open ones come first.
+class _ReportsSection extends StatelessWidget {
+  final List<SafetyReport> reports;
+  final String? error;
+  const _ReportsSection({required this.reports, required this.error});
+
+  @override
+  Widget build(BuildContext context) {
+    final open = reports.where((r) => r.status == 'open').toList();
+    final done = reports.where((r) => r.status != 'open').take(20).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionLabel('Reports to review (${open.length})'),
+        if (error != null)
+          _Empty(error!)
+        else if (open.isEmpty)
+          const _Empty('No reports waiting.'),
+        for (final r in open) _ReportCard(report: r),
+        if (done.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          const _SectionLabel('Dealt with'),
+          for (final r in done) _ReportCard(report: r),
+        ],
+      ],
+    );
+  }
+}
+
+class _ReportCard extends StatelessWidget {
+  final SafetyReport report;
+  const _ReportCard({required this.report});
+
+  Future<void> _run(
+    BuildContext context,
+    String question,
+    String confirmLabel,
+    Future<AuthResult> Function() action,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(question),
+        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        actions: [
+          DialogActions(
+            onCancel: () => Navigator.pop(ctx, false),
+            confirmLabel: confirmLabel,
+            onConfirm: () => Navigator.pop(ctx, true),
+            destructive: true,
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final result = await action();
+    messenger.showSnackBar(
+      SnackBar(content: Text(result.ok ? 'Done.' : result.error!)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = HomiesScope.of(context);
+    final r = report;
+    final reporter = state.adminAllUsers.firstWhereOrNull(
+      (u) => u.id == r.reporter,
+    );
+    final against = state.adminAllUsers.firstWhereOrNull(
+      (u) => u.id == r.against,
+    );
+    // Room messages and posts have their own record; house chat doesn't.
+    final canRemove = r.targetId != null &&
+        (r.kind == 'post' || r.targetId!.startsWith('pm'));
+    const dim = TextStyle(color: HomiesColors.textDim, fontSize: 12);
+    return HomiesCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  reportReasonLabel(r.reason),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+              HomiesChip(r.kind),
+            ],
+          ),
+          Text(
+            'About ${against?.name ?? r.againstName}'
+            '${against == null ? ' (account deleted)' : ' · ${against.email}'}',
+            style: dim,
+          ),
+          Text(
+            'From ${reporter?.name ?? 'a deleted account'}'
+            '${r.createdAt == null ? '' : ' · ${fmtRelative(r.createdAt!.toIso8601String())}'}',
+            style: dim,
+          ),
+          if (r.content.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: SelectableText('“${r.content}”'),
+            ),
+          if (r.details.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text('Details: ${r.details}'),
+            ),
+          if (r.status == 'open')
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                alignment: WrapAlignment.end,
+                children: [
+                  if (canRemove)
+                    OutlinedButton(
+                      onPressed: () => _run(
+                        context,
+                        "Remove this ${r.kind} for everyone? This can't be undone.",
+                        'Remove',
+                        () => state.adminRemoveReported(r),
+                      ),
+                      child: Text('Remove ${r.kind}'),
+                    ),
+                  if (against != null && !against.isAdmin)
+                    OutlinedButton(
+                      onPressed: () => _run(
+                        context,
+                        "Delete ${against.name}'s account and room posts? This can't be undone.",
+                        'Delete account',
+                        () => state.adminDeleteUser(against.id),
+                      ),
+                      child: const Text('Delete account'),
+                    ),
+                  ElevatedButton(
+                    onPressed: () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      final result = await state.adminResolveReport(r.id);
+                      if (!result.ok) {
+                        messenger.showSnackBar(
+                          SnackBar(content: Text(result.error!)),
+                        );
+                      }
+                    },
+                    child: const Text('Mark as dealt with'),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }

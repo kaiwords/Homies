@@ -371,7 +371,7 @@ class _LeaseVerificationSectionState extends State<_LeaseVerificationSection> {
               const Padding(
                 padding: EdgeInsets.only(top: 2, bottom: 10),
                 child: Text(
-                  'Submit your lease agreement so the Homies admin can verify you as a leaseholder.',
+                  'Submit your lease agreement so the Leasely admin can verify you as a leaseholder.',
                   style: TextStyle(color: HomiesColors.textDim, fontSize: 12),
                 ),
               ),
@@ -1427,7 +1427,7 @@ class _LeaseholderComplaintModalState
           category: category,
           incidentDate: incidentDate,
           anonymous: anonymous,
-          evidence: evidence,
+          evidence: anonymous ? null : evidence,
         ),
       ),
     );
@@ -1642,13 +1642,16 @@ class _LeaseholderComplaintModalState
 
                 // Evidence
                 const FieldLabel('Evidence (optional)'),
-                FilePickerButton(
-                  value: evidence,
-                  label: 'Attach photo, video or document',
-                  onChanged: (f) => setState(() => evidence = f),
-                ),
-                const Hint(
-                  'Photos, PDFs, screenshots — anything that supports your report.',
+                if (!anonymous)
+                  FilePickerButton(
+                    value: evidence,
+                    label: 'Attach photo, video or document',
+                    onChanged: (f) => setState(() => evidence = f),
+                  ),
+                Hint(
+                  anonymous
+                      ? "Files can't be added to an anonymous report, because they show who uploaded them."
+                      : 'Photos, PDFs, screenshots — anything that supports your report.',
                 ),
                 const SizedBox(height: 16),
 

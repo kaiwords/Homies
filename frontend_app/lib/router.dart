@@ -12,6 +12,7 @@ import 'screens/admin_verifications.dart';
 import 'screens/finance.dart';
 import 'screens/rent.dart';
 import 'screens/bills.dart';
+import 'screens/blocked_people.dart';
 import 'screens/cleaning.dart';
 import 'screens/complaints.dart';
 import 'screens/dashboard.dart';
@@ -212,6 +213,7 @@ GoRouter buildRouter(HomiesState state, {Listenable? refreshListenable}) {
           GoRoute(path: '/app/maintenance', pageBuilder: (_, _) => const NoTransitionPage(child: MaintenanceContactsScreen())),
           GoRoute(path: '/app/welcome-guide', pageBuilder: (_, _) => const NoTransitionPage(child: WelcomeGuideScreen())),
           GoRoute(path: '/app/leaving', pageBuilder: (_, _) => const NoTransitionPage(child: LeavingScreen())),
+          GoRoute(path: '/app/blocked', pageBuilder: (_, _) => const NoTransitionPage(child: BlockedPeopleScreen())),
           GoRoute(path: '/app/terms', pageBuilder: (_, _) => const NoTransitionPage(child: TermsScreen())),
         ],
       ),

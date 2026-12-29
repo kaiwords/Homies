@@ -24,16 +24,19 @@ export function DeleteAccount() {
 
       <Section title="What is deleted">
         <ul>
-          <li>Your login and your profile (name, email, phone, account type and verification records).</li>
-          <li>Your membership of your household — you are removed from its member list.</li>
+          <li>Your login, account record and public profile.</li>
+          <li>Your entry in your house's member list, including your profile answers and emergency contact.</li>
+          <li>Your room posts, applications and inspection requests.</li>
+          <li>The messages you sent, your personal spending entries and your calendar notes.</li>
+          <li>The files you uploaded, including ID, lease and payment documents, photos and voice messages.</li>
         </ul>
       </Section>
 
-      <Section title="What may remain">
-        Content you shared with other people — house chat messages, shared bills and rosters, marketplace listings
-        and the photos attached to them — stays visible to them after you leave. If you want that removed
-        as well, say so in your email and we will delete or anonymise it, unless we have to keep a record to meet a
-        legal obligation.
+      <Section title="What stays">
+        Shared bills and payments, chores, complaints, notices and other house records that mention you stay with your
+        house, because your housemates rely on them. Reports sent to {APP_NAME} are kept too. To ask us to delete or
+        anonymise these, or if you think something was missed, email{' '}
+        <ContactLink subject={`Delete my ${APP_NAME} data`} />. We will reply within 30 days.
       </Section>
     </LegalLayout>
   )

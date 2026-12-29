@@ -13,6 +13,7 @@ import '../widgets/avatar.dart';
 import '../widgets/lifestyle_fields.dart';
 import '../widgets/media_viewer.dart';
 import '../widgets/profile_sheet.dart';
+import '../widgets/safety.dart';
 import '../widgets/ui_kit.dart';
 
 String _pid(String prefix) =>
@@ -128,6 +129,7 @@ class _PostThreadScreenState extends State<PostThreadScreen> {
   void _send(HomiesState state, String otherId) {
     final text = _draftCtrl.text.trim();
     if (text.isEmpty && _pendingPhoto == null) return;
+    if (refuseIfObjectionable(context, [text])) return;
     _append(state, otherId, text: text, attachment: _pendingPhoto);
     _draftCtrl.clear();
     setState(() => _pendingPhoto = null);
@@ -240,6 +242,13 @@ class _PostThreadScreenState extends State<PostThreadScreen> {
             ],
           ),
         ),
+        actions: [
+          PersonSafetyMenu(
+            userId: otherId,
+            name: shown?.name ?? 'Leasely user',
+            onBlocked: () => Navigator.of(context).maybePop(),
+          ),
+        ],
       ),
       body: SafeArea(
         child: FadeSlideIn(
@@ -261,7 +270,7 @@ class _PostThreadScreenState extends State<PostThreadScreen> {
                         itemBuilder: (_, i) => _MessageRow(
                           message: messages[i],
                           currentUser: cu,
-                          sender: state.findUser(messages[i].from),
+                          sender: state.personFor(messages[i].from),
                         ),
                       ),
               ),
@@ -552,7 +561,21 @@ class _MessageRow extends StatelessWidget {
                 constraints: BoxConstraints(
                   maxWidth: MediaQuery.of(context).size.width * 0.80,
                 ),
-                child: content,
+                child: GestureDetector(
+                  onLongPress: mine
+                      ? null
+                      : () => showMessageOptions(
+                          context,
+                          messageId: message.id,
+                          from: message.from,
+                          fromName: sender?.name ?? 'Leasely user',
+                          content: message.attachment == null
+                              ? message.text
+                              : '${message.text}\n[photo] ${message.attachment!.url ?? ''}',
+                          mine: mine,
+                        ),
+                  child: content,
+                ),
               ),
             ],
           ),

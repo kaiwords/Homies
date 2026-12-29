@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
@@ -13,8 +14,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../util/admin_api.dart';
 import '../util/format.dart';
 import '../util/invite_code.dart';
+import 'house_privacy.dart';
 import 'models.dart';
 import 'public_profile.dart';
+import 'safety.dart';
 import 'sync_reconcile.dart';
 
 // v4: the demo account picker (removed) could leave demo data in the v3
@@ -41,12 +44,22 @@ class InviteLookup {
 }
 
 class HomiesState extends ChangeNotifier {
-  HomiesState({ProfileStore? profileStore}) : publicProfiles = PublicProfiles(profileStore) {
+  HomiesState({ProfileStore? profileStore, SafetyStore? safetyStore})
+      : publicProfiles = PublicProfiles(profileStore),
+        _safety = safetyStore ?? FirestoreSafetyStore() {
     publicProfiles.addListener(notifyListeners);
   }
 
   /// Opt-in profiles of people outside this house, and publishing your own.
   final PublicProfiles publicProfiles;
+
+  final SafetyStore _safety;
+
+  /// People the signed-in person blocked: user id -> name when blocked. Kept on
+  /// their own `users/{uid}` doc, never in the house's shared data.
+  Map<String, String> blocked = {};
+
+  bool isBlocked(String userId) => blocked.containsKey(userId);
 
   // Every field starts EMPTY: a real account must never inherit sample data
   // (createHouse() copies local state into Firestore).
@@ -82,6 +95,15 @@ class HomiesState extends ChangeNotifier {
   WelcomeGuide welcomeGuide = WelcomeGuide();
   NotificationPrefs notifPrefs = NotificationPrefs();
   List<CalendarNote> calendarNotes = [];
+  // Private details of the people this phone may see them for (the signed-in
+  // person, and a leaseholder's own housemates), by user id.
+  Map<String, Map<String, dynamic>> _memberDetails = {};
+  // The house's copy of everyone whose private details were put back on this
+  // phone, and what they looked like right after. See [HouseCopies].
+  final HouseCopies _houseCopies = HouseCopies();
+  // Anonymous complaints and reviews the signed-in person filed.
+  // By complaint or review id.
+  Map<String, Map<String, dynamic>> _anonymousFilings = {};
   List<AppNotification> appNotifications = [];
   List<LeaseholderReview> lhReviews = [];
   HouseTerms houseTerms = HouseTerms();
@@ -155,6 +177,7 @@ class HomiesState extends ChangeNotifier {
         final j = jsonDecode(raw) as Map<String, dynamic>;
         _applyLocalOnlyFieldsFromJson(j);
         _applySharedFieldsFromJson(j);
+        _applyPrivateFieldsFromJson(j);
         _applyGlobalFieldsFromJson(j);
         notifyListeners();
         _maybeAutoJoinFromAcceptedInterest();
@@ -180,6 +203,8 @@ class HomiesState extends ChangeNotifier {
     final userMap = <String, User>{};
     for (final u in rawUsers) { userMap[u.id] = u; }
     users = userMap.values.toList();
+    _houseCopies.clear();
+    _restoreMemberDetails();
     invites = ((j['invites'] as List?) ?? []).map((e) => Invite.fromJson(e as Map<String, dynamic>)).toList();
     houseRules = ((j['houseRules'] as List?) ?? []).map((e) => HouseRule.fromJson(e as Map<String, dynamic>)).toList();
     bills = ((j['bills'] as List?) ?? []).map((e) => Bill.fromJson(e as Map<String, dynamic>)).toList();
@@ -194,20 +219,94 @@ class HomiesState extends ChangeNotifier {
     rentShares = ((j['rentShares'] as List?) ?? []).map((e) => RentShare.fromJson(e as Map<String, dynamic>)).toList();
     rentPayments = ((j['rentPayments'] as List?) ?? []).map((e) => RentPayment.fromJson(e as Map<String, dynamic>)).toList();
     parties = ((j['parties'] as List?) ?? []).map((e) => Party.fromJson(e as Map<String, dynamic>)).toList();
-    messages = j['messages'] != null ? Messages.fromJson(j['messages'] as Map<String, dynamic>) : messages;
+    if (j['messages'] != null) {
+      // Direct messages have their own records; the house doc has none.
+      messages = Messages(group: Messages.fromJson(j['messages'] as Map<String, dynamic>).group, dms: messages.dms);
+    }
     complaints = ((j['complaints'] as List?) ?? []).map((e) => Complaint.fromJson(e as Map<String, dynamic>)).toList();
     issues = ((j['issues'] as List?) ?? []).map((e) => Issue.fromJson(e as Map<String, dynamic>)).toList();
     notices = ((j['notices'] as List?) ?? []).map((e) => Notice.fromJson(e as Map<String, dynamic>)).toList();
     termination = j['termination'] != null ? TerminationPlan.fromJson(j['termination'] as Map<String, dynamic>) : null;
-    personalExpenses = ((j['personalExpenses'] as List?) ?? []).map((e) => PersonalExpense.fromJson(e as Map<String, dynamic>)).toList();
     maintenanceContacts = ((j['maintenanceContacts'] as List?) ?? []).map((e) => MaintenanceContact.fromJson(e as Map<String, dynamic>)).toList();
     shoppingList = ((j['shoppingList'] as List?) ?? []).map((e) => ShoppingItem.fromJson(e as Map<String, dynamic>)).toList();
-    calendarNotes = ((j['calendarNotes'] as List?) ?? []).map((e) => CalendarNote.fromJson(e as Map<String, dynamic>)).toList();
     lhReviews = ((j['lhReviews'] as List?) ?? []).map((e) => LeaseholderReview.fromJson(e as Map<String, dynamic>)).toList();
     if (j['houseTerms'] != null) houseTerms = HouseTerms.fromJson(j['houseTerms'] as Map<String, dynamic>);
     conditionChecks = ((j['conditionChecks'] as List?) ?? []).map((e) => ConditionCheck.fromJson(e as Map<String, dynamic>)).toList();
     applianceBookings = ((j['applianceBookings'] as List?) ?? []).map((e) => ApplianceBooking.fromJson(e as Map<String, dynamic>)).toList();
     parkingBookings = ((j['parkingBookings'] as List?) ?? []).map((e) => ParkingBooking.fromJson(e as Map<String, dynamic>)).toList();
+    _restoreAnonymousFilings();
+  }
+
+  // ── Private house data (see house_privacy.dart) ─────────────────────────
+  void _applyPrivateFieldsFromJson(Map<String, dynamic> j) {
+    List<Map<String, dynamic>> list(String key) => ((j[key] as List?) ?? []).cast<Map<String, dynamic>>();
+    messages = Messages(
+      group: messages.group,
+      dms: j['houseDms'] != null
+          ? dmsFromRecords(list('houseDms'))
+          // Saved by a version that kept them with the group chat.
+          : Messages.fromJson((j['messages'] as Map<String, dynamic>?) ?? {}).dms,
+    );
+    personalExpenses = list('personalExpenses').map(PersonalExpense.fromJson).toList();
+    calendarNotes = list('calendarNotes').map(CalendarNote.fromJson).toList();
+    _memberDetails = {for (final d in list('memberDetails')) d['id'] as String: d};
+    _anonymousFilings = {for (final f in list('anonymousFilings')) f['id'] as String: f};
+    _restoreMemberDetails();
+    _restoreAnonymousFilings();
+  }
+
+  Map<String, dynamic> _privateFieldsJson() => {
+        'houseDms': dmsToRecords(messages.dms, session.userId ?? ''),
+        'personalExpenses': personalExpenses.map((e) => e.toJson()).toList(),
+        'calendarNotes': calendarNotes.map((n) => n.toJson()).toList(),
+        'memberDetails': _memberDetails.values.toList(),
+        'anonymousFilings': _anonymousFilings.values.toList(),
+      };
+
+  void _restoreMemberDetails({bool overwrite = false}) {
+    for (final u in users) {
+      final details = _memberDetails[u.id];
+      if (details != null) _houseCopies.restore(u, details, overwrite: overwrite);
+    }
+  }
+
+  /// Marks the signed-in person's own anonymous complaints and reviews as
+  /// theirs again, on their phone only.
+  void _restoreAnonymousFilings() {
+    final me = currentUser;
+    if (me == null) return;
+    for (final c in complaints) {
+      if (c.anonymous && c.from.isEmpty && _anonymousFilings.containsKey(c.id)) c.from = me.id;
+    }
+    for (final r in lhReviews) {
+      if (r.anonymous && r.fromUserId.isEmpty && _anonymousFilings.containsKey(r.id)) {
+        r.fromUserId = me.id;
+        r.fromUserName = me.name;
+      }
+    }
+  }
+
+  /// Brings the private records up to date with what the screens changed.
+  void _notePrivateChanges() {
+    final me = currentUser;
+    if (me == null) return;
+    _memberDetails[me.id] = memberDetailsOf(me, leaseholders.map((u) => u.id));
+    for (final id in [
+      for (final c in complaints)
+        if (c.anonymous && c.from == me.id) c.id,
+      for (final r in lhReviews)
+        if (r.anonymous && r.fromUserId == me.id) r.id,
+    ]) {
+      _anonymousFilings.putIfAbsent(id, () => {'id': id, 'userId': me.id});
+    }
+  }
+
+  void _clearPrivateData() {
+    messages = Messages(group: messages.group, dms: {});
+    personalExpenses = [];
+    calendarNotes = [];
+    _memberDetails = {};
+    _anonymousFilings = {};
   }
 
   // ── Community-wide (global, syncs to community/global) fields ───────────
@@ -231,7 +330,7 @@ class HomiesState extends ChangeNotifier {
 
   Map<String, dynamic> _sharedFieldsJson() => {
         'property': property.toJson(),
-        'users': users.map((u) => u.toJson()).toList(),
+        'users': users.map((u) => _houseCopies.of(u, isMe: u.id == session.userId)).toList(),
         'invites': invites.map((i) => i.toJson()).toList(),
         'houseRules': houseRules.map((r) => r.toJson()).toList(),
         'bills': bills.map((b) => b.toJson()).toList(),
@@ -246,16 +345,14 @@ class HomiesState extends ChangeNotifier {
         'rentShares': rentShares.map((r) => r.toJson()).toList(),
         'rentPayments': rentPayments.map((p) => p.toJson()).toList(),
         'parties': parties.map((p) => p.toJson()).toList(),
-        'messages': messages.toJson(),
-        'complaints': complaints.map((c) => c.toJson()).toList(),
+        'messages': {'group': messages.group.map((m) => m.toJson()).toList()},
+        'complaints': complaints.map(complaintForHouse).toList(),
         'issues': issues.map((i) => i.toJson()).toList(),
         'notices': notices.map((n) => n.toJson()).toList(),
         'termination': termination?.toJson(),
-        'personalExpenses': personalExpenses.map((e) => e.toJson()).toList(),
         'maintenanceContacts': maintenanceContacts.map((c) => c.toJson()).toList(),
         'shoppingList': shoppingList.map((i) => i.toJson()).toList(),
-        'calendarNotes': calendarNotes.map((n) => n.toJson()).toList(),
-        'lhReviews': lhReviews.map((r) => r.toJson()).toList(),
+        'lhReviews': lhReviews.map(reviewForHouse).toList(),
         'houseTerms': houseTerms.toJson(),
         'conditionChecks': conditionChecks.map((c) => c.toJson()).toList(),
         'applianceBookings': applianceBookings.map((b) => b.toJson()).toList(),
@@ -267,12 +364,17 @@ class HomiesState extends ChangeNotifier {
     session = Session.fromJson((j['session'] as Map<String, dynamic>?) ?? {});
     if (j['welcomeGuide'] != null) welcomeGuide = WelcomeGuide.fromJson(j['welcomeGuide'] as Map<String, dynamic>);
     if (j['notifPrefs'] != null) notifPrefs = NotificationPrefs.fromJson(j['notifPrefs'] as Map<String, dynamic>);
+    blocked = _blockedFrom(j['blocked']);
   }
+
+  static Map<String, String> _blockedFrom(Object? raw) =>
+      raw is Map ? raw.map((k, v) => MapEntry(k.toString(), v.toString())) : {};
 
   Map<String, dynamic> _localOnlyFieldsJson() => {
         'session': session.toJson(),
         'welcomeGuide': welcomeGuide.toJson(),
         'notifPrefs': notifPrefs.toJson(),
+        'blocked': blocked,
       };
 
   void _startAuthListener() {
@@ -284,6 +386,7 @@ class HomiesState extends ChangeNotifier {
           stopGlobalSync();
           mutate(() {
             session = Session();
+            _clearPrivateData();
           });
         }
         return;
@@ -342,7 +445,9 @@ class HomiesState extends ChangeNotifier {
   void forgetHouse(User me) {
     stopHouseSync();
     property = Property(id: 'p1', address: '');
-    messages = Messages(group: [], dms: {});
+    // Direct messages, spending and notes are the person's own, not the house's.
+    messages = Messages(group: [], dms: messages.dms);
+    _memberDetails.removeWhere((id, _) => id != me.id);
     houseTerms = HouseTerms();
     _applySharedFieldsFromJson({
       'users': [me.toJson()],
@@ -370,6 +475,7 @@ class HomiesState extends ChangeNotifier {
             ));
           }
           session = Session(userId: fbUser.uid, pendingSignup: session.pendingSignup);
+          blocked = {};
         });
         startGlobalSync(); // even a pending/incomplete signup should see the marketplace
         return;
@@ -389,6 +495,8 @@ class HomiesState extends ChangeNotifier {
           users.add(remote);
         }
         session = Session(userId: fbUser.uid, pendingSignup: session.pendingSignup);
+        _restoreMemberDetails();
+        blocked = _blockedFrom(data['blocked']);
       });
       startGlobalSync();
       _watchForRemoval(fbUser, remote.houseId);
@@ -458,6 +566,7 @@ class HomiesState extends ChangeNotifier {
           ));
         }
         session = Session(userId: uid, pendingSignup: {'role': role});
+        blocked = {};
       });
       return const AuthResult.success();
     } on fb.FirebaseAuthException catch (e) {
@@ -541,12 +650,27 @@ class HomiesState extends ChangeNotifier {
     }
   }
 
+  /// Emails a link for choosing a new password. Succeeds for an unknown address
+  /// too, so nobody can use this to find out who has an account.
+  Future<AuthResult> sendPasswordReset(String email) async {
+    try {
+      await fb.FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim()).timeout(const Duration(seconds: 20));
+      return const AuthResult.success();
+    } on fb.FirebaseAuthException catch (e) {
+      return e.code == 'user-not-found' ? const AuthResult.success() : AuthResult.failure(_authErrorMessage(e));
+    } catch (_) {
+      return const AuthResult.failure("Couldn't connect. Check your internet and try again.");
+    }
+  }
+
   Future<void> signOut() async {
     stopHouseSync();
     stopGlobalSync();
     await fb.FirebaseAuth.instance.signOut();
     mutate(() {
       session = Session();
+      blocked = {};
+      _clearPrivateData();
     });
   }
 
@@ -569,6 +693,8 @@ class HomiesState extends ChangeNotifier {
       // Already signed out (e.g. right after user.delete()) — ignore.
     }
     session = Session();
+    blocked = {};
+    _clearPrivateData();
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_storageKey);
@@ -577,11 +703,12 @@ class HomiesState extends ChangeNotifier {
   /// User-initiated permanent account deletion (Apple Guideline 5.1.1(v)).
   ///
   /// For a real Firebase account this re-authenticates with [password]
-  /// (Firebase requires a recent login before deletion), removes the user from
-  /// their house's members array, deletes their `users/{uid}` profile doc,
-  /// deletes the Firebase Auth login, then clears all local state. Firestore
-  /// work happens BEFORE `user.delete()` because once the Auth user is gone the
-  /// client is no longer authorized to write those docs.
+  /// (Firebase requires a recent login before deletion), deletes what they
+  /// posted, sent and uploaded, removes them from their house, deletes their
+  /// `users/{uid}` profile doc and the Firebase Auth login, then clears all
+  /// local state. Server work happens BEFORE `user.delete()` because once the
+  /// Auth user is gone the client is no longer authorized to do it. Bills and
+  /// payment records stay: the rest of the house still needs them.
   ///
   /// Local-only sessions (no real Firebase user) simply clear local
   /// state and sign out without touching Firebase.
@@ -610,9 +737,13 @@ class HomiesState extends ChangeNotifier {
 
       final uid = fbUser.uid;
       final hid = houseId;
-      final housemates = _houseSnapshotApplied ? users.where((u) => u.id != uid).map((u) => u.toJson()).toList() : null;
+      final housemates = _houseSnapshotApplied ? users.where((u) => u.id != uid).map(_houseCopies.of).toList() : null;
+      final ownContentRemoved = _houseSnapshotApplied ? _houseContentWithout(uid) : const <String, dynamic>{};
       // Leaving the house below would otherwise look like being removed from it.
       stopHouseSync();
+      stopGlobalSync();
+
+      await _deleteOwnContent(uid);
 
       // (b) Remove this uid from their house's members array, if any. Best
       // effort — a failure here must not block deleting the account itself.
@@ -622,6 +753,7 @@ class HomiesState extends ChangeNotifier {
             'members': FieldValue.arrayRemove([uid]),
             // Their name and contact details in the house's own list.
             'users': ?housemates,
+            ...ownContentRemoved,
           });
         } catch (e) {
           if (kDebugMode) {
@@ -664,6 +796,127 @@ class HomiesState extends ChangeNotifier {
     }
   }
 
+  /// The house's fields that hold things [uid] wrote, without them.
+  Map<String, dynamic> _houseContentWithout(String uid) => {
+        'messages': {
+          'group': messages.group.where((m) => m.from != uid).map((m) => m.toJson()).toList(),
+        },
+        'lhReviews': lhReviews.where((r) => r.fromUserId != uid).map(reviewForHouse).toList(),
+      };
+
+  /// Deletes what [uid] posted, sent and uploaded outside the house doc. Each
+  /// part is tried on its own: one failing must not stop the account itself
+  /// from being deleted.
+  Future<void> _deleteOwnContent(String uid) async {
+    final fs = FirebaseFirestore.instance;
+    Future<void> attempt(String what, Future<void> Function() run) async {
+      try {
+        await run().timeout(const Duration(seconds: 30));
+      } catch (e) {
+        if (kDebugMode) {
+          // ignore: avoid_print
+          print('deleteAccount: failed to delete $what: $e');
+        }
+      }
+    }
+
+    Future<void> deleteDocs(String coll, Query<Map<String, dynamic>> query, [bool Function(Map<String, dynamic>)? where]) =>
+        attempt(coll, () async {
+          for (final d in (await query.get()).docs) {
+            if (where == null || where(d.data())) await d.reference.delete();
+          }
+        });
+
+    Query<Map<String, dynamic>> involving(String coll) =>
+        fs.collection(coll).where('participants', arrayContains: uid);
+
+    await Future.wait([
+      deleteDocs('listings', fs.collection('listings').where('by', isEqualTo: uid)),
+      deleteDocs('listingInterests', involving('listingInterests')),
+      deleteDocs('inspections', involving('inspections')),
+      deleteDocs('postMessages', involving('postMessages'), (m) => m['from'] == uid),
+      deleteDocs('houseDms', involving('houseDms'), (m) => m['from'] == uid),
+      for (final coll in ['personalExpenses', 'calendarNotes', 'anonymousFilings'])
+        deleteDocs(coll, fs.collection(coll).where('userId', isEqualTo: uid)),
+      attempt('memberDetails', () => fs.collection('memberDetails').doc(uid).delete()),
+      deleteDocs('appNotifications', fs.collection('appNotifications').where('forUserId', isEqualTo: uid)),
+      attempt('uploads', () async {
+        final files = await FirebaseStorage.instance.ref('media/$uid').listAll();
+        for (final f in files.items) {
+          await f.delete();
+        }
+      }),
+    ]);
+  }
+
+  // ── Reporting and blocking (App Review Guideline 1.2) ────────────────────
+
+  /// Sends a report to Leasely's admins. The house never sees it.
+  Future<AuthResult> reportToLeasely({
+    required String against,
+    required String againstName,
+    required String kind,
+    String? targetId,
+    required String reason,
+    String details = '',
+    String content = '',
+  }) async {
+    final uid = session.userId;
+    if (uid == null) return const AuthResult.failure('Please sign in first.');
+    try {
+      await _safety
+          .sendReport(SafetyReport(
+            reporter: uid,
+            against: against,
+            againstName: againstName,
+            kind: kind,
+            targetId: targetId,
+            reason: reason,
+            details: details,
+            content: content,
+          ))
+          .timeout(const Duration(seconds: 20));
+      return const AuthResult.success();
+    } catch (e) {
+      if (kDebugMode) {
+        // ignore: avoid_print
+        print('reportToLeasely failed: $e');
+      }
+      return const AuthResult.failure("Your report wasn't sent. Check your internet and try again.");
+    }
+  }
+
+  /// Hides [userId]'s posts and messages from the signed-in person straight
+  /// away, and tells Leasely's admins unless a [report] was already sent.
+  Future<AuthResult> blockUser(String userId, String name, {bool report = true}) async {
+    final result = await _saveBlocked({...blocked, userId: name}, "$name wasn't blocked.");
+    if (result.ok && report) {
+      unawaited(reportToLeasely(against: userId, againstName: name, kind: 'person', reason: 'blocked'));
+    }
+    return result;
+  }
+
+  Future<AuthResult> unblockUser(String userId) =>
+      _saveBlocked({...blocked}..remove(userId), "They weren't unblocked.");
+
+  Future<AuthResult> _saveBlocked(Map<String, String> next, String failed) async {
+    final uid = session.userId;
+    if (uid == null) return const AuthResult.failure('Please sign in first.');
+    final before = blocked;
+    mutate(() => blocked = next);
+    try {
+      await _safety.saveBlocked(uid, next).timeout(const Duration(seconds: 20));
+      return const AuthResult.success();
+    } catch (e) {
+      if (kDebugMode) {
+        // ignore: avoid_print
+        print('Saving the block list failed: $e');
+      }
+      if (session.userId == uid) mutate(() => blocked = before);
+      return AuthResult.failure('$failed Check your internet and try again.');
+    }
+  }
+
   String _authErrorMessage(fb.FirebaseAuthException e) {
     switch (e.code) {
       case 'email-already-in-use':
@@ -698,8 +951,9 @@ class HomiesState extends ChangeNotifier {
     // is off again, and a change that came from the server would be sent back,
     // which makes the server send it again, and so on.
     final fromServer = _applyingRemoteHouse;
+    _notePrivateChanges();
     final prefs = await SharedPreferences.getInstance();
-    final j = {..._sharedFieldsJson(), ..._localOnlyFieldsJson(), ..._globalFieldsJson()};
+    final j = {..._sharedFieldsJson(), ..._privateFieldsJson(), ..._localOnlyFieldsJson(), ..._globalFieldsJson()};
     await prefs.setString(_storageKey, jsonEncode(j));
     if (!fromServer) _pushHouseDocIfNeeded();
     _pushGlobalCollsIfNeeded();
@@ -724,7 +978,8 @@ class HomiesState extends ChangeNotifier {
     FirebaseFirestore.instance.collection('houses').doc(id).set({
       ...changed,
       'updatedAt': FieldValue.serverTimestamp(),
-      'updatedBy': session.userId,
+      // Never who: the last change could be an anonymous complaint.
+      'updatedBy': FieldValue.delete(),
     }, SetOptions(merge: true)).catchError((Object e) {
       changed.keys.forEach(_houseBaseline.remove); // not saved: send again next time
       if (kDebugMode) {
@@ -783,6 +1038,9 @@ class HomiesState extends ChangeNotifier {
         // decision. Without the id nothing they change would be saved.
         currentUser?.houseId = id;
         currentUser?.leaseVerification = lease;
+        // A saved copy may be out of date, so this alone is no reason to send
+        // its list of people back over the server's.
+        if (snap.metadata.isFromCache) _houseBaseline = encodeFields(_sharedFieldsJson());
         _houseSnapshotApplied = true;
         notifyListeners();
         _persist();
@@ -889,6 +1147,60 @@ class HomiesState extends ChangeNotifier {
         canWrite: (j) => uid.isNotEmpty, // create allowed for any signed-in user
         canDelete: (j) => ownsBy('forUserId', j),
       ),
+      // ── Private house data (see house_privacy.dart) ──
+      _GlobalColl(
+        name: 'houseDms',
+        query: () => fs.collection('houseDms').where('participants', arrayContains: uid),
+        current: () => dmsToRecords(messages.dms, uid),
+        apply: (datas) => messages = Messages(group: messages.group, dms: dmsFromRecords(datas)),
+        canWrite: (j) => uid.isNotEmpty,
+        canDelete: (j) => false,
+        allowDelete: false,
+      ),
+      _GlobalColl(
+        name: 'personalExpenses',
+        query: () => fs.collection('personalExpenses').where('userId', isEqualTo: uid),
+        current: () => personalExpenses.map((e) => {...e.toJson(), 'id': scopedId(e.userId, e.id)}).toList(),
+        apply: (datas) => personalExpenses = _parseDocs(datas, PersonalExpense.fromJson, 'personalExpenses'),
+        canWrite: (j) => ownsBy('userId', j),
+        canDelete: (j) => ownsBy('userId', j),
+      ),
+      _GlobalColl(
+        name: 'calendarNotes',
+        query: () => fs.collection('calendarNotes').where('userId', isEqualTo: uid),
+        current: () => calendarNotes.map((n) => {...n.toJson(), 'id': scopedId(n.userId, n.id)}).toList(),
+        apply: (datas) => calendarNotes = _parseDocs(datas, CalendarNote.fromJson, 'calendarNotes'),
+        canWrite: (j) => ownsBy('userId', j),
+        canDelete: (j) => ownsBy('userId', j),
+      ),
+      _GlobalColl(
+        name: 'memberDetails',
+        query: () => fs.collection('memberDetails').where('readers', arrayContains: uid),
+        current: () => _memberDetails.values.toList(),
+        apply: (datas) {
+          final mine = _memberDetails[uid];
+          _memberDetails = {if (mine != null) uid: mine, for (final d in datas) d['id'] as String: d};
+          _restoreMemberDetails(overwrite: true);
+        },
+        // Who the leaseholders are is only known once the house has loaded.
+        canWrite: (j) => ownsBy('id', j) && currentUser != null && hasMemberDetails(currentUser!) && (houseId == null || _houseSnapshotApplied),
+        canDelete: (j) => false,
+        allowDelete: false,
+        baselineFromServer: true,
+      ),
+      _GlobalColl(
+        name: 'anonymousFilings',
+        query: () => fs.collection('anonymousFilings').where('userId', isEqualTo: uid),
+        current: () => _anonymousFilings.values.toList(),
+        apply: (datas) {
+          _anonymousFilings = {..._anonymousFilings, for (final d in datas) d['id'] as String: d};
+          _restoreAnonymousFilings();
+        },
+        canWrite: (j) => uid.isNotEmpty,
+        canDelete: (j) => false,
+        allowDelete: false,
+        baselineFromServer: true,
+      ),
     ];
   }
 
@@ -993,8 +1305,12 @@ class HomiesState extends ChangeNotifier {
             c.apply(datas); // replace the in-memory list; remote is authoritative
             // Rebuild the baseline from the freshly-applied list so it's in the
             // exact same canonical form the reconciliation diff compares against.
-            _globalBaselines[c.name] = _baselineFrom(c.current());
-            _globalReady[c.name] = true;
+            _globalBaselines[c.name] = _baselineFrom(c.baselineFromServer ? datas : c.current());
+            // Nothing saved on this phone yet isn't the same as nothing on the
+            // server, and these would then be sent over what the server has.
+            if (!c.baselineFromServer || datas.isNotEmpty || !snap.metadata.isFromCache) {
+              _globalReady[c.name] = true;
+            }
             notifyListeners();
             _persist();
             if (c.name == 'listingInterests') _maybeAutoJoinFromAcceptedInterest();
@@ -1061,7 +1377,7 @@ class HomiesState extends ChangeNotifier {
       'createdBy': cu.id,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
-      'updatedBy': cu.id,
+      'privacyVersion': housePrivacyVersion,
     });
     await FirebaseFirestore.instance.collection('users').doc(cu.id).update({'houseId': id});
     mutate(() {
@@ -1422,6 +1738,55 @@ class HomiesState extends ChangeNotifier {
     _adminUsersSub = null;
   }
 
+  /// Reports people sent to Leasely, newest first. Admin only, session only.
+  List<SafetyReport> adminReports = [];
+  String? adminReportsError;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _adminReportsSub;
+
+  void startAdminReportsSync() {
+    if (_adminReportsSub != null) return;
+    _adminReportsSub = FirebaseFirestore.instance
+        .collection('reports')
+        .orderBy('createdAt', descending: true)
+        .limit(200)
+        .snapshots()
+        .listen(
+      (snap) {
+        adminReportsError = null;
+        adminReports = snap.docs.map((d) => SafetyReport.fromJson(d.id, d.data())).toList();
+        notifyListeners();
+      },
+      onError: (Object e) {
+        adminReportsError = "Reports couldn't be loaded.";
+        notifyListeners();
+      },
+    );
+  }
+
+  void stopAdminReportsSync() {
+    _adminReportsSub?.cancel();
+    _adminReportsSub = null;
+  }
+
+  Future<AuthResult> adminResolveReport(String id) => _adminWrite(
+      () => FirebaseFirestore.instance.collection('reports').doc(id).update({'status': 'resolved'}));
+
+  /// Takes down the post or room message a report is about. House chat lives in
+  /// the house's own record, which admins can't change.
+  Future<AuthResult> adminRemoveReported(SafetyReport r) => _adminWrite(() => FirebaseFirestore.instance
+      .collection(r.kind == 'post' ? 'listings' : 'postMessages')
+      .doc(r.targetId)
+      .delete());
+
+  Future<AuthResult> _adminWrite(Future<void> Function() write) async {
+    try {
+      await write().timeout(const Duration(seconds: 20));
+      return const AuthResult.success();
+    } catch (e) {
+      return const AuthResult.failure("That didn't work. Check your internet and try again.");
+    }
+  }
+
   /// Creates a real Firebase Auth account + `users/{uid}` doc for someone an
   /// admin is adding directly (including granting the admin role itself).
   /// Auth creation runs on a throwaway secondary [FirebaseApp] so it doesn't
@@ -1482,6 +1847,11 @@ class HomiesState extends ChangeNotifier {
     final token = await fb.FirebaseAuth.instance.currentUser?.getIdToken();
     if (token == null) return const AuthResult.failure('Not signed in.');
     try {
+      // Their posts would otherwise stay up with nobody behind them.
+      final posts = await FirebaseFirestore.instance.collection('listings').where('by', isEqualTo: id).get();
+      for (final p in posts.docs) {
+        await p.reference.delete();
+      }
       final res = await http.delete(
         Uri.parse('$adminApiBaseUrl/users/$id'),
         headers: {'Authorization': 'Bearer $token'},
@@ -1505,6 +1875,7 @@ class HomiesState extends ChangeNotifier {
     _authSub?.cancel();
     _houseSub?.cancel();
     _adminUsersSub?.cancel();
+    _adminReportsSub?.cancel();
     for (final s in _globalSubs) {
       s.cancel();
     }
@@ -1523,6 +1894,9 @@ class _GlobalColl {
   final bool Function(Map<String, dynamic> json) canWrite;
   final bool Function(Map<String, dynamic> json) canDelete;
   final bool allowDelete;
+  // Things on this phone that the server lacks are sent up after the first
+  // snapshot, instead of being taken as already saved.
+  final bool baselineFromServer;
 
   _GlobalColl({
     required this.name,
@@ -1532,6 +1906,7 @@ class _GlobalColl {
     required this.canWrite,
     required this.canDelete,
     this.allowDelete = true,
+    this.baselineFromServer = false,
   });
 }
 

@@ -5,6 +5,7 @@ import '../services/notification_service.dart';
 import '../state/app_state.dart';
 import '../state/models.dart';
 import '../theme.dart';
+import '../util/contact.dart';
 import 'avatar.dart';
 import 'ui_kit.dart';
 
@@ -600,6 +601,16 @@ class SettingsScreen extends StatelessWidget {
             label: 'Privacy policy & terms',
             onTap: () => context.push('/legal'),
           ),
+          SettingsTile(
+            icon: Icons.mail_outline,
+            label: 'Contact us',
+            onTap: () => contactLeasely(context),
+          ),
+          SettingsTile(
+            icon: Icons.block,
+            label: 'Blocked people',
+            onTap: () => context.go('/app/blocked'),
+          ),
 
           Container(height: 1, color: HomiesColors.border),
 
@@ -686,6 +697,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
     final needsPassword = state.hasFirebaseAccount;
 
     return AlertDialog(
+      scrollable: true,
       title: const Text('Delete account'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -701,11 +713,18 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           ...const [
             'Your sign-in and profile details',
             'Your membership of your current house',
+            'Your room posts, applications, inspection requests and reviews',
+            'Messages you sent and files you uploaded',
             'Your saved reminders and preferences on this device',
           ].map((t) => Padding(
                 padding: const EdgeInsets.only(bottom: 3),
                 child: Text('•  $t', style: const TextStyle(fontSize: 13, height: 1.4, color: HomiesColors.textDim)),
               )),
+          const SizedBox(height: 6),
+          const Text(
+            'Shared bills and payment records stay with your house.',
+            style: TextStyle(fontSize: 13, height: 1.4, color: HomiesColors.textDim),
+          ),
           if (needsPassword) ...[
             const SizedBox(height: 14),
             const Text(

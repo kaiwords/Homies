@@ -219,7 +219,7 @@ class ExportScreen extends StatelessWidget {
 
   static List<pw.Widget> _pageHeader(String title, String subtitle) => [
     pw.Text(
-      'Homies — $title',
+      'Leasely — $title',
       style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
     ),
     pw.SizedBox(height: 2),

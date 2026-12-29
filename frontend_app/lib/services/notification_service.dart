@@ -12,7 +12,7 @@ class NotificationService {
   static bool _ready = false;
 
   static const _channelId = 'homies_reminders';
-  static const _channelName = 'Homies Reminders';
+  static const _channelName = 'Leasely Reminders';
   static const _channelDesc = 'Rent, bill, chore and party reminders';
 
   // ID ranges per category to avoid collisions

@@ -12,6 +12,7 @@ import '../util/format.dart';
 import '../util/media.dart';
 import '../widgets/avatar.dart';
 import '../widgets/chat_media_bubbles.dart';
+import '../widgets/safety.dart';
 import '../widgets/ui_kit.dart';
 
 String _dmKey(String a, String b) {
@@ -55,7 +56,12 @@ class _MessagesScreenState extends State<MessagesScreen> {
   }
 
   List<Message> _messages(HomiesState state) {
-    if (_activeId == 'group') return state.messages.group;
+    if (_activeId == 'group') {
+      if (state.blocked.isEmpty) return state.messages.group;
+      return state.messages.group
+          .where((m) => !state.isBlocked(m.from))
+          .toList();
+    }
     final cu = state.currentUser!;
     return state.messages.dms[_dmKey(cu.id, _activeId)] ?? [];
   }
@@ -79,11 +85,12 @@ class _MessagesScreenState extends State<MessagesScreen> {
   void _send(HomiesState state) {
     final text = _draftCtrl.text.trim();
     if (text.isEmpty) return;
+    if (refuseIfObjectionable(context, [text])) return;
     final cu = state.currentUser!;
     _appendMessage(
       state,
       Message(
-        id: 'm-${Random().nextInt(0xFFFF).toRadixString(36)}',
+        id: 'm-${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}${Random().nextInt(0xFFFF).toRadixString(36)}',
         from: cu.id,
         text: text,
         at: DateTime.now().toIso8601String(),
@@ -97,7 +104,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
     _appendMessage(
       state,
       Message(
-        id: 'm-${Random().nextInt(0xFFFF).toRadixString(36)}',
+        id: 'm-${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}${Random().nextInt(0xFFFF).toRadixString(36)}',
         from: cu.id,
         text: '',
         at: DateTime.now().toIso8601String(),
@@ -287,11 +294,14 @@ class _MessagesScreenState extends State<MessagesScreen> {
         child: const _NewPollModal(),
       ),
     );
-    if (result == null) return;
+    if (result == null || !mounted) return;
+    if (refuseIfObjectionable(context, [result.question, ...result.options])) {
+      return;
+    }
     _appendMessage(
       state,
       Message(
-        id: 'm-${Random().nextInt(0xFFFF).toRadixString(36)}',
+        id: 'm-${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}${Random().nextInt(0xFFFF).toRadixString(36)}',
         from: cu.id,
         text: '',
         at: DateTime.now().toIso8601String(),
@@ -344,6 +354,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
   void _addPollOption(HomiesState state, Message msg, String text) {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
+    if (refuseIfObjectionable(context, [trimmed])) return;
     final cu = state.currentUser!;
     final poll = msg.poll;
     if (poll == null || poll.closed) return;
@@ -368,7 +379,11 @@ class _MessagesScreenState extends State<MessagesScreen> {
   Widget build(BuildContext context) {
     final state = HomiesScope.of(context);
     final cu = state.currentUser!;
-    final others = state.activeHousemates.where((u) => u.id != cu.id).toList();
+    final others = state.activeHousemates
+        .where((u) => u.id != cu.id && !state.isBlocked(u.id))
+        .toList();
+    // The person whose chat was open was just blocked.
+    if (state.isBlocked(_activeId)) _activeId = 'group';
     final messages = _messages(state);
     final isGroup = _activeId == 'group';
 
@@ -634,6 +649,11 @@ class _MessagesScreenState extends State<MessagesScreen> {
                   ],
                 ),
               ),
+              if (activeUser != null && activeUser.id != cu.id)
+                PersonSafetyMenu(
+                  userId: activeUser.id,
+                  name: activeUser.name,
+                ),
             ],
           ),
         ),
@@ -891,28 +911,36 @@ class _MessagesScreenState extends State<MessagesScreen> {
       ),
     );
 
-    if (!canPin) return row;
+    if (!canPin && mine) return row;
     return GestureDetector(
-      onLongPress: () => showModalBottomSheet(
-        context: context,
-        builder: (_) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: Icon(
-                  m.pinned ? Icons.push_pin_outlined : Icons.push_pin_rounded,
-                  color: const Color(0xFF7C4DCC),
-                ),
-                title: Text(m.pinned ? 'Unpin message' : 'Pin message'),
-                onTap: () {
-                  _togglePin(state, m);
-                  Navigator.pop(context);
-                },
+      onLongPress: () => showMessageOptions(
+        context,
+        messageId: m.id,
+        from: m.from,
+        fromName: sender?.name ?? 'Leasely user',
+        content: switch (m.type) {
+          'poll' => [
+            m.poll?.question ?? '',
+            for (final o in m.poll?.options ?? const <PollOption>[]) o.text,
+          ].join('\n'),
+          'text' => m.text,
+          _ => '${m.text}\n[${m.type}] ${m.media?.url ?? ''}',
+        },
+        mine: mine,
+        extra: (sheet) => [
+          if (canPin)
+            ListTile(
+              leading: Icon(
+                m.pinned ? Icons.push_pin_outlined : Icons.push_pin_rounded,
+                color: const Color(0xFF7C4DCC),
               ),
-            ],
-          ),
-        ),
+              title: Text(m.pinned ? 'Unpin message' : 'Pin message'),
+              onTap: () {
+                _togglePin(state, m);
+                Navigator.pop(sheet);
+              },
+            ),
+        ],
       ),
       child: row,
     );

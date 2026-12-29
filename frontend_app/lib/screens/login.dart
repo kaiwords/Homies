@@ -48,6 +48,23 @@ class _LoginScreenState extends State<LoginScreen> {
     context.go(code == null ? '/app' : '/invite/$code');
   }
 
+  Future<void> _resetPassword(HomiesState state) async {
+    final email = _emailCtrl.text.trim();
+    if (email.isEmpty) {
+      _showError('Type your email above first, then tap Forgot password.');
+      return;
+    }
+    setState(() => _submitting = true);
+    final result = await state.sendPasswordReset(email);
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    _showError(
+      result.ok
+          ? 'If $email has an account, a link to choose a new password is on its way. Check your spam folder too.'
+          : result.error!,
+    );
+  }
+
   void _showError(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
@@ -92,7 +109,14 @@ class _LoginScreenState extends State<LoginScreen> {
                         obscureText: true,
                         onSubmitted: (_) => _submit(state),
                       ),
-                      const SizedBox(height: 24),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: _submitting ? null : () => _resetPassword(state),
+                          child: const Text('Forgot password?'),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
                       ElevatedButton(
                         onPressed: _submitting ? null : () => _submit(state),
                         child: _submitting

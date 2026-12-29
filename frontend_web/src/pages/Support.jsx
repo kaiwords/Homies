@@ -10,8 +10,8 @@ export function Support() {
       </Section>
 
       <Section title="Can't sign in">
-        Check you are using the email address you signed up with. Passwords are case-sensitive. If you still can't
-        get in, email us from that address and we'll help.
+        Check you are using the email address you signed up with. Passwords are case-sensitive. If you have
+        forgotten yours, email us from that address and we'll help you reset it.
       </Section>
 
       <Section title="Joining your house">
@@ -19,9 +19,15 @@ export function Support() {
         to send a new one if it has already been used.
       </Section>
 
-      <Section title="Reporting a listing or user">
-        Email us with the listing or person's name and what happened. We review reports and remove content that
-        breaks our terms.
+      <Section title="Reporting or blocking someone">
+        You can report a post, message or person from inside the app, and block a person to hide their posts and
+        messages. You can also email <ContactLink subject={`${APP_NAME} report`} /> with the name, what happened and a
+        screenshot if you have one. We review reports within 24 hours. If you are in danger, call 000.
+      </Section>
+
+      <Section title="Paying rent or bond">
+        {APP_NAME} records payments but never takes or holds money. Always confirm bank details with your leaseholder
+        in person or by phone before you pay.
       </Section>
 
       <Section title="Deleting your account">

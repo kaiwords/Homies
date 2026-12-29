@@ -93,7 +93,7 @@ class _LeaseVerificationScreenState extends State<LeaseVerificationScreen> {
               const PageHead(
                 title: 'Lease verification',
                 subtitle:
-                    'Submit your lease agreement so the Homies admin can verify you as a leaseholder.',
+                    'Submit your lease agreement so the Leasely admin can verify you as a leaseholder.',
               ),
               _StatusBanner(
                 status: status,

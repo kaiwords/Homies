@@ -28,3 +28,6 @@ cert_key
 
 # Firebase CLI local deploy cache
 .firebase/
+
+# Firebase service account keys - never commit
+*firebase-adminsdk*.json

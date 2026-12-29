@@ -87,7 +87,7 @@ export function TenantOnboarding() {
               <div className="row" style={{ justifyContent: 'space-between' }}>
                 <div>
                   <div className="bold">Pay to leaseholder</div>
-                  <div className="tiny muted">Bank: 062-000 · 12345678 · Ref BOND-{currentUser?.id || 'NEW'}</div>
+                  <div className="tiny muted">Ask them how to pay, and check the account details in person or by phone first.</div>
                 </div>
                 <div className="bold" style={{ fontSize: 20 }}>{fmtAUD(bondAmount)}</div>
               </div>

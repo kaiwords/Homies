@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../util/admin_api.dart';
+import '../widgets/safety.dart';
 import '../widgets/ui_kit.dart';
 import 'accept_invite.dart' show afterJoiningRoute;
 import 'browser_profile_prompt.dart';
@@ -36,6 +37,7 @@ class _SignupScreenState extends State<SignupScreen> {
   final _passCtrl = TextEditingController();
   final _codeCtrl = TextEditingController();
   bool _submitting = false;
+  bool _agreed = false;
   Timer? _resendTimer;
   int _resendIn = 0;
 
@@ -71,6 +73,11 @@ class _SignupScreenState extends State<SignupScreen> {
     }
     if (password.length < 6) {
       _showError('Password must be at least 6 characters.');
+      return;
+    }
+    if (refuseIfObjectionable(context, [_nameCtrl.text])) return;
+    if (!_agreed) {
+      _showError('Tick the box to agree to the terms first.');
       return;
     }
 
@@ -373,7 +380,20 @@ class _SignupScreenState extends State<SignupScreen> {
         const FieldLabel('Password'),
         TextField(controller: _passCtrl, obscureText: true),
         const Hint('At least 6 characters.'),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: _agreed,
+          onChanged: _submitting
+              ? null
+              : (v) => setState(() => _agreed = v ?? false),
+          title: const Text(
+            "I'm 18 or older and I agree to the Terms and the Privacy Policy. Abusive content and behaviour aren't allowed, and can get an account removed.",
+            style: TextStyle(fontSize: 13, height: 1.4),
+          ),
+        ),
+        const SizedBox(height: 10),
         Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -406,7 +426,7 @@ class _SignupScreenState extends State<SignupScreen> {
           child: TextButton(
             onPressed: () => context.push('/legal'),
             child: const Text(
-              'By creating an account you agree to our Privacy Policy & Terms',
+              'Read the Privacy Policy & Terms',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: HomiesColors.textDim),
             ),

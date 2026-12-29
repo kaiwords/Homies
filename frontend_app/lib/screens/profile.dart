@@ -5,6 +5,7 @@ import '../state/models.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
 import '../widgets/lifestyle_fields.dart';
+import '../widgets/safety.dart';
 import '../widgets/ui_kit.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -66,6 +67,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _save(HomiesState state) async {
     final cu = state.currentUser;
     if (cu == null) return;
+    if (refuseIfObjectionable(context, [_lifestyle?.about ?? '', _lifestyle?.occupation ?? ''])) {
+      return;
+    }
     state.mutate(() {
       cu.lifestyle = _lifestyle;
       cu.emergency = _emergency;

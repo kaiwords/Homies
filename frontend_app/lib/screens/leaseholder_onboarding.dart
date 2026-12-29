@@ -469,7 +469,7 @@ class _LeaseholderOnboardingScreenState
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
             ),
             const Text(
-              'By creating a house on Homies, you agree to the following responsibilities.',
+              'By creating a house on Leasely, you agree to the following responsibilities.',
               style: TextStyle(color: HomiesColors.textDim),
             ),
             const SizedBox(height: 12),
@@ -503,7 +503,7 @@ class _LeaseholderOnboardingScreenState
                     ),
                     _LhTermsClause(
                       'Platform use',
-                      'You will use Homies in good faith and not use the platform to harass, deceive, or discriminate against any housemate.',
+                      'You will use Leasely in good faith and not use the platform to harass, deceive, or discriminate against any housemate.',
                       isLast: true,
                     ),
                   ],

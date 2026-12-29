@@ -28,8 +28,10 @@ service firebase.storage {
 
     // Per-user media (chat photos/voice/video, bill proofs, listing images).
     match /media/{userId}/{allPaths=**} {
-      // Reads: any authenticated user (preserves shared media viewing).
-      allow read: if request.auth != null;
+      // Opening a file: any signed-in user who has its address. Listing what
+      // somebody uploaded: only that person (account deletion does it).
+      allow get: if request.auth != null;
+      allow list: if request.auth != null && request.auth.uid == userId;
 
       // Writes: only the owner, and — for uploads/overwrites — within a size
       // cap and a permitted content-type. On delete, request.resource is null.

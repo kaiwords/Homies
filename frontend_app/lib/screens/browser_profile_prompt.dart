@@ -4,6 +4,7 @@ import '../state/app_state.dart';
 import '../state/models.dart';
 import '../theme.dart';
 import '../widgets/lifestyle_fields.dart';
+import '../widgets/safety.dart';
 import '../widgets/ui_kit.dart';
 
 /// Shown once, right after a "browser" (non-invited, room-seeking) signup —
@@ -24,6 +25,9 @@ class _BrowserProfilePromptScreenState
   EmergencyContact? _emergency;
 
   void _save(HomiesState state) {
+    if (refuseIfObjectionable(context, [_lifestyle?.about ?? '', _lifestyle?.occupation ?? ''])) {
+      return;
+    }
     final cu = state.currentUser;
     if (cu != null) {
       state.mutate(() {

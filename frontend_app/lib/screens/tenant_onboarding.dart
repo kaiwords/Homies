@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../util/format.dart';
 import '../widgets/file_picker_button.dart';
 import '../widgets/lifestyle_fields.dart';
+import '../widgets/safety.dart';
 import '../widgets/ui_kit.dart';
 
 class TenantOnboardingScreen extends StatefulWidget {
@@ -37,6 +38,12 @@ class _TenantOnboardingScreenState extends State<TenantOnboardingScreen> {
     final cu = state.currentUser;
     if (cu == null) {
       context.go('/login');
+      return;
+    }
+    if (refuseIfObjectionable(context, [
+      _lifestyle?.about ?? '',
+      _lifestyle?.occupation ?? '',
+    ])) {
       return;
     }
     final bondAmount =
@@ -280,7 +287,7 @@ class _TenantOnboardingScreenState extends State<TenantOnboardingScreen> {
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                         Text(
-                          'Bank: 062-000 · 12345678',
+                          'Ask them how to pay, and check the account details in person or by phone first.',
                           style: TextStyle(
                             color: HomiesColors.textDim,
                             fontSize: 12,
