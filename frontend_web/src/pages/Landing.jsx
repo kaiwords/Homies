@@ -1,9 +1,9 @@
 import {
   Apple, Zap, Sparkles, ShoppingCart, Tv, MessageCircle, PartyPopper, Wrench, DoorOpen,
 } from 'lucide-react'
+import { APP_NAME, APP_STORE_LIVE } from '../lib/site.js'
 import './Landing.css'
 
-// ── Update this once your App Store listing is live ──────────────────────────
 const APP_STORE_URL = 'https://apps.apple.com/app/id6792280943'
 
 const FEATURES = [
@@ -25,7 +25,7 @@ const FEATURES = [
   {
     icon: Tv,
     title: 'Subscriptions',
-    body: 'Manage shared Netflix, internet and more — see who is in and what each person owes.',
+    body: 'Manage shared streaming, internet and more — see who is in and what each person owes.',
   },
   {
     icon: MessageCircle,
@@ -56,6 +56,7 @@ const STEPS = [
 ]
 
 function AppStoreBadge({ size = 'lg' }) {
+  if (!APP_STORE_LIVE) return null
   return (
     <div className={`store-badges ${size}`}>
       <a className="store-badge" href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label="Download on the App Store">
@@ -76,7 +77,7 @@ export function Landing() {
       <header className="lp-nav">
         <div className="lp-container lp-nav-inner">
           <a className="lp-brand" href="#top">
-            <span className="lp-brand-dot" /> homies
+            <span className="lp-brand-dot" /> {APP_NAME}
           </a>
         </div>
       </header>
@@ -86,12 +87,12 @@ export function Landing() {
         <div className="lp-container lp-hero-inner">
           <div className="lp-hero-copy">
             <span className="lp-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <Apple size={14} /> Now on the App Store
+              <Apple size={14} /> {APP_STORE_LIVE ? 'Now on the App Store' : 'Coming soon to the App Store'}
             </span>
             <h1>Run a sharehouse without the <span className="lp-gradient-text">spreadsheets</span>.</h1>
             <p className="lp-lead">
               Bills, bond, chores, groceries, parties, complaints — one place,
-              fair splits, less drama. Homies keeps your whole house on the
+              fair splits, less drama. {APP_NAME} keeps your whole house on the
               same page.
             </p>
             <AppStoreBadge />
@@ -103,7 +104,7 @@ export function Landing() {
               <div className="lp-phone-notch" />
               <div className="lp-phone-screen">
                 <div className="lp-screen-brand">
-                  <span className="lp-brand-dot" /> homies
+                  <span className="lp-brand-dot" /> {APP_NAME}
                 </div>
                 <div className="lp-screen-card">
                   <div className="lp-screen-row">
@@ -174,8 +175,8 @@ export function Landing() {
       {/* ── Final CTA ── */}
       <section className="lp-cta" id="get">
         <div className="lp-container lp-cta-inner">
-          <h2>Get Homies on your <span className="lp-gradient-text">phone</span></h2>
-          <p>Download free on iOS and bring calm to your sharehouse today.</p>
+          <h2>Get {APP_NAME} on your <span className="lp-gradient-text">phone</span></h2>
+          <p>{APP_STORE_LIVE ? 'Download it free and bring some calm to your sharehouse.' : 'Coming soon to iPhone and iPad, free to download.'}</p>
           <AppStoreBadge />
         </div>
       </section>
@@ -184,15 +185,16 @@ export function Landing() {
       <footer className="lp-footer">
         <div className="lp-container lp-footer-inner">
           <span className="lp-brand">
-            <span className="lp-brand-dot" /> homies
+            <span className="lp-brand-dot" /> {APP_NAME}
           </span>
           <nav className="lp-footer-links">
             <a href="/support">Support</a>
             <a href="/privacy">Privacy policy</a>
+            <a href="/terms">Terms</a>
             <a href="/delete-account">Delete account</a>
           </nav>
           <span className="lp-footer-copy">
-            © {new Date().getFullYear()} Homies. All rights reserved.
+            © {new Date().getFullYear()} {APP_NAME}. All rights reserved.
           </span>
         </div>
       </footer>
